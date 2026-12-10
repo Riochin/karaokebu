@@ -9,17 +9,17 @@ description: karaokebu モノレポ (pnpm workspace / 1 つの Cloudflare Worker
 
 1 つの Worker が `/api/*` を backend に、それ以外を frontend に振り分ける。
 
-| パス             | 内容                                                                                                                                                                                                                                                            |
-| ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `apps/worker/`   | Worker 本体。`src/worker.ts` (振り分け)、`cloudflare.config.ts`、`vite.config.ts` (`@cloudflare/vite-plugin` + `@react-router/dev/vite`)、`react-router.config.ts` (`appDirectory` は `../frontend/app`)。`cf` CLI で dev / build / deploy。wrangler は使わない |
-| `apps/backend/`  | Hono アプリ (`basePath("/api")`)。単体ではデプロイしない                                                                                                                                                                                                        |
-| `apps/frontend/` | React Router (Framework モード)。`app/routes.ts` でルート定義、`app/routes/` にルートモジュール。単体ではビルドしない                                                                                                                                           |
-| `packages/*`     | 共有パッケージ置き場 (例: `packages/shared/`)。追加したら `"name"` を付けて `workspace:*` で参照                                                                                                                                                                |
+| パス             | 内容                                                                                                                                                                                                                                                                |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `apps/worker/`   | Worker 本体。`src/worker.ts` (振り分け)、`cloudflare.config.ts`、`vite.config.ts` (`@cloudflare/vite-plugin` + `@react-router/dev/vite`)、`react-router.config.ts` (`appDirectory` は `../frontend/src/app`)。`cf` CLI で dev / build / deploy。wrangler は使わない |
+| `apps/backend/`  | Hono アプリ (`basePath("/api")`)。単体ではデプロイしない                                                                                                                                                                                                            |
+| `apps/frontend/` | React Router (Framework モード) + Feature-Sliced Design。構成と規約は `apps/frontend/README.md`。単体ではビルドしない                                                                                                                                               |
+| `packages/*`     | 共有パッケージ置き場 (例: `packages/shared/`)。追加したら `"name"` を付けて `workspace:*` で参照                                                                                                                                                                    |
 
 依存の向きは `worker → backend` と `worker → frontend` のみ。frontend → backend は `import type { AppType } from "backend"` だけ許可し、それ以外は Oxlint (`no-restricted-imports`) でエラーになる。
 
 Lint は Oxlint (`.oxlintrc.json`, `--type-aware` で型情報も使う)、フォーマットは Oxfmt (`.oxfmtrc.json`, import と package.json もソート) でルートから一括管理。警告もエラー扱い (`--deny-warnings`)。lint には Env 型と React Router の型が要るので、clone 直後は先に `pnpm --filter worker typecheck` を実行する。
-関数は `const f = () => {}` (アロー関数) で書く。パッケージ内の import は subpath imports の `#/` を使い、相対パス (`./`, `../`) は使わない (Oxlint でエラー。React Router の `./+types/*` だけ例外)。`#/` は frontend が `app/*`、backend と worker が `src/*` を指す (各 `package.json` の `imports`)。React Router のルートモジュール (`app/root.tsx`, `app/routes/**`) は `loader` などを併せて export するため一部ルールを緩めている。
+関数は `const f = () => {}` (アロー関数) で書く。パッケージ内の import は subpath imports の `#/` を使い、相対パス (`./`, `../`) は使わない (Oxlint でエラー。React Router の `./+types/*` だけ例外)。`#/` は各パッケージの `src/*` を指す (各 `package.json` の `imports`)。React Router のルートモジュール (`src/app/root.tsx`, `src/app/routes/**`) は `loader` などを併せて export するため一部ルールを緩めている。
 
 依存はバージョンを固定する (`saveExact`)。公開から 2 日未満のバージョンは入らない (`pnpm-workspace.yaml` の `minimumReleaseAge`)。
 

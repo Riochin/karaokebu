@@ -7,6 +7,8 @@ import {
   ScrollRestoration,
 } from "react-router";
 
+import "#/app/styles/global.css";
+
 import type { Route } from "./+types/root";
 
 export const Layout = ({ children }: { children: React.ReactNode }) => (

@@ -146,6 +146,161 @@
       }
     },
     {
+      "files": ["apps/frontend/src/pages/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "paths": [
+              {
+                "name": "backend",
+                "allowImportNames": ["AppType"],
+                "message": "frontend から backend は `import type { AppType } from \"backend\"` のみ許可。"
+              }
+            ],
+            "patterns": [
+              {
+                "group": ["backend/*", "**/backend/**", "worker", "**/worker/**"],
+                "message": "frontend から backend の内部や worker は import できない。"
+              },
+              {
+                "group": ["./*", "../*", "!./+types/*"],
+                "message": "相対パスではなく subpath imports (`#/`) を使う。"
+              },
+              {
+                "regex": "^#/(app)/",
+                "message": "FSD: pages から上位レイヤー (app) は import できない。"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["apps/frontend/src/widgets/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "paths": [
+              {
+                "name": "backend",
+                "allowImportNames": ["AppType"],
+                "message": "frontend から backend は `import type { AppType } from \"backend\"` のみ許可。"
+              }
+            ],
+            "patterns": [
+              {
+                "group": ["backend/*", "**/backend/**", "worker", "**/worker/**"],
+                "message": "frontend から backend の内部や worker は import できない。"
+              },
+              {
+                "group": ["./*", "../*", "!./+types/*"],
+                "message": "相対パスではなく subpath imports (`#/`) を使う。"
+              },
+              {
+                "regex": "^#/(app|pages)/",
+                "message": "FSD: widgets から上位レイヤー (app, pages) は import できない。"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["apps/frontend/src/features/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "paths": [
+              {
+                "name": "backend",
+                "allowImportNames": ["AppType"],
+                "message": "frontend から backend は `import type { AppType } from \"backend\"` のみ許可。"
+              }
+            ],
+            "patterns": [
+              {
+                "group": ["backend/*", "**/backend/**", "worker", "**/worker/**"],
+                "message": "frontend から backend の内部や worker は import できない。"
+              },
+              {
+                "group": ["./*", "../*", "!./+types/*"],
+                "message": "相対パスではなく subpath imports (`#/`) を使う。"
+              },
+              {
+                "regex": "^#/(app|pages|widgets)/",
+                "message": "FSD: features から上位レイヤー (app, pages, widgets) は import できない。"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["apps/frontend/src/entities/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "paths": [
+              {
+                "name": "backend",
+                "allowImportNames": ["AppType"],
+                "message": "frontend から backend は `import type { AppType } from \"backend\"` のみ許可。"
+              }
+            ],
+            "patterns": [
+              {
+                "group": ["backend/*", "**/backend/**", "worker", "**/worker/**"],
+                "message": "frontend から backend の内部や worker は import できない。"
+              },
+              {
+                "group": ["./*", "../*", "!./+types/*"],
+                "message": "相対パスではなく subpath imports (`#/`) を使う。"
+              },
+              {
+                "regex": "^#/(app|pages|widgets|features)/",
+                "message": "FSD: entities から上位レイヤー (app, pages, widgets, features) は import できない。"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["apps/frontend/src/shared/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "paths": [
+              {
+                "name": "backend",
+                "allowImportNames": ["AppType"],
+                "message": "frontend から backend は `import type { AppType } from \"backend\"` のみ許可。"
+              }
+            ],
+            "patterns": [
+              {
+                "group": ["backend/*", "**/backend/**", "worker", "**/worker/**"],
+                "message": "frontend から backend の内部や worker は import できない。"
+              },
+              {
+                "group": ["./*", "../*", "!./+types/*"],
+                "message": "相対パスではなく subpath imports (`#/`) を使う。"
+              },
+              {
+                "regex": "^#/(app|pages|widgets|features|entities)/",
+                "message": "FSD: shared から上位レイヤー (app, pages, widgets, features, entities) は import できない。"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
       "files": ["apps/backend/**"],
       "rules": {
         "no-restricted-imports": [
@@ -182,7 +337,7 @@
       }
     },
     {
-      "files": ["apps/frontend/app/root.tsx", "apps/frontend/app/routes/**"],
+      "files": ["apps/frontend/src/app/root.tsx", "apps/frontend/src/app/routes/**"],
       "rules": {
         "react/no-multi-comp": "off",
         "react/only-export-components": "off",
@@ -190,7 +345,7 @@
       }
     },
     {
-      "files": ["apps/frontend/app/entry.server.tsx"],
+      "files": ["apps/frontend/src/app/entry.server.tsx"],
       "rules": {
         "max-params": "off"
       }

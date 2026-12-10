@@ -1,6 +1,6 @@
 import type { Config } from "@react-router/dev/config";
 
 export default {
-  appDirectory: "../frontend/app",
+  appDirectory: "../frontend/src/app",
   ssr: true,
 } satisfies Config;

@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "imports": {
-    "#/*": "./app/*"
+    "#/*": "./src/*"
   },
   "exports": {
     ".": "./index.ts"
