@@ -9,8 +9,14 @@
     "isolatedModules": true,
     "verbatimModuleSyntax": true,
     "skipLibCheck": true,
-    "types": ["vite/client"],
-    "lib": ["ESNext", "DOM"],
+    "types": [
+      "vite/client",
+      "node"
+    ],
+    "lib": [
+      "ESNext",
+      "DOM"
+    ],
     "jsx": "react-jsx"
   },
   "include": [

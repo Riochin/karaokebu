@@ -62,13 +62,13 @@ pnpm --filter worker dev    # http://localhost:5173 (画面と /api/* の両方)
 
 | 環境          | Worker / URL                                                  | 更新タイミング                                                              |
 | ------------- | ------------------------------------------------------------- | --------------------------------------------------------------------------- |
-| dev           | `karaokebu-dev` / https://karaokebu-dev.karaokebu.workers.dev | main へのマージ (`deploy-dev.yml`、`cf build --mode dev`)。手動実行も可     |
+| dev           | `karaokebu-dev` / https://karaokebu-dev.karaokebu.workers.dev | main へのマージ (`deploy-dev.yml`)。手動実行も可     |
 | prod          | `karaokebu` / https://karaokebu.karaokebu.workers.dev         | リリースタグ `v*` の push、または GitHub Release の作成 (`deploy-prod.yml`) |
 | PR プレビュー | `karaokebu-dev` のプレビュー (`pr-<番号>`)                    | PR ごと (`preview.yml`)                                                     |
 
 - `.github/workflows/ci.yml`: PR と main への push で lint・format・knip・typecheck・build・`cf deploy --prebuilt --dry-run`
-- `.github/workflows/preview.yml`: `cf previews deploy --mode dev --preview-name pr-<番号>` でプレビューを出し、URL を PR にコメントする (push のたびに更新)。PR を閉じると `cf previews delete` で削除。フォークからの PR では動かない
-- Worker 名は `apps/worker/cloudflare.config.ts` でビルドモードから決まる。`production` (cf build / cf deploy の既定) のときだけ本番、それ以外は dev。**ローカルで `pnpm --filter worker deploy` を実行すると本番に出る**ので、手元からは出さず CI に任せる
+- `.github/workflows/preview.yml`: `cf previews deploy --preview-name pr-<番号>` でプレビューを出し、URL を PR にコメントする (push のたびに更新)。PR を閉じると `cf previews delete` で削除。フォークからの PR では動かない
+- Worker 名は `apps/worker/cloudflare.config.ts` で環境変数 `KARAOKEBU_ENV` から決まる。`production` のときだけ本番 (`deploy-prod.yml` が設定)、未設定なら dev。`cf` は React Router を検出して `react-router build` に委譲し、この経路は `--mode` に対応していないため `--mode` は使わない。デプロイは手元からは行わず CI に任せる
 - 本番リリース: `git tag v1.2.3 && git push origin v1.2.3`、または GitHub で Release を作成
 - 認証はリポジトリシークレットの `CLOUDFLARE_API_TOKEN` / `CLOUDFLARE_ACCOUNT_ID`
 - 共通セットアップは `.github/actions/setup` (pnpm は `package.json` の `packageManager`、Node.js は `devEngines.runtime` を参照)。`uses: $/.github/actions/setup` で参照する (`./` だと lockfile の対象外になる)
