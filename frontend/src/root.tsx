@@ -16,7 +16,7 @@ export function Root() {
 }
 
 async function App() {
-  const res = await api.hello.$get({ query: { name: "karaokebu" } });
+  const res = await api().api.hello.$get({ query: { name: "karaokebu" } });
   if (!res.ok) {
     return <p>API error: {res.status}</p>;
   }
