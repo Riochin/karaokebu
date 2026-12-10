@@ -15,5 +15,12 @@
     "oxlint": "1.97.0",
     "oxlint-tsgolint": "7.0.2009"
   },
+  "devEngines": {
+    "runtime": {
+      "name": "node",
+      "version": "26.15.0",
+      "onFail": "download"
+    }
+  },
   "packageManager": "pnpm@12.15.0"
 }
