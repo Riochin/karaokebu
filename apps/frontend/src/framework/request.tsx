@@ -7,11 +7,11 @@ const HEADER_ACTION_ID = "x-rsc-action";
 // Parsed request information used to route between RSC/SSR rendering and action handling.
 // Created by parseRenderRequest() from incoming HTTP requests.
 type RenderRequest = {
-  isRsc: boolean; // true if request should return RSC payload (via _.rsc suffix)
-  isAction: boolean; // true if this is a server action call (POST request)
-  actionId?: string; // server action ID from x-rsc-action header
-  request: Request; // normalized Request with _.rsc suffix removed from URL
-  url: URL; // normalized URL with _.rsc suffix removed
+  isRsc: boolean; // True if request should return RSC payload (via _.rsc suffix)
+  isAction: boolean; // True if this is a server action call (POST request)
+  actionId?: string; // Server action ID from x-rsc-action header
+  request: Request; // Normalized Request with _.rsc suffix removed from URL
+  url: URL; // Normalized URL with _.rsc suffix removed
 };
 
 export function createRscRenderRequest(
@@ -25,9 +25,9 @@ export function createRscRenderRequest(
     headers.set(HEADER_ACTION_ID, action.id);
   }
   return new Request(url.toString(), {
-    method: action ? "POST" : "GET",
-    headers,
     body: action?.body,
+    headers,
+    method: action ? "POST" : "GET",
   });
 }
 
@@ -41,18 +41,17 @@ export function parseRenderRequest(request: Request): RenderRequest {
       throw new Error("Missing action id header for RSC action request");
     }
     return {
-      isRsc: true,
-      isAction,
       actionId,
+      isAction,
+      isRsc: true,
       request: new Request(url, request),
       url,
     };
-  } else {
-    return {
-      isRsc: false,
-      isAction,
-      request,
-      url,
-    };
   }
+  return {
+    isRsc: false,
+    isAction,
+    request,
+    url,
+  };
 }

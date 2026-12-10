@@ -13,10 +13,5 @@
     "lib": ["ESNext", "DOM"],
     "jsx": "react-jsx"
   },
-  "include": [
-    "src",
-    "cloudflare.config.ts",
-    "vite.config.ts",
-    ".cloudflare/types"
-  ]
+  "include": ["src", "cloudflare.config.ts", "vite.config.ts", ".cloudflare/types"]
 }

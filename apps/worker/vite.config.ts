@@ -7,15 +7,15 @@ export default defineConfig({
   plugins: [
     // Worker を rsc 環境として動かし、ssr 環境も同じ Worker 内で読み込む
     cloudflare({
-      viteEnvironment: { name: "rsc", childEnvironments: ["ssr"] },
+      viteEnvironment: { childEnvironments: ["ssr"], name: "rsc" },
     }),
     rsc({
-      serverHandler: false,
       entries: {
+        client: "frontend/entry.browser",
         rsc: "./src/worker.ts",
         ssr: "frontend/entry.ssr",
-        client: "frontend/entry.browser",
       },
+      serverHandler: false,
     }),
     react(),
   ],

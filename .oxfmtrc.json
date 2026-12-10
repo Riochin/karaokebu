@@ -1,0 +1,39 @@
+{
+  "$schema": "./node_modules/oxfmt/configuration_schema.json",
+  "ignorePatterns": [
+    "node_modules/",
+    "dist/",
+    ".cloudflare/",
+    ".wrangler/",
+    "pnpm-lock.yaml",
+    ".claude/skills/hono/",
+    ".claude/skills/cf-cli/",
+    ".claude/skills/workers-best-practices/",
+    ".claude/skills/workers-development/"
+  ],
+  "sortImports": {
+    "groups": [
+      "react",
+      ["value-builtin", "value-external"],
+      "value-internal",
+      ["value-parent", "value-sibling", "value-index"],
+      ["type-parent", "type-sibling", "type-index"],
+      "type-internal",
+      "type-import",
+      "unknown"
+    ],
+    "customGroups": [
+      {
+        "groupName": "react",
+        "elementNamePattern": ["react", "react-dom"]
+      }
+    ],
+    "internalPattern": ["#/"],
+    "newlinesBetween": true,
+    "order": "asc",
+    "ignoreCase": true
+  },
+  "sortPackageJson": {
+    "sortScripts": true
+  }
+}

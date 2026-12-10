@@ -16,16 +16,19 @@ description: karaokebu モノレポ (pnpm workspace / 1 つの Cloudflare Worker
 | `apps/frontend/` | React Server Components。画面は `src/root.tsx`、エントリは `src/framework/`。単体ではビルドしない                                                                                           |
 | `packages/*`     | 共有パッケージ置き場 (例: `packages/shared/`)。追加したら `"name"` を付けて `workspace:*` で参照                                                                                            |
 
-依存の向きは `worker → backend` と `worker → frontend` のみ。frontend → backend は `import type { AppType } from "backend"` だけ許可し、それ以外は ESLint (`@typescript-eslint/no-restricted-imports`) でエラーになる。
+依存の向きは `worker → backend` と `worker → frontend` のみ。frontend → backend は `import type { AppType } from "backend"` だけ許可し、それ以外は Oxlint (`no-restricted-imports`) でエラーになる。
 
-ESLint (flat config, typescript-eslint, react-hooks) と Prettier はルートで一括管理。
+Lint は Oxlint (`.oxlintrc.json`, `--type-aware` で型情報も使う)、フォーマットは Oxfmt (`.oxfmtrc.json`, import と package.json もソート) でルートから一括管理。警告もエラー扱い (`--deny-warnings`)。
+関数は `const f = () => {}` (アロー関数) で書く。frontend 内の import は `#/` (`apps/frontend/src/*`) を使い `../` は使わない。`apps/frontend/src/framework/` は `@vitejs/plugin-rsc` 由来のため一部ルールを緩めている。
+
+依存はバージョンを固定する (`saveExact`)。公開から 2 日未満のバージョンは入らない (`pnpm-workspace.yaml` の `minimumReleaseAge`)。
 
 ## コマンド (ルートで実行)
 
 ```sh
 pnpm install
 pnpm lint            # / pnpm lint:fix
-pnpm format          # / pnpm format:check
+pnpm format          # チェックのみ / pnpm format:fix で書き換え
 pnpm --filter backend typecheck
 pnpm --filter frontend typecheck
 pnpm --filter worker typecheck     # .cloudflare/types (Env 型) も再生成
@@ -48,7 +51,7 @@ pnpm --filter worker dev    # http://localhost:5173 (画面と /api/* の両方)
 コミット前に以下がすべて通ることを確認する (CI と同じ内容)。
 
 1. `pnpm lint`
-2. `pnpm format:check`
+2. `pnpm format`
 3. backend / frontend / worker の `typecheck`
 4. `pnpm --filter worker build`
 5. API を変えたら `hono request`、画面を変えたら `pnpm --filter worker dev` で表示を確認
