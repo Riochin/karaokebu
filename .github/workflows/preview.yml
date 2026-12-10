@@ -15,7 +15,7 @@ permissions:
 env:
   CF_SEND_TELEMETRY: "false"
   PREVIEW_NAME: pr-${{ github.event.pull_request.number }}
-  WORKER_NAME: karaokebu
+  WORKER_NAME: karaokebu-dev
 
 jobs:
   deploy:
@@ -31,7 +31,7 @@ jobs:
       - id: preview
         working-directory: apps/worker
         run: |
-          pnpm exec cf previews deploy --preview-name "$PREVIEW_NAME" > "$RUNNER_TEMP/preview.json"
+          pnpm exec cf previews deploy --mode dev --preview-name "$PREVIEW_NAME" > "$RUNNER_TEMP/preview.json"
           cat "$RUNNER_TEMP/preview.json"
           url=$(jq -r '.preview_urls[0] // empty' "$RUNNER_TEMP/preview.json" 2>/dev/null \
             || grep -oE 'https://[^" ]+\.workers\.dev' "$RUNNER_TEMP/preview.json" | head -1)
