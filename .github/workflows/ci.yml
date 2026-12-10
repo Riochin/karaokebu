@@ -26,6 +26,7 @@ jobs:
       - run: pnpm --filter worker exec cf workers types
       - run: pnpm --filter worker exec react-router typegen
       - run: pnpm lint
+      - run: pnpm lint:style
       - run: pnpm format
       - run: pnpm knip
 

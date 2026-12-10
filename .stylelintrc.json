@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json.schemastore.org/stylelintrc.json",
+  "extends": ["stylelint-config-standard", "stylelint-config-recess-order"],
+  "ignoreFiles": ["**/node_modules/**", "**/dist/**", "**/.cloudflare/**", "**/.react-router/**"],
+  "rules": {
+    "selector-class-pattern": [
+      "^[a-z][a-zA-Z0-9]*$",
+      { "message": "CSS Modules のクラス名は camelCase にする (styles.foo で参照するため)" }
+    ],
+    "no-descending-specificity": null,
+    "selector-pseudo-class-no-unknown": [true, { "ignorePseudoClasses": ["global"] }],
+    "property-no-unknown": [true, { "ignoreProperties": ["composes"] }],
+    "font-weight-notation": "numeric",
+    "declaration-property-value-allowed-list": {
+      "font-weight": ["400", "700"]
+    },
+    "declaration-property-value-disallowed-list": {
+      "/.+/": ["/(?<![\\d.])\\d*\\.(?!(?:125|25|375|5|625|75|875)rem)\\d+rem/"]
+    }
+  }
+}

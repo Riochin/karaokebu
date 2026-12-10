@@ -1,7 +1,7 @@
 .root {
   display: grid;
-  min-height: 100dvh;
   place-items: center;
+  min-height: 100dvh;
 }
 
 .title {
