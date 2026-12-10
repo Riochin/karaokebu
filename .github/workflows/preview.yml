@@ -1,0 +1,66 @@
+name: Preview
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, closed]
+
+concurrency:
+  group: preview-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  pull-requests: write
+
+env:
+  CF_SEND_TELEMETRY: "false"
+  PREVIEW_NAME: pr-${{ github.event.pull_request.number }}
+  WORKER_NAME: karaokebu
+
+jobs:
+  deploy:
+    name: Deploy Preview
+    # フォークからの PR にはシークレットが渡らないので実行しない
+    if: >-
+      github.event.action != 'closed' &&
+      github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+      - id: preview
+        working-directory: apps/worker
+        run: |
+          pnpm exec cf previews deploy --preview-name "$PREVIEW_NAME" > "$RUNNER_TEMP/preview.json"
+          cat "$RUNNER_TEMP/preview.json"
+          url=$(jq -r '.preview_urls[0] // empty' "$RUNNER_TEMP/preview.json" 2>/dev/null \
+            || grep -oE 'https://[^" ]+\.workers\.dev' "$RUNNER_TEMP/preview.json" | head -1)
+          test -n "$url"
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      - name: Comment preview URL
+        run: |
+          body=$(printf '### Preview\n\n%s\n\n_Commit: %s_' "$URL" "$SHA")
+          gh pr comment "$PR" --repo "$GITHUB_REPOSITORY" --body "$body" --edit-last --create-if-none
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+          URL: ${{ steps.preview.outputs.url }}
+          SHA: ${{ github.event.pull_request.head.sha }}
+
+  cleanup:
+    name: Delete Preview
+    if: >-
+      github.event.action == 'closed' &&
+      github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+      - working-directory: apps/worker
+        run: pnpm exec cf previews delete "$PREVIEW_NAME" --worker "$WORKER_NAME" --force
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
