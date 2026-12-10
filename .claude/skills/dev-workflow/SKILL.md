@@ -57,6 +57,7 @@ pnpm --filter worker dev    # http://localhost:5173 (画面と /api/* の両方)
 
 - `.github/workflows/ci.yml`: PR と main への push で lint・format・typecheck・build・`cf deploy --prebuilt --dry-run`
 - `.github/workflows/deploy.yml`: main への push (アプリのコードに変更があるとき) と手動実行で `cf deploy --prebuilt`。`production` 環境の `CLOUDFLARE_API_TOKEN` / `CLOUDFLARE_ACCOUNT_ID` を使う
+- `.github/workflows/preview.yml`: PR ごとに `cf previews deploy --preview-name pr-<番号>` でプレビューを出し、URL を PR にコメントする (push のたびに更新)。PR を閉じると `cf previews delete` で削除。フォークからの PR では動かない
 - 共通セットアップは `.github/actions/setup` (pnpm は `package.json` の `packageManager`、Node 24)
 
 ## ブランチ・PR・マージ
