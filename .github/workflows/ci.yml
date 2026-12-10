@@ -17,7 +17,7 @@ env:
 
 jobs:
   lint:
-    name: Lint & Format
+    name: Lint, Format & Knip
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7.0.1
@@ -26,6 +26,7 @@ jobs:
       - run: pnpm --filter worker exec cf workers types
       - run: pnpm lint
       - run: pnpm format
+      - run: pnpm knip
 
   typecheck:
     name: Typecheck
