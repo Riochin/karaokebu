@@ -29,6 +29,7 @@ Lint は Oxlint (`.oxlintrc.json`, `--type-aware` で型情報も使う)、フ�
 pnpm install
 pnpm lint            # / pnpm lint:fix
 pnpm format          # チェックのみ / pnpm format:fix で書き換え
+pnpm knip            # 未使用のファイル・export・依存を検出 (設定は knip.json)
 pnpm --filter backend typecheck
 pnpm --filter frontend typecheck
 pnpm --filter worker typecheck     # .cloudflare/types (Env 型) も再生成
@@ -52,9 +53,10 @@ pnpm --filter worker dev    # http://localhost:5173 (画面と /api/* の両方)
 
 1. `pnpm lint`
 2. `pnpm format`
-3. backend / frontend / worker の `typecheck`
-4. `pnpm --filter worker build`
-5. API を変えたら `hono request`、画面を変えたら `pnpm --filter worker dev` で表示を確認
+3. `pnpm knip`
+4. backend / frontend / worker の `typecheck`
+5. `pnpm --filter worker build`
+6. API を変えたら `hono request`、画面を変えたら `pnpm --filter worker dev` で表示を確認
 
 ## CI / デプロイ (GitHub Actions)
 
@@ -64,7 +66,7 @@ pnpm --filter worker dev    # http://localhost:5173 (画面と /api/* の両方)
 | prod          | `karaokebu` / https://karaokebu.karaokebu.workers.dev         | リリースタグ `v*` の push、または GitHub Release の作成 (`deploy-prod.yml`) |
 | PR プレビュー | `karaokebu-dev` のプレビュー (`pr-<番号>`)                    | PR ごと (`preview.yml`)                                                     |
 
-- `.github/workflows/ci.yml`: PR と main への push で lint・format・typecheck・build・`cf deploy --prebuilt --dry-run`
+- `.github/workflows/ci.yml`: PR と main への push で lint・format・knip・typecheck・build・`cf deploy --prebuilt --dry-run`
 - `.github/workflows/preview.yml`: `cf previews deploy --mode dev --preview-name pr-<番号>` でプレビューを出し、URL を PR にコメントする (push のたびに更新)。PR を閉じると `cf previews delete` で削除。フォークからの PR では動かない
 - Worker 名は `apps/worker/cloudflare.config.ts` でビルドモードから決まる。`production` (cf build / cf deploy の既定) のときだけ本番、それ以外は dev。**ローカルで `pnpm --filter worker deploy` を実行すると本番に出る**ので、手元からは出さず CI に任せる
 - 本番リリース: `git tag v1.2.3 && git push origin v1.2.3`、または GitHub で Release を作成

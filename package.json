@@ -5,10 +5,12 @@
   "scripts": {
     "format": "oxfmt --check",
     "format:fix": "oxfmt",
+    "knip": "knip",
     "lint": "oxlint --type-aware --deny-warnings",
     "lint:fix": "oxlint --type-aware --fix"
   },
   "devDependencies": {
+    "knip": "6.53.0",
     "oxfmt": "0.82.0",
     "oxlint": "1.97.0",
     "oxlint-tsgolint": "7.0.2009"
