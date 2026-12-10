@@ -1,12 +1,12 @@
-import {
-  createFromReadableStream,
-  getClientEntryUrl,
-} from "@vitejs/plugin-rsc/ssr";
 import React from "react";
-import type { ReactFormState } from "react-dom/client";
+
+import { createFromReadableStream, getClientEntryUrl } from "@vitejs/plugin-rsc/ssr";
 import { renderToReadableStream } from "react-dom/server.edge";
 import { injectRSCPayload } from "rsc-html-stream/server";
+
 import type { RscPayload } from "./entry.rsc";
+
+import type { ReactFormState } from "react-dom/client";
 
 export async function renderHTML(
   rscStream: ReadableStream<Uint8Array>,
@@ -16,35 +16,33 @@ export async function renderHTML(
     debugNojs?: boolean;
   },
 ): Promise<{ stream: ReadableStream<Uint8Array>; status?: number }> {
-  // duplicate one RSC stream into two.
+  // Duplicate one RSC stream into two.
   // - one for SSR (ReactClient.createFromReadableStream below)
   // - another for browser hydration payload by injecting <script>...FLIGHT_DATA...</script>.
   const [rscStream1, rscStream2] = rscStream.tee();
 
-  // deserialize RSC stream back to React VDOM
+  // Deserialize RSC stream back to React VDOM
   let payload: Promise<RscPayload> | undefined;
   function SsrRoot() {
-    // deserialization needs to be kicked off inside ReactDOMServer context
-    // for ReactDomServer preinit/preloading to work
+    // Deserialization needs to be kicked off inside ReactDOMServer context
+    // For ReactDomServer preinit/preloading to work
     payload ??= createFromReadableStream<RscPayload>(rscStream1);
     return React.use(payload).root;
   }
 
-  // render html (traditional SSR)
+  // Render html (traditional SSR)
   const bootstrapScriptContent = `import(${JSON.stringify(getClientEntryUrl())})`;
   let htmlStream: ReadableStream<Uint8Array>;
   let status: number | undefined;
   try {
     htmlStream = await renderToReadableStream(<SsrRoot />, {
-      bootstrapScriptContent: options?.debugNojs
-        ? undefined
-        : bootstrapScriptContent,
-      nonce: options?.nonce,
+      bootstrapScriptContent: options?.debugNojs ? undefined : bootstrapScriptContent,
       formState: options?.formState,
+      nonce: options?.nonce,
     });
   } catch {
-    // fallback to render an empty shell and run pure CSR on browser,
-    // which can replay server component error and trigger error boundary.
+    // Fallback to render an empty shell and run pure CSR on browser,
+    // Which can replay server component error and trigger error boundary.
     status = 500;
     htmlStream = await renderToReadableStream(
       <html>
@@ -53,9 +51,7 @@ export async function renderHTML(
         </body>
       </html>,
       {
-        bootstrapScriptContent:
-          `self.__NO_HYDRATE=1;` +
-          (options?.debugNojs ? "" : bootstrapScriptContent),
+        bootstrapScriptContent: `self.__NO_HYDRATE=1;${options?.debugNojs ? "" : bootstrapScriptContent}`,
         nonce: options?.nonce,
       },
     );
@@ -63,8 +59,8 @@ export async function renderHTML(
 
   let responseStream: ReadableStream<Uint8Array> = htmlStream;
   if (!options?.debugNojs) {
-    // initial RSC stream is injected in HTML stream as <script>...FLIGHT_DATA...</script>
-    // using utility made by devongovett https://github.com/devongovett/rsc-html-stream
+    // Initial RSC stream is injected in HTML stream as <script>...FLIGHT_DATA...</script>
+    // Using utility made by devongovett https://github.com/devongovett/rsc-html-stream
     responseStream = responseStream.pipeThrough(
       injectRSCPayload(rscStream2, {
         nonce: options?.nonce,
@@ -72,5 +68,5 @@ export async function renderHTML(
     );
   }
 
-  return { stream: responseStream, status };
+  return { status, stream: responseStream };
 }

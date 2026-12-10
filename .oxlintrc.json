@@ -1,0 +1,204 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "ignorePatterns": ["node_modules/", "dist/", ".cloudflare/", ".wrangler/"],
+  "env": {
+    "browser": true,
+    "node": true
+  },
+  "categories": {
+    "nursery": "warn",
+    "pedantic": "warn",
+    "perf": "warn",
+    "restriction": "warn",
+    "style": "warn",
+    "suspicious": "warn"
+  },
+  "plugins": [
+    "eslint",
+    "typescript",
+    "unicorn",
+    "react",
+    "react-perf",
+    "oxc",
+    "import",
+    "jsx-a11y"
+  ],
+  "rules": {
+    "complexity": "off",
+    "func-style": ["error", "expression"],
+    "id-length": "off",
+    "max-lines": [
+      "warn",
+      {
+        "max": 500,
+        "skipBlankLines": true,
+        "skipComments": true
+      }
+    ],
+    "max-lines-per-function": "off",
+    "max-statements": "off",
+    "no-alert": "off",
+    "no-console": [
+      "warn",
+      {
+        "allow": ["warn", "error"]
+      }
+    ],
+    "no-empty-function": "off",
+    "no-inline-comments": "off",
+    "no-magic-numbers": "off",
+    "no-nested-ternary": "off",
+    "no-plusplus": "off",
+    "no-ternary": "off",
+    "no-undefined": "off",
+    "one-var": "off",
+    "require-unicode-regexp": "off",
+    "sort-imports": "off",
+    "import/consistent-type-specifier-style": "off",
+    "import/exports-last": "off",
+    "import/group-exports": "off",
+    "import/max-dependencies": "off",
+    "import/no-default-export": "off",
+    "import/no-named-export": "off",
+    "import/no-namespace": "off",
+    "import/no-unassigned-import": "off",
+    "import/prefer-default-export": "off",
+    "jsx-a11y/prefer-tag-over-role": "off",
+    "oxc/no-async-await": "off",
+    "oxc/no-barrel-file": "off",
+    "oxc/no-optional-chaining": "off",
+    "oxc/no-rest-spread-properties": "off",
+    "react/forbid-component-props": "off",
+    "react/function-component-definition": [
+      "warn",
+      {
+        "namedComponents": "arrow-function"
+      }
+    ],
+    "react/jsx-filename-extension": [
+      "warn",
+      {
+        "extensions": [".tsx"]
+      }
+    ],
+    "react/jsx-max-depth": "off",
+    "react/jsx-no-literals": "off",
+    "react/jsx-no-useless-fragment": "off",
+    "react/jsx-props-no-spreading": "off",
+    "react/no-object-type-as-default-prop": "off",
+    "react/react-in-jsx-scope": "off",
+    "react-perf/jsx-no-jsx-as-prop": "off",
+    "react-perf/jsx-no-new-array-as-prop": "off",
+    "react-perf/jsx-no-new-function-as-prop": "off",
+    "react-perf/jsx-no-new-object-as-prop": "off",
+    "typescript/consistent-type-definitions": ["error", "type"],
+    "typescript/explicit-function-return-type": "off",
+    "typescript/explicit-module-boundary-types": "off",
+    "typescript/no-empty-interface": "off",
+    "typescript/no-non-null-assertion": "error",
+    "typescript/no-unsafe-type-assertion": "error",
+    "typescript/prefer-readonly-parameter-types": "off",
+    "typescript/strict-boolean-expressions": "off",
+    "unicorn/no-nested-ternary": "off",
+    "unicorn/no-null": "off",
+    "unicorn/numeric-separators-style": "off",
+    "unicorn/prefer-export-from": "off",
+    "unicorn/prefer-global-this": "off",
+    "unicorn/prefer-top-level-await": "off"
+  },
+  "overrides": [
+    {
+      "files": ["apps/frontend/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "paths": [
+              {
+                "name": "backend",
+                "allowImportNames": ["AppType"],
+                "message": "frontend から backend は `import type { AppType } from \"backend\"` のみ許可。"
+              }
+            ],
+            "patterns": [
+              {
+                "group": ["backend/*", "**/backend/**", "worker", "**/worker/**"],
+                "message": "frontend から backend の内部や worker は import できない。"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["apps/backend/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": ["frontend", "frontend/*", "**/frontend/**"],
+                "message": "backend から frontend は import できない。"
+              },
+              {
+                "group": ["worker", "**/worker/**"],
+                "message": "backend から worker は import できない。"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["apps/backend/**"],
+      "rules": {
+        "typescript/no-unsafe-return": "off"
+      }
+    },
+    {
+      "files": ["apps/frontend/src/framework/**"],
+      "rules": {
+        "func-style": "off",
+        "import/no-anonymous-default-export": "off",
+        "init-declarations": "off",
+        "jsx-a11y/html-has-lang": "off",
+        "no-param-reassign": "off",
+        "no-use-before-define": "off",
+        "prefer-destructuring": "off",
+        "react/button-has-type": "off",
+        "react/function-component-definition": "off",
+        "react/hook-use-state": "off",
+        "react/no-multi-comp": "off",
+        "react/no-set-state": "off",
+        "react/only-export-components": "off",
+        "react/state-in-constructor": "off",
+        "require-await": "off",
+        "sort-keys": "off",
+        "typescript/consistent-type-imports": "off",
+        "typescript/explicit-member-accessibility": "off",
+        "typescript/no-confusing-void-expression": "off",
+        "typescript/no-floating-promises": "off",
+        "typescript/no-misused-promises": "off",
+        "typescript/no-non-null-assertion": "off",
+        "typescript/no-redundant-type-constituents": "off",
+        "typescript/no-unnecessary-condition": "off",
+        "typescript/no-unsafe-argument": "off",
+        "typescript/no-unsafe-assignment": "off",
+        "typescript/no-unsafe-call": "off",
+        "typescript/no-unsafe-type-assertion": "off",
+        "typescript/prefer-nullish-coalescing": "off",
+        "typescript/promise-function-async": "off",
+        "typescript/strict-void-return": "off",
+        "typescript/unbound-method": "off",
+        "unicorn/consistent-function-scoping": "off"
+      }
+    },
+    {
+      "files": ["**/*.config.ts"],
+      "rules": {
+        "import/no-nodejs-modules": "off"
+      }
+    }
+  ]
+}

@@ -3,21 +3,21 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "cf dev",
     "build": "cf build",
     "deploy": "cf deploy",
+    "dev": "cf dev",
     "typecheck": "cf workers types && tsc"
-  },
-  "devDependencies": {
-    "@cloudflare/vite-plugin": "^2.0.1",
-    "@vitejs/plugin-react": "^6.3.1",
-    "@vitejs/plugin-rsc": "^0.5.41",
-    "cf": "^1.0.0",
-    "typescript": "^7.0.2",
-    "vite": "^8.4.2"
   },
   "dependencies": {
     "backend": "workspace:*",
     "frontend": "workspace:*"
+  },
+  "devDependencies": {
+    "@cloudflare/vite-plugin": "2.0.1",
+    "@vitejs/plugin-react": "6.3.1",
+    "@vitejs/plugin-rsc": "0.5.41",
+    "cf": "1.0.0",
+    "typescript": "7.0.2",
+    "vite": "8.4.1"
   }
 }

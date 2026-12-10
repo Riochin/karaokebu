@@ -4,11 +4,7 @@ import React from "react";
 
 // Minimal ErrorBoundary example to handle errors globally on browser
 export function GlobalErrorBoundary(props: { children?: React.ReactNode }) {
-  return (
-    <ErrorBoundary errorComponent={DefaultGlobalErrorPage}>
-      {props.children}
-    </ErrorBoundary>
-  );
+  return <ErrorBoundary errorComponent={DefaultGlobalErrorPage}>{props.children}</ErrorBoundary>;
 }
 
 // https://github.com/vercel/next.js/blob/33f8428f7066bf8b2ec61f025427ceb2a54c4bdf/packages/next/src/client/components/error-boundary.tsx
@@ -31,7 +27,7 @@ class ErrorBoundary extends React.Component<{
   };
 
   render() {
-    const error = this.state.error;
+    const { error } = this.state;
     if (error) {
       return <this.props.errorComponent error={error} reset={this.reset} />;
     }
@@ -49,22 +45,20 @@ function DefaultGlobalErrorPage(props: { error: Error; reset: () => void }) {
       </head>
       <body
         style={{
-          height: "100vh",
           display: "flex",
           flexDirection: "column",
-          placeContent: "center",
-          placeItems: "center",
           fontSize: "16px",
           fontWeight: 400,
+          height: "100vh",
           lineHeight: "24px",
+          placeContent: "center",
+          placeItems: "center",
         }}
       >
         <p>Caught an unexpected error</p>
         <pre>
           Error:{" "}
-          {import.meta.env.DEV && "message" in props.error
-            ? props.error.message
-            : "(Unknown)"}
+          {import.meta.env.DEV && "message" in props.error ? props.error.message : "(Unknown)"}
         </pre>
         <button
           onClick={() => {

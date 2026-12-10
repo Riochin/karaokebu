@@ -5,3 +5,17 @@ packages:
 allowBuilds:
   esbuild: true
   workerd: true
+
+saveExact: true
+# 公開から 2 日 (2880 分) 経っていないバージョンは入れない
+minimumReleaseAge: 2880
+minimumReleaseAgeExcludePrune: true
+minimumReleaseAgeExclude:
+  - "@pnpm/exe.*"
+  # 導入時点で公開 2 日未満の Cloudflare スタック (cf 1.0 系)。版指定なので以後の更新はクール・ダウン対象
+  - "@cloudflare/build-output-utils@1.0.0"
+  - "@cloudflare/config@1.0.0"
+  - "@cloudflare/runtime-types@1.0.1"
+  - "@cloudflare/vite-plugin@2.0.1"
+  - "cf@1.0.0"
+  - "miniflare@5.20261207.1"

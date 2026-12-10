@@ -8,7 +8,7 @@ description: backend (Hono) に /api 配下のルートを追加し、zod + zVal
 ## 構成
 
 - `apps/backend/src/index.ts`: Hono アプリ本体 (`basePath("/api")`)。`export type AppType` と `export default app`
-- `apps/frontend/src/lib/api.ts`: `api()` で RPC クライアントを返す。frontend は backend を **`import type { AppType }` でしか参照できない** (ESLint で強制)
+- `apps/frontend/src/lib/api.ts`: `api()` で RPC クライアントを返す。frontend は backend を **`import type { AppType }` でしか参照できない** (Oxlint で強制)
 - `apps/worker/src/worker.ts`: `/api/*` を backend に、それ以外を frontend (RSC) に振り分ける。RSC からの API 呼び出し用に、backend を直接呼ぶ fetch を `createHandler({ apiFetch })` で frontend に差し込む (ネットワークを経由しない)
 
 ## 1. backend にルートを追加する
@@ -20,15 +20,11 @@ description: backend (Hono) に /api 配下のルートを追加し、zod + zVal
 ```ts
 const app = new Hono()
   .basePath("/api")
-  .get(
-    "/hello",
-    zValidator("query", z.object({ name: z.string().min(1) })),
-    (c) => c.json({ message: `Hello ${c.req.valid("query").name}!` }),
+  .get("/hello", zValidator("query", z.object({ name: z.string().min(1) })), (c) =>
+    c.json({ message: `Hello ${c.req.valid("query").name}!` }),
   )
-  .post(
-    "/songs",
-    zValidator("json", z.object({ title: z.string().min(1) })),
-    (c) => c.json({ title: c.req.valid("json").title }, 201),
+  .post("/songs", zValidator("json", z.object({ title: z.string().min(1) })), (c) =>
+    c.json({ title: c.req.valid("json").title }, 201),
   );
 
 export type AppType = typeof app;
@@ -44,14 +40,16 @@ export default app;
 サーバーコンポーネント (async 関数) から `api()` を呼ぶ。パスには basePath の `/api` が付く。
 
 ```tsx
-import { api } from "./lib/api.ts";
+import { api } from "#/lib/api.ts";
 
-async function Hello() {
+export const Hello = async () => {
   const res = await api().api.hello.$get({ query: { name: "karaokebu" } });
-  if (!res.ok) return <p>API error: {res.status}</p>;
+  if (!res.ok) {
+    return <p>API error: {res.status}</p>;
+  }
   const { message } = await res.json();
   return <h1>{message}</h1>;
-}
+};
 ```
 
 - POST は `api().api.songs.$post({ json: {...} })`、パスパラメータは `api().api.songs[":id"].$get({ param: { id } })`
