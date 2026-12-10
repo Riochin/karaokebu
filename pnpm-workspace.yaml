@@ -1,7 +1,5 @@
 packages:
-  - frontend
-  - backend
-  - worker
+  - apps/*
   - packages/*
 
 allowBuilds:

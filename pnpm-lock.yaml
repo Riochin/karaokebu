@@ -188,7 +188,7 @@ importers:
         specifier: ^8.75.0
         version: 8.75.0(eslint@10.16.0(supports-color@10.2.2))(supports-color@10.2.2)(typescript@6.0.3)
 
-  backend:
+  apps/backend:
     dependencies:
       '@hono/zod-validator':
         specifier: ^0.9.1
@@ -207,7 +207,7 @@ importers:
         specifier: ^7.0.2
         version: 7.0.2
 
-  frontend:
+  apps/frontend:
     dependencies:
       '@vitejs/plugin-rsc':
         specifier: ^0.5.41
@@ -238,7 +238,7 @@ importers:
         specifier: ^8.4.0
         version: 8.4.2(@types/node@26.6.11)(esbuild@0.28.2)(tsx@4.23.15)
 
-  worker:
+  apps/worker:
     dependencies:
       backend:
         specifier: workspace:*

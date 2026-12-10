@@ -9,12 +9,12 @@ description: karaokebu モノレポ (pnpm workspace / 1 つの Cloudflare Worker
 
 1 つの Worker が `/api/*` を backend に、それ以外を frontend に振り分ける。
 
-| パス         | 内容                                                                                                                                                                                        |
-| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `worker/`    | Worker 本体。`src/worker.ts` (振り分け)、`cloudflare.config.ts`、`vite.config.ts` (`@cloudflare/vite-plugin` + `@vitejs/plugin-rsc`)。`cf` CLI で dev / build / deploy。wrangler は使わない |
-| `backend/`   | Hono アプリ (`basePath("/api")`)。単体ではデプロイしない                                                                                                                                    |
-| `frontend/`  | React Server Components。画面は `src/root.tsx`、エントリは `src/framework/`。単体ではビルドしない                                                                                           |
-| `packages/*` | 共有パッケージ置き場 (例: `packages/shared/`)。追加したら `"name"` を付けて `workspace:*` で参照                                                                                            |
+| パス             | 内容                                                                                                                                                                                        |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `apps/worker/`   | Worker 本体。`src/worker.ts` (振り分け)、`cloudflare.config.ts`、`vite.config.ts` (`@cloudflare/vite-plugin` + `@vitejs/plugin-rsc`)。`cf` CLI で dev / build / deploy。wrangler は使わない |
+| `apps/backend/`  | Hono アプリ (`basePath("/api")`)。単体ではデプロイしない                                                                                                                                    |
+| `apps/frontend/` | React Server Components。画面は `src/root.tsx`、エントリは `src/framework/`。単体ではビルドしない                                                                                           |
+| `packages/*`     | 共有パッケージ置き場 (例: `packages/shared/`)。追加したら `"name"` を付けて `workspace:*` で参照                                                                                            |
 
 依存の向きは `worker → backend` と `worker → frontend` のみ。frontend → backend は `import type { AppType } from "backend"` だけ許可し、それ以外は ESLint (`@typescript-eslint/no-restricted-imports`) でエラーになる。
 
@@ -41,7 +41,7 @@ zsh では `workspace:*` をクォートする (`pnpm add 'backend@workspace:*'`
 pnpm --filter worker dev    # http://localhost:5173 (画面と /api/* の両方)
 ```
 
-- dev サーバーを立てずに API だけ確かめるなら `cd backend && npx hono request '/api/hello?name=x'`
+- dev サーバーを立てずに API だけ確かめるなら `cd apps/backend && npx hono request '/api/hello?name=x'`
 
 ## 変更後の検証
 

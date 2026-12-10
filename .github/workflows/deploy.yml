@@ -4,9 +4,7 @@ on:
   push:
     branches: [main]
     paths:
-      - backend/**
-      - frontend/**
-      - worker/**
+      - apps/**
       - packages/**
       - pnpm-lock.yaml
       - .github/workflows/deploy.yml

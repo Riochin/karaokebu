@@ -20,7 +20,7 @@ export default defineConfig([
     },
   },
   {
-    files: ["frontend/**/*.{ts,tsx}"],
+    files: ["apps/frontend/**/*.{ts,tsx}"],
     extends: [reactHooks.configs.flat["recommended-latest"]],
     languageOptions: {
       globals: { ...globals.browser },
@@ -28,7 +28,7 @@ export default defineConfig([
   },
   // frontend と backend は AppType (型) 以外で依存させない。両者をつなぐのは worker だけ
   {
-    files: ["frontend/**/*.{ts,tsx}"],
+    files: ["apps/frontend/**/*.{ts,tsx}"],
     rules: {
       "@typescript-eslint/no-restricted-imports": [
         "error",
@@ -53,7 +53,7 @@ export default defineConfig([
     },
   },
   {
-    files: ["backend/**/*.ts"],
+    files: ["apps/backend/**/*.ts"],
     rules: {
       "@typescript-eslint/no-restricted-imports": [
         "error",

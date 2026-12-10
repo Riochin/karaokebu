@@ -1,6 +1,6 @@
 # frontend
 
-React Server Components (`@vitejs/plugin-rsc`) の画面。単体ではビルド・デプロイせず、`worker/` が import して配信する。
+React Server Components (`@vitejs/plugin-rsc`) の画面。単体ではビルド・デプロイせず、`apps/worker/` が import して配信する。
 
 - 画面: `src/root.tsx`
 - RSC / SSR / ブラウザの各エントリ: `src/framework/`
