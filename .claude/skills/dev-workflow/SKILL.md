@@ -69,7 +69,8 @@ pnpm --filter worker dev    # http://localhost:5173 (画面と /api/* の両方)
 - Worker 名は `apps/worker/cloudflare.config.ts` でビルドモードから決まる。`production` (cf build / cf deploy の既定) のときだけ本番、それ以外は dev。**ローカルで `pnpm --filter worker deploy` を実行すると本番に出る**ので、手元からは出さず CI に任せる
 - 本番リリース: `git tag v1.2.3 && git push origin v1.2.3`、または GitHub で Release を作成
 - 認証はリポジトリシークレットの `CLOUDFLARE_API_TOKEN` / `CLOUDFLARE_ACCOUNT_ID`
-- 共通セットアップは `.github/actions/setup` (pnpm は `package.json` の `packageManager`、Node 24)
+- 共通セットアップは `.github/actions/setup` (pnpm は `package.json` の `packageManager`、Node 24)。`uses: $/.github/actions/setup` で参照する (`./` だと lockfile の対象外になる)
+- Actions は完全なバージョンタグ (`@v7.0.1`) で指定し、SHA は `.github/workflows/actions.lock` で固定する。`uses:` を追加・変更したら `gh actions-lock` で lockfile を更新する (`gh extension install github/gh-actions-lock`)。CI の `actions-lock.yml` が `--verify` で検証する
 
 ## ブランチ・PR・マージ
 

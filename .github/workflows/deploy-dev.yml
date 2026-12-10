@@ -30,8 +30,8 @@ jobs:
       name: dev
       url: https://karaokebu-dev.karaokebu.workers.dev
     steps:
-      - uses: actions/checkout@v7
-      - uses: ./.github/actions/setup
+      - uses: actions/checkout@v7.0.1
+      - uses: $/.github/actions/setup
       - working-directory: apps/worker
         run: pnpm exec cf build --mode dev
       - working-directory: apps/worker

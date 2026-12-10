@@ -20,8 +20,8 @@ jobs:
     name: Lint & Format
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
-      - uses: ./.github/actions/setup
+      - uses: actions/checkout@v7.0.1
+      - uses: $/.github/actions/setup
       # type-aware lint に Env 型 (.cloudflare/types) が必要
       - run: pnpm --filter worker exec cf workers types
       - run: pnpm lint
@@ -31,8 +31,8 @@ jobs:
     name: Typecheck
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
-      - uses: ./.github/actions/setup
+      - uses: actions/checkout@v7.0.1
+      - uses: $/.github/actions/setup
       - run: pnpm --filter backend typecheck
       - run: pnpm --filter frontend typecheck
       - run: pnpm --filter worker typecheck
@@ -41,8 +41,8 @@ jobs:
     name: Build
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
-      - uses: ./.github/actions/setup
+      - uses: actions/checkout@v7.0.1
+      - uses: $/.github/actions/setup
       - run: pnpm --filter worker build
       # 認証情報なしでデプロイ内容だけ検証する
       - run: pnpm --filter worker exec cf deploy --prebuilt --dry-run
