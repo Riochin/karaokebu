@@ -1,6 +1,6 @@
 ---
 name: dev-workflow
-description: karaokebu モノレポ (pnpm workspace / 1 つの Cloudflare Worker で Hono API と React Server Components を配信) の構成、開発コマンド、ローカル起動、検証、CI/デプロイ、ブランチ・PR・マージの手順。セットアップ、ローカルでの動作確認、lint・型チェック・ビルド、パッケージ追加、コミットや PR 作成のときに使う。
+description: karaokebu モノレポ (pnpm workspace / 1 つの Cloudflare Worker で Hono API と React Router (SSR) を配信) の構成、開発コマンド、ローカル起動、検証、CI/デプロイ、ブランチ・PR・マージの手順。セットアップ、ローカルでの動作確認、lint・型チェック・ビルド、パッケージ追加、コミットや PR 作成のときに使う。
 ---
 
 # 開発ワークフロー
@@ -9,17 +9,17 @@ description: karaokebu モノレポ (pnpm workspace / 1 つの Cloudflare Worker
 
 1 つの Worker が `/api/*` を backend に、それ以外を frontend に振り分ける。
 
-| パス             | 内容                                                                                                                                                                                        |
-| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `apps/worker/`   | Worker 本体。`src/worker.ts` (振り分け)、`cloudflare.config.ts`、`vite.config.ts` (`@cloudflare/vite-plugin` + `@vitejs/plugin-rsc`)。`cf` CLI で dev / build / deploy。wrangler は使わない |
-| `apps/backend/`  | Hono アプリ (`basePath("/api")`)。単体ではデプロイしない                                                                                                                                    |
-| `apps/frontend/` | React Server Components。画面は `src/root.tsx`、エントリは `src/framework/`。単体ではビルドしない                                                                                           |
-| `packages/*`     | 共有パッケージ置き場 (例: `packages/shared/`)。追加したら `"name"` を付けて `workspace:*` で参照                                                                                            |
+| パス             | 内容                                                                                                                                                                                                                                                            |
+| ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `apps/worker/`   | Worker 本体。`src/worker.ts` (振り分け)、`cloudflare.config.ts`、`vite.config.ts` (`@cloudflare/vite-plugin` + `@react-router/dev/vite`)、`react-router.config.ts` (`appDirectory` は `../frontend/app`)。`cf` CLI で dev / build / deploy。wrangler は使わない |
+| `apps/backend/`  | Hono アプリ (`basePath("/api")`)。単体ではデプロイしない                                                                                                                                                                                                        |
+| `apps/frontend/` | React Router (Framework モード)。`app/routes.ts` でルート定義、`app/routes/` にルートモジュール。単体ではビルドしない                                                                                                                                           |
+| `packages/*`     | 共有パッケージ置き場 (例: `packages/shared/`)。追加したら `"name"` を付けて `workspace:*` で参照                                                                                                                                                                |
 
 依存の向きは `worker → backend` と `worker → frontend` のみ。frontend → backend は `import type { AppType } from "backend"` だけ許可し、それ以外は Oxlint (`no-restricted-imports`) でエラーになる。
 
-Lint は Oxlint (`.oxlintrc.json`, `--type-aware` で型情報も使う)、フォーマットは Oxfmt (`.oxfmtrc.json`, import と package.json もソート) でルートから一括管理。警告もエラー扱い (`--deny-warnings`)。worker の lint には Env 型が要るので、clone 直後は先に `pnpm --filter worker typecheck` を実行する。
-関数は `const f = () => {}` (アロー関数) で書く。frontend 内の import は `#/` (`apps/frontend/src/*`) を使い `../` は使わない。`apps/frontend/src/framework/` は `@vitejs/plugin-rsc` 由来のため一部ルールを緩めている。
+Lint は Oxlint (`.oxlintrc.json`, `--type-aware` で型情報も使う)、フォーマットは Oxfmt (`.oxfmtrc.json`, import と package.json もソート) でルートから一括管理。警告もエラー扱い (`--deny-warnings`)。lint には Env 型と React Router の型が要るので、clone 直後は先に `pnpm --filter worker typecheck` を実行する。
+関数は `const f = () => {}` (アロー関数) で書く。frontend 内の import は `#/` (`apps/frontend/app/*`) を使い `../` は使わない。React Router のルートモジュール (`app/root.tsx`, `app/routes/**`) は `loader` などを併せて export するため一部ルールを緩めている。
 
 依存はバージョンを固定する (`saveExact`)。公開から 2 日未満のバージョンは入らない (`pnpm-workspace.yaml` の `minimumReleaseAge`)。
 

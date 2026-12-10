@@ -2,3 +2,4 @@ dist/
 .cloudflare/
 .wrangler/
 .dev.vars
+.react-router/
