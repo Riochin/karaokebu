@@ -1,19 +1,24 @@
 ---
 name: dev-workflow
-description: karaokebu モノレポ (pnpm workspace / Hono on Cloudflare Workers / React Server Components on Vite) の開発コマンド、ローカル起動、検証、ブランチ・PR・マージの手順。セットアップ、ローカルでの動作確認、lint・型チェック・ビルド、パッケージ追加、コミットや PR 作成のときに使う。
+description: karaokebu モノレポ (pnpm workspace / 1 つの Cloudflare Worker で Hono API と React Server Components を配信) の構成、開発コマンド、ローカル起動、検証、CI/デプロイ、ブランチ・PR・マージの手順。セットアップ、ローカルでの動作確認、lint・型チェック・ビルド、パッケージ追加、コミットや PR 作成のときに使う。
 ---
 
 # 開発ワークフロー
 
 ## 構成
 
-| パス         | 内容                                                                                                                                |
-| ------------ | ----------------------------------------------------------------------------------------------------------------------------------- |
-| `backend/`   | Hono on Cloudflare Workers。`cf` CLI + Vite (`@cloudflare/vite-plugin`)。wrangler は使わない                                        |
-| `frontend/`  | React Server Components。Vite + `@vitejs/plugin-rsc`。エントリは `src/framework/entry.{rsc,ssr,browser}.tsx`、画面は `src/root.tsx` |
-| `packages/*` | 共有パッケージ置き場 (例: `packages/shared/`)。追加したら `"name"` を付けて `workspace:*` で参照                                    |
+1 つの Worker が `/api/*` を backend に、それ以外を frontend に振り分ける。
 
-ESLint (flat config, typescript-eslint, react-hooks) と Prettier はルートで一括管理。各パッケージに個別の設定は置かない。
+| パス         | 内容                                                                                                                                                                                        |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `worker/`    | Worker 本体。`src/worker.ts` (振り分け)、`cloudflare.config.ts`、`vite.config.ts` (`@cloudflare/vite-plugin` + `@vitejs/plugin-rsc`)。`cf` CLI で dev / build / deploy。wrangler は使わない |
+| `backend/`   | Hono アプリ (`basePath("/api")`)。単体ではデプロイしない                                                                                                                                    |
+| `frontend/`  | React Server Components。画面は `src/root.tsx`、エントリは `src/framework/`。単体ではビルドしない                                                                                           |
+| `packages/*` | 共有パッケージ置き場 (例: `packages/shared/`)。追加したら `"name"` を付けて `workspace:*` で参照                                                                                            |
+
+依存の向きは `worker → backend` と `worker → frontend` のみ。frontend → backend は `import type { AppType } from "backend"` だけ許可し、それ以外は ESLint (`@typescript-eslint/no-restricted-imports`) でエラーになる。
+
+ESLint (flat config, typescript-eslint, react-hooks) と Prettier はルートで一括管理。
 
 ## コマンド (ルートで実行)
 
@@ -21,10 +26,10 @@ ESLint (flat config, typescript-eslint, react-hooks) と Prettier はルート�
 pnpm install
 pnpm lint            # / pnpm lint:fix
 pnpm format          # / pnpm format:check
-pnpm --filter backend typecheck    # .cloudflare/types も再生成
-pnpm --filter backend build
+pnpm --filter backend typecheck
 pnpm --filter frontend typecheck
-pnpm --filter frontend build
+pnpm --filter worker typecheck     # .cloudflare/types (Env 型) も再生成
+pnpm --filter worker build
 ```
 
 パッケージ追加は対象を明示する: `pnpm --filter backend add zod`、ルートの開発ツールは `pnpm add -Dw <pkg>`。
@@ -33,27 +38,30 @@ zsh では `workspace:*` をクォートする (`pnpm add 'backend@workspace:*'`
 ## ローカル起動
 
 ```sh
-pnpm --filter backend dev    # http://localhost:8787
-pnpm --filter frontend dev   # http://localhost:5173
+pnpm --filter worker dev    # http://localhost:5173 (画面と /api/* の両方)
 ```
 
-- ポートは各 `vite.config.ts` で `strictPort` 固定。どちらも Vite で動くため、固定しないと衝突してずれる
-- frontend は backend を `VITE_API_URL` (既定 `http://localhost:8787`) に取りに行くので、画面確認時は両方起動する
-- dev サーバーを立てずに backend のルートだけ確かめるなら `cd backend && npx hono request <path>`
+- dev サーバーを立てずに API だけ確かめるなら `cd backend && npx hono request '/api/hello?name=x'`
 
 ## 変更後の検証
 
-コミット前に以下がすべて通ることを確認する。
+コミット前に以下がすべて通ることを確認する (CI と同じ内容)。
 
 1. `pnpm lint`
 2. `pnpm format:check`
-3. `pnpm --filter backend typecheck && pnpm --filter frontend typecheck`
-4. 影響するパッケージの `build`
-5. API を変えたら `hono request`、画面を変えたら両方起動して `curl http://localhost:5173` 等で表示を確認
+3. backend / frontend / worker の `typecheck`
+4. `pnpm --filter worker build`
+5. API を変えたら `hono request`、画面を変えたら `pnpm --filter worker dev` で表示を確認
+
+## CI / デプロイ (GitHub Actions)
+
+- `.github/workflows/ci.yml`: PR と main への push で lint・format・typecheck・build・`cf deploy --prebuilt --dry-run`
+- `.github/workflows/deploy.yml`: main への push (アプリのコードに変更があるとき) と手動実行で `cf deploy --prebuilt`。`production` 環境の `CLOUDFLARE_API_TOKEN` / `CLOUDFLARE_ACCOUNT_ID` を使う
+- 共通セットアップは `.github/actions/setup` (pnpm は `package.json` の `packageManager`、Node 24)
 
 ## ブランチ・PR・マージ
 
-- `main` に直接コミットしない。`feat/...` / `chore/...` / `fix/...` ブランチを切る
+- `main` に直接コミットしない。`feat/...` / `chore/...` / `fix/...` / `ci/...` ブランチを切る
 - コミットメッセージは Conventional Commits (`feat(backend): ...`) で英語
 - PR は `gh pr create --base main`。本文に Summary と Verification を書く
 - リポジトリはマージコミット禁止。マージは `gh pr merge <番号> --squash --delete-branch`

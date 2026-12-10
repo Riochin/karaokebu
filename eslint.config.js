@@ -26,5 +26,51 @@ export default defineConfig([
       globals: { ...globals.browser },
     },
   },
+  // frontend と backend は AppType (型) 以外で依存させない。両者をつなぐのは worker だけ
+  {
+    files: ["frontend/**/*.{ts,tsx}"],
+    rules: {
+      "@typescript-eslint/no-restricted-imports": [
+        "error",
+        {
+          paths: [
+            {
+              name: "backend",
+              allowImportNames: ["AppType"],
+              message:
+                'frontend から backend は `import type { AppType } from "backend"` のみ許可。',
+            },
+          ],
+          patterns: [
+            {
+              group: ["backend/*", "**/backend/**", "worker", "**/worker/**"],
+              message:
+                "frontend から backend の内部や worker は import できない。",
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
+    files: ["backend/**/*.ts"],
+    rules: {
+      "@typescript-eslint/no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            {
+              group: ["frontend", "frontend/*", "**/frontend/**"],
+              message: "backend から frontend は import できない。",
+            },
+            {
+              group: ["worker", "**/worker/**"],
+              message: "backend から worker は import できない。",
+            },
+          ],
+        },
+      ],
+    },
+  },
   eslintConfigPrettier,
 ]);

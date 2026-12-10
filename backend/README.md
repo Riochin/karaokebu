@@ -1,21 +1,8 @@
-```txt
-npm install
-npm run dev
-```
+# backend
 
-```txt
-npm run deploy
-```
+`/api/*` を担当する Hono アプリ。単体ではデプロイせず、`worker/` が import して配信する。
 
-Bindings are declared in `cloudflare.config.ts`. To generate the `Env` type from it, run:
-
-```txt
-npm run typecheck
-```
-
-Then pass `Env` as the generic when instantiating `Hono`:
-
-```ts
-// src/index.ts
-const app = new Hono<{ Bindings: Env }>();
+```sh
+pnpm --filter backend typecheck
+cd backend && npx hono request '/api/hello?name=x'
 ```

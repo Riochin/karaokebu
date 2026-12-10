@@ -1,6 +1,18 @@
-import { hcWithType } from "backend/client";
+import type { AppType } from "backend";
+import { hc } from "hono/client";
 
-// backend (Cloudflare Workers) の型付き RPC クライアント
-export const api = hcWithType(
-  import.meta.env.VITE_API_URL ?? "http://localhost:8787",
-);
+type Client = ReturnType<typeof hc<AppType>>;
+
+let client: Client | undefined;
+
+// backend への fetch は worker から差し込む (frontend は backend の実装に依存しない)
+export function configureApi(fetch: typeof globalThis.fetch) {
+  client = hc<AppType>("http://localhost", { fetch });
+}
+
+export function api(): Client {
+  if (!client) {
+    throw new Error("API client is not configured. Call configureApi first.");
+  }
+  return client;
+}
