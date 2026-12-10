@@ -3,3 +3,8 @@ node_modules
 pnpm-lock.yaml
 .cloudflare
 .wrangler
+# 外部から取り込んだ skill (upstream のまま保つ)
+.claude/skills/hono
+.claude/skills/cf-cli
+.claude/skills/workers-best-practices
+.claude/skills/workers-development
