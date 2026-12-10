@@ -18,7 +18,7 @@ description: karaokebu モノレポ (pnpm workspace / 1 つの Cloudflare Worker
 
 依存の向きは `worker → backend` と `worker → frontend` のみ。frontend → backend は `import type { AppType } from "backend"` だけ許可し、それ以外は Oxlint (`no-restricted-imports`) でエラーになる。
 
-Lint は Oxlint (`.oxlintrc.json`, `--type-aware` で型情報も使う)、フォーマットは Oxfmt (`.oxfmtrc.json`, import と package.json もソート) でルートから一括管理。警告もエラー扱い (`--deny-warnings`)。
+Lint は Oxlint (`.oxlintrc.json`, `--type-aware` で型情報も使う)、フォーマットは Oxfmt (`.oxfmtrc.json`, import と package.json もソート) でルートから一括管理。警告もエラー扱い (`--deny-warnings`)。worker の lint には Env 型が要るので、clone 直後は先に `pnpm --filter worker typecheck` を実行する。
 関数は `const f = () => {}` (アロー関数) で書く。frontend 内の import は `#/` (`apps/frontend/src/*`) を使い `../` は使わない。`apps/frontend/src/framework/` は `@vitejs/plugin-rsc` 由来のため一部ルールを緩めている。
 
 依存はバージョンを固定する (`saveExact`)。公開から 2 日未満のバージョンは入らない (`pnpm-workspace.yaml` の `minimumReleaseAge`)。

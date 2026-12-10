@@ -22,6 +22,8 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/setup
+      # type-aware lint に Env 型 (.cloudflare/types) が必要
+      - run: pnpm --filter worker exec cf workers types
       - run: pnpm lint
       - run: pnpm format
 
