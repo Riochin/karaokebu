@@ -1,9 +1,11 @@
 import { defineConfig } from "cf/config";
 import * as entrypoint from "./src/worker.ts" with { type: "cf-worker" };
 
-export default defineConfig({
+// production モード (cf build / cf deploy の既定) のときだけ本番 Worker になる。
+// それ以外 (--mode dev、ローカルの cf dev など) は dev Worker
+export default defineConfig(({ mode }) => ({
   worker: {
-    name: "karaokebu",
+    name: mode === "production" ? "karaokebu" : "karaokebu-dev",
     compatibilityDate: "2026-12-07",
     compatibilityFlags: ["nodejs_compat"],
     entrypoint,
@@ -13,4 +15,4 @@ export default defineConfig({
       // MY_DB: bindings.d1(),
     },
   },
-});
+}));
