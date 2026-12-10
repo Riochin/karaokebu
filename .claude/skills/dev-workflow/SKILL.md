@@ -62,7 +62,7 @@ pnpm --filter worker dev    # http://localhost:5173 (画面と /api/* の両方)
 
 | 環境          | Worker / URL                                                  | 更新タイミング                                                              |
 | ------------- | ------------------------------------------------------------- | --------------------------------------------------------------------------- |
-| dev           | `karaokebu-dev` / https://karaokebu-dev.karaokebu.workers.dev | main へのマージ (`deploy-dev.yml`)。手動実行も可     |
+| dev           | `karaokebu-dev` / https://karaokebu-dev.karaokebu.workers.dev | main へのマージ (`deploy-dev.yml`)。手動実行も可                            |
 | prod          | `karaokebu` / https://karaokebu.karaokebu.workers.dev         | リリースタグ `v*` の push、または GitHub Release の作成 (`deploy-prod.yml`) |
 | PR プレビュー | `karaokebu-dev` のプレビュー (`pr-<番号>`)                    | PR ごと (`preview.yml`)                                                     |
 
