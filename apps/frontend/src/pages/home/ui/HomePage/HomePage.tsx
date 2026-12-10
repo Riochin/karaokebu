@@ -1,4 +1,4 @@
-import styles from "#/pages/home/ui/home-page/home-page.module.css";
+import styles from "#/pages/home/ui/HomePage/HomePage.module.css";
 
 type Props = {
   message: string;

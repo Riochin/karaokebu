@@ -1,1 +1,1 @@
-export { HomePage } from "#/pages/home/ui/home-page/index.ts";
+export { HomePage } from "#/pages/home/ui/HomePage/index.ts";

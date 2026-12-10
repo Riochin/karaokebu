@@ -24,15 +24,15 @@ React Router (Framework モード, SSR) の画面。[Feature-Sliced Design](http
 ## コンポーネント
 
 - **1 ファイル 1 コンポーネント** (Oxlint の `react/no-multi-comp`。React Router の API で複数 export が必要な `root.tsx` とルートモジュールのみ例外)
-- コンポーネントごとにディレクトリを切り、`index.ts` から export する
+- コンポーネントごとにディレクトリを切り、`index.ts` から export する。**ディレクトリ名とファイル名は PascalCase** (`HomePage/HomePage.tsx`)。それ以外 (スライス・セグメント・ts ファイル) は kebab-case
 - スタイルは **CSS Modules** (`*.module.css`) をコンポーネントと同じディレクトリに置く。全体に効かせるものだけ `src/app/styles/global.css`
 
 ```
 src/pages/home/
-├── index.ts                  # export { HomePage } from "#/pages/home/ui/home-page/index.ts";
+├── index.ts                  # export { HomePage } from "#/pages/home/ui/HomePage/index.ts";
 └── ui/
-    └── home-page/
+    └── HomePage/
         ├── index.ts
-        ├── home-page.tsx
-        └── home-page.module.css
+        ├── HomePage.tsx
+        └── HomePage.module.css
 ```

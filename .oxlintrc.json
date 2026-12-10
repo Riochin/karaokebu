@@ -349,6 +349,17 @@
       "rules": {
         "max-params": "off"
       }
+    },
+    {
+      "files": ["apps/frontend/src/**/ui/*/*.tsx"],
+      "rules": {
+        "unicorn/filename-case": [
+          "warn",
+          {
+            "case": "pascalCase"
+          }
+        ]
+      }
     }
   ]
 }
