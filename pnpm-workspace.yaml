@@ -19,3 +19,6 @@ minimumReleaseAgeExclude:
   - "@cloudflare/vite-plugin@2.0.1"
   - "cf@1.0.0"
   - "miniflare@5.20261207.1"
+
+update:
+  githubActions: true
