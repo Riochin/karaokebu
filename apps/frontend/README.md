@@ -26,6 +26,11 @@ React Router (Framework モード, SSR) の画面。[Feature-Sliced Design](http
 - **1 ファイル 1 コンポーネント** (Oxlint の `react/no-multi-comp`。React Router の API で複数 export が必要な `root.tsx` とルートモジュールのみ例外)
 - コンポーネントごとにディレクトリを切り、`index.ts` から export する。**ディレクトリ名とファイル名は PascalCase** (`HomePage/HomePage.tsx`)。それ以外 (スライス・セグメント・ts ファイル) は kebab-case
 - スタイルは **CSS Modules** (`*.module.css`) をコンポーネントと同じディレクトリに置く。全体に効かせるものだけ `src/app/styles/global.css`
+- CSS は Stylelint (`.stylelintrc.json`, `stylelint-config-standard` + `stylelint-config-recess-order`) でチェックする
+  - クラス名は camelCase (`styles.pageTitle` で参照する)
+  - プロパティの並び順は recess-order に従う (`pnpm lint:style:fix` で自動整列)
+  - `font-weight` は `400` / `700` のみ
+  - `rem` の小数は 1/8 刻み (`.125` / `.25` / `.375` / `.5` / `.625` / `.75` / `.875`) のみ。`0.3rem` や `1.1rem` はエラー
 
 ```
 src/pages/home/
