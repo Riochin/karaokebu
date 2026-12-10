@@ -8,7 +8,7 @@ description: backend (Hono) に /api 配下のルートを追加し、zod + zVal
 ## 構成
 
 - `apps/backend/src/index.ts`: Hono アプリ本体 (`basePath("/api")`)。`export type AppType` と `export default app`
-- `apps/frontend/app/lib/api.ts`: RPC クライアントを入れる `apiContext` (React Router の context)。frontend は backend を **`import type { AppType }` でしか参照できない** (Oxlint で強制)
+- `apps/frontend/src/shared/api/`: RPC クライアントを入れる `apiContext` (React Router の context)。frontend は backend を **`import type { AppType }` でしか参照できない** (Oxlint で強制)
 - `apps/worker/src/worker.ts`: `/api/*` を backend に、それ以外を React Router に渡す。backend を直接呼ぶ RPC クライアントを `RouterContextProvider` の `apiContext` に入れて渡す (ネットワークを経由しない)
 
 ## 1. backend にルートを追加する
@@ -42,7 +42,8 @@ export default app;
 ```tsx
 import { data } from "react-router";
 
-import { apiContext } from "#/lib/api.ts";
+import { HomePage } from "#/pages/home/index.ts";
+import { apiContext } from "#/shared/api/index.ts";
 
 import type { Route } from "./+types/home";
 
@@ -54,13 +55,13 @@ export const loader = async ({ context }: Route.LoaderArgs) => {
   return res.json();
 };
 
-const Home = ({ loaderData }: Route.ComponentProps) => <h1>{loaderData.message}</h1>;
+const Home = ({ loaderData }: Route.ComponentProps) => <HomePage message={loaderData.message} />;
 
 export default Home;
 ```
 
 - POST は `action` で `context.get(apiContext).api.songs.$post({ json: {...} })`、パスパラメータは `.api.songs[":id"].$get({ param: { id } })`
-- 新しい画面は `app/routes/` にファイルを作り `app/routes.ts` に登録する。`./+types/<name>` の型は `pnpm --filter worker typecheck` (react-router typegen) で生成される
+- 新しい画面は `src/pages/<name>/` に画面コンポーネントを作り、`src/app/routes/` のルートモジュールで loader と組み合わせ、`src/app/routes.ts` に登録する (`apps/frontend/README.md` 参照)。`./+types/<name>` の型は `pnpm --filter worker typecheck` (react-router typegen) で生成される
 - backend の値 (関数・スキーマなど) を frontend から import しない。共有したいものは `packages/*` に切り出す
 
 ## 3. 確認

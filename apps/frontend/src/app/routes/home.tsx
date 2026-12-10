@@ -1,6 +1,7 @@
 import { data } from "react-router";
 
-import { apiContext } from "#/lib/api.ts";
+import { HomePage } from "#/pages/home/index.ts";
+import { apiContext } from "#/shared/api/index.ts";
 
 import type { Route } from "./+types/home";
 
@@ -14,6 +15,6 @@ export const loader = async ({ context }: Route.LoaderArgs) => {
   return res.json();
 };
 
-const Home = ({ loaderData }: Route.ComponentProps) => <h1>{loaderData.message}</h1>;
+const Home = ({ loaderData }: Route.ComponentProps) => <HomePage message={loaderData.message} />;
 
 export default Home;

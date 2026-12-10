@@ -1,1 +1,1 @@
-export { apiContext, createApiClient } from "#/lib/api.ts";
+export { apiContext, createApiClient } from "#/shared/api/index.ts";
