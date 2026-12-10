@@ -1,6 +1,6 @@
 import { defineConfig } from "cf/config";
 
-import * as entrypoint from "./src/worker.ts" with { type: "cf-worker" };
+import * as entrypoint from "#/worker.ts" with { type: "cf-worker" };
 
 // KARAOKEBU_ENV=production のときだけ本番 Worker になり、それ以外は dev Worker。
 // React Router のビルドは cf の --mode に対応していないため環境変数で切り替える
