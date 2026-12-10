@@ -157,47 +157,23 @@
       }
     },
     {
-      "files": ["apps/frontend/src/framework/**"],
-      "rules": {
-        "func-style": "off",
-        "import/no-anonymous-default-export": "off",
-        "init-declarations": "off",
-        "jsx-a11y/html-has-lang": "off",
-        "no-param-reassign": "off",
-        "no-use-before-define": "off",
-        "prefer-destructuring": "off",
-        "react/button-has-type": "off",
-        "react/function-component-definition": "off",
-        "react/hook-use-state": "off",
-        "react/no-multi-comp": "off",
-        "react/no-set-state": "off",
-        "react/only-export-components": "off",
-        "react/state-in-constructor": "off",
-        "require-await": "off",
-        "sort-keys": "off",
-        "typescript/consistent-type-imports": "off",
-        "typescript/explicit-member-accessibility": "off",
-        "typescript/no-confusing-void-expression": "off",
-        "typescript/no-floating-promises": "off",
-        "typescript/no-misused-promises": "off",
-        "typescript/no-non-null-assertion": "off",
-        "typescript/no-redundant-type-constituents": "off",
-        "typescript/no-unnecessary-condition": "off",
-        "typescript/no-unsafe-argument": "off",
-        "typescript/no-unsafe-assignment": "off",
-        "typescript/no-unsafe-call": "off",
-        "typescript/no-unsafe-type-assertion": "off",
-        "typescript/prefer-nullish-coalescing": "off",
-        "typescript/promise-function-async": "off",
-        "typescript/strict-void-return": "off",
-        "typescript/unbound-method": "off",
-        "unicorn/consistent-function-scoping": "off"
-      }
-    },
-    {
       "files": ["**/*.config.ts"],
       "rules": {
         "import/no-nodejs-modules": "off"
+      }
+    },
+    {
+      "files": ["apps/frontend/app/root.tsx", "apps/frontend/app/routes/**"],
+      "rules": {
+        "react/no-multi-comp": "off",
+        "react/only-export-components": "off",
+        "typescript/only-throw-error": "off"
+      }
+    },
+    {
+      "files": ["apps/frontend/app/entry.server.tsx"],
+      "rules": {
+        "max-params": "off"
       }
     }
   ]

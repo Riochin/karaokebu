@@ -5,7 +5,8 @@
       "ignoreDependencies": ["@hono/cli"]
     },
     "apps/worker": {
-      "entry": ["cloudflare.config.ts", "src/worker.ts"]
+      "entry": ["cloudflare.config.ts", "src/worker.ts"],
+      "ignoreDependencies": ["@react-router/node", "isbot"]
     }
   }
 }

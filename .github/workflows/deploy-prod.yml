@@ -27,9 +27,12 @@ jobs:
       - uses: actions/checkout@v7.0.1
       - uses: $/.github/actions/setup
       - working-directory: apps/worker
-        run: pnpm exec cf build --mode production
+        run: pnpm exec cf build
+        env:
+          KARAOKEBU_ENV: production
       - working-directory: apps/worker
         run: pnpm exec cf deploy --prebuilt
         env:
+          KARAOKEBU_ENV: production
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}

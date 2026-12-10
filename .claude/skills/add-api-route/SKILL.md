@@ -1,6 +1,6 @@
 ---
 name: add-api-route
-description: backend (Hono) に /api 配下のルートを追加し、zod + zValidator でバリデーションして、frontend (RSC) から Hono RPC で型付きで呼び出す手順。API エンドポイントの追加・変更、リクエストのバリデーション、frontend からの API 呼び出しを行うときに使う。
+description: backend (Hono) に /api 配下のルートを追加し、zod + zValidator でバリデーションして、frontend (React Router の loader / action) から Hono RPC で型付きで呼び出す手順。API エンドポイントの追加・変更、リクエストのバリデーション、frontend からの API 呼び出しを行うときに使う。
 ---
 
 # API ルートの追加 (zod + zValidator + Hono RPC)
@@ -8,8 +8,8 @@ description: backend (Hono) に /api 配下のルートを追加し、zod + zVal
 ## 構成
 
 - `apps/backend/src/index.ts`: Hono アプリ本体 (`basePath("/api")`)。`export type AppType` と `export default app`
-- `apps/frontend/src/lib/api.ts`: `api()` で RPC クライアントを返す。frontend は backend を **`import type { AppType }` でしか参照できない** (Oxlint で強制)
-- `apps/worker/src/worker.ts`: `/api/*` を backend に、それ以外を frontend (RSC) に振り分ける。RSC からの API 呼び出し用に、backend を直接呼ぶ fetch を `createHandler({ apiFetch })` で frontend に差し込む (ネットワークを経由しない)
+- `apps/frontend/app/lib/api.ts`: RPC クライアントを入れる `apiContext` (React Router の context)。frontend は backend を **`import type { AppType }` でしか参照できない** (Oxlint で強制)
+- `apps/worker/src/worker.ts`: `/api/*` を backend に、それ以外を React Router に渡す。backend を直接呼ぶ RPC クライアントを `RouterContextProvider` の `apiContext` に入れて渡す (ネットワークを経由しない)
 
 ## 1. backend にルートを追加する
 
@@ -37,22 +37,30 @@ export default app;
 
 ## 2. frontend から呼ぶ
 
-サーバーコンポーネント (async 関数) から `api()` を呼ぶ。パスには basePath の `/api` が付く。
+ルートモジュールの `loader` / `action` で `context.get(apiContext)` から呼ぶ。パスには basePath の `/api` が付く。戻り値の型は `Route.ComponentProps` の `loaderData` まで伝わる。
 
 ```tsx
-import { api } from "#/lib/api.ts";
+import { data } from "react-router";
 
-export const Hello = async () => {
-  const res = await api().api.hello.$get({ query: { name: "karaokebu" } });
+import { apiContext } from "#/lib/api.ts";
+
+import type { Route } from "./+types/home";
+
+export const loader = async ({ context }: Route.LoaderArgs) => {
+  const res = await context.get(apiContext).api.hello.$get({ query: { name: "karaokebu" } });
   if (!res.ok) {
-    return <p>API error: {res.status}</p>;
+    throw data("API error", { status: res.status });
   }
-  const { message } = await res.json();
-  return <h1>{message}</h1>;
+  return res.json();
 };
+
+const Home = ({ loaderData }: Route.ComponentProps) => <h1>{loaderData.message}</h1>;
+
+export default Home;
 ```
 
-- POST は `api().api.songs.$post({ json: {...} })`、パスパラメータは `api().api.songs[":id"].$get({ param: { id } })`
+- POST は `action` で `context.get(apiContext).api.songs.$post({ json: {...} })`、パスパラメータは `.api.songs[":id"].$get({ param: { id } })`
+- 新しい画面は `app/routes/` にファイルを作り `app/routes.ts` に登録する。`./+types/<name>` の型は `pnpm --filter worker typecheck` (react-router typegen) で生成される
 - backend の値 (関数・スキーマなど) を frontend から import しない。共有したいものは `packages/*` に切り出す
 
 ## 3. 確認

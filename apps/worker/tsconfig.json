@@ -9,9 +9,16 @@
     "isolatedModules": true,
     "verbatimModuleSyntax": true,
     "skipLibCheck": true,
-    "types": ["vite/client", "@vitejs/plugin-rsc/types"],
+    "types": ["vite/client", "node"],
     "lib": ["ESNext", "DOM"],
     "jsx": "react-jsx"
   },
-  "include": ["src", "cloudflare.config.ts", "vite.config.ts", ".cloudflare/types"]
+  "include": [
+    "src",
+    "cloudflare.config.ts",
+    "vite.config.ts",
+    ".cloudflare/types",
+    ".react-router/types/+server-build.d.ts",
+    "react-router.config.ts"
+  ]
 }

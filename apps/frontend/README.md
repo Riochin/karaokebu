@@ -1,7 +1,7 @@
 # frontend
 
-React Server Components (`@vitejs/plugin-rsc`) の画面。単体ではビルド・デプロイせず、`apps/worker/` が import して配信する。
+React Router (Framework モード, SSR) の画面。単体ではビルド・デプロイせず、`apps/worker/` の Vite (`@react-router/dev/vite` + `@cloudflare/vite-plugin`) がこの `app/` をビルドして配信する。React Router の設定 (`react-router.config.ts`) と typegen の出力 (`.react-router/`) は `apps/worker/` 側にある。
 
-- 画面: `src/root.tsx`
-- RSC / SSR / ブラウザの各エントリ: `src/framework/`
-- backend の API 呼び出し: `src/lib/api.ts` の `api()`(fetch は worker から `createHandler({ apiFetch })` で差し込まれる)
+- ルート定義: `app/routes.ts`、ルートモジュール: `app/routes/`、レイアウト: `app/root.tsx`
+- SSR エントリ: `app/entry.server.tsx`
+- backend の API 呼び出し: loader / action で `context.get(apiContext)` (`app/lib/api.ts`)。クライアントは worker が `RouterContextProvider` に入れる
