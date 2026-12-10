@@ -1,5 +1,8 @@
 {
   "$schema": "./node_modules/knip/schema.json",
+  "rules": {
+    "subpaths": "warn"
+  },
   "workspaces": {
     "apps/backend": {
       "ignoreDependencies": ["@hono/cli"]

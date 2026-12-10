@@ -2,6 +2,9 @@
   "name": "worker",
   "private": true,
   "type": "module",
+  "imports": {
+    "#/*": "./src/*"
+  },
   "scripts": {
     "build": "cf build",
     "deploy": "cf deploy",

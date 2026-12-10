@@ -19,7 +19,7 @@ description: karaokebu モノレポ (pnpm workspace / 1 つの Cloudflare Worker
 依存の向きは `worker → backend` と `worker → frontend` のみ。frontend → backend は `import type { AppType } from "backend"` だけ許可し、それ以外は Oxlint (`no-restricted-imports`) でエラーになる。
 
 Lint は Oxlint (`.oxlintrc.json`, `--type-aware` で型情報も使う)、フォーマットは Oxfmt (`.oxfmtrc.json`, import と package.json もソート) でルートから一括管理。警告もエラー扱い (`--deny-warnings`)。lint には Env 型と React Router の型が要るので、clone 直後は先に `pnpm --filter worker typecheck` を実行する。
-関数は `const f = () => {}` (アロー関数) で書く。frontend 内の import は `#/` (`apps/frontend/app/*`) を使い `../` は使わない。React Router のルートモジュール (`app/root.tsx`, `app/routes/**`) は `loader` などを併せて export するため一部ルールを緩めている。
+関数は `const f = () => {}` (アロー関数) で書く。パッケージ内の import は subpath imports の `#/` を使い、相対パス (`./`, `../`) は使わない (Oxlint でエラー。React Router の `./+types/*` だけ例外)。`#/` は frontend が `app/*`、backend と worker が `src/*` を指す (各 `package.json` の `imports`)。React Router のルートモジュール (`app/root.tsx`, `app/routes/**`) は `loader` などを併せて export するため一部ルールを緩めている。
 
 依存はバージョンを固定する (`saveExact`)。公開から 2 日未満のバージョンは入らない (`pnpm-workspace.yaml` の `minimumReleaseAge`)。
 
