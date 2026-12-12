@@ -1,0 +1,42 @@
+.root {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.subtitle {
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+
+.field {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.canvas {
+  width: 100%;
+  max-width: 40rem;
+  height: auto;
+  background: #000;
+}
+
+.result {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 0.25rem 1rem;
+  margin: 0;
+}
+
+.yes {
+  color: #070;
+}
+
+.no {
+  color: #c00;
+}
+
+.note {
+  font-size: 0.875rem;
+  color: #555;
+}

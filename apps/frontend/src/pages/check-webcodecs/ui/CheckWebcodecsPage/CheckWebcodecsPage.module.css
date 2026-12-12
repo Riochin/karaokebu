@@ -1,0 +1,22 @@
+.root {
+  display: grid;
+  gap: 1.5rem;
+  max-width: 48rem;
+  padding: 2rem 1rem;
+  margin: 0 auto;
+}
+
+.title {
+  font-size: 2rem;
+  font-weight: 700;
+}
+
+.section {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.subtitle {
+  font-size: 1.25rem;
+  font-weight: 700;
+}
