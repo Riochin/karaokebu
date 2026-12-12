@@ -11,4 +11,10 @@ export const prototypes: Prototype[] = [
     slug: "mock",
     title: "スマホモック",
   },
+  {
+    description:
+      "外形いっぱいに迷路ができる。指でなぞってゴールを目指し、端末の境目では隣の端末に指を置き直す。2 人で両端から競える",
+    slug: "maze",
+    title: "迷路",
+  },
 ];
