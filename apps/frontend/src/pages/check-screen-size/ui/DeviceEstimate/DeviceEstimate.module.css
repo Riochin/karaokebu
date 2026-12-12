@@ -1,0 +1,40 @@
+.root {
+  display: grid;
+  gap: 0.5rem;
+  padding: 1rem;
+  background: #f3f5f9;
+  border-radius: 0.5rem;
+}
+
+.title {
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+
+.warning {
+  margin: 0;
+  color: #a35200;
+}
+
+.list {
+  display: grid;
+  gap: 0.5rem;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.item {
+  display: grid;
+  gap: 0.125rem;
+}
+
+.models {
+  font-weight: 700;
+}
+
+.diff {
+  font-size: 0.875rem;
+  color: #555;
+}

@@ -1,0 +1,23 @@
+.root {
+  width: 100%;
+  font-size: 0.875rem;
+  border-collapse: collapse;
+}
+
+.label,
+.value {
+  padding: 0.375rem 0.5rem;
+  vertical-align: top;
+  text-align: left;
+  border-bottom: 1px solid #ddd;
+}
+
+.label {
+  width: 40%;
+  font-weight: 400;
+  color: #444;
+}
+
+.value {
+  overflow-wrap: anywhere;
+}
