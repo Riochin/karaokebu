@@ -1,5 +1,10 @@
 import { hc } from "hono/client";
-import { parseServerMessage, type ClientMessage, type ServerMessage } from "room-protocol";
+import {
+  CLOSE_CODE,
+  parseServerMessage,
+  type ClientMessage,
+  type ServerMessage,
+} from "room-protocol";
 
 import type { AppType } from "backend";
 
@@ -8,11 +13,6 @@ export type ConnectionStatus = "connecting" | "open" | "reconnecting" | "replace
 export type RoomSocket = {
   send: (message: ClientMessage) => void;
   dispose: () => void;
-};
-
-const CLOSE_STATUS: Partial<Record<number, ConnectionStatus>> = {
-  4000: "replaced",
-  4003: "rejected",
 };
 
 export const createRoomSocket = ({
@@ -54,9 +54,8 @@ export const createRoomSocket = ({
       if (disposed || socket !== ws) {
         return;
       }
-      const terminal = CLOSE_STATUS[event.code];
-      if (terminal) {
-        onStatus(terminal);
+      if (event.code === CLOSE_CODE.replaced || event.code === CLOSE_CODE.rejected) {
+        onStatus(event.code === CLOSE_CODE.replaced ? "replaced" : "rejected");
         return;
       }
       attempt++;

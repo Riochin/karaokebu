@@ -1,5 +1,6 @@
 import { DurableObject } from "cloudflare:workers";
 import {
+  CLOSE_CODE,
   deviceSchema,
   parseClientMessage,
   type ClientMessage,
@@ -16,10 +17,6 @@ const attachmentSchema = z.object({
 type Attachment = z.infer<typeof attachmentSchema>;
 
 const EMPTY: Attachment = { device: null, holdsBall: false, secret: null };
-
-const MAX_SOCKETS_PER_ROOM = 32;
-
-const REJECTED_CODE = 4003;
 
 const readAttachment = (ws: WebSocket): Attachment =>
   attachmentSchema.safeParse(ws.deserializeAttachment()).data ?? EMPTY;
@@ -42,11 +39,11 @@ export class Room extends DurableObject<Env> {
       return new Response("Expected WebSocket upgrade", { status: 426 });
     }
     const { 0: client, 1: server } = new WebSocketPair();
-    const full = this.ctx.getWebSockets().length >= MAX_SOCKETS_PER_ROOM;
+    const full = this.ctx.getWebSockets().length >= 32;
     this.ctx.acceptWebSocket(server);
     writeAttachment(server, EMPTY);
     if (full) {
-      server.close(REJECTED_CODE, "room is full");
+      server.close(CLOSE_CODE.rejected, "room is full");
     }
     return new Response(null, { status: 101, webSocket: client });
   }
@@ -129,12 +126,12 @@ export class Room extends DurableObject<Env> {
       (other) => readAttachment(other).device?.id === device.id,
     );
     if (stale.some((other) => readAttachment(other).secret !== secret)) {
-      ws.close(REJECTED_CODE, "device id is used by another client");
+      ws.close(CLOSE_CODE.rejected, "device id is used by another client");
       return;
     }
     for (const other of stale) {
       writeAttachment(other, EMPTY);
-      other.close(4000, "replaced by a new connection");
+      other.close(CLOSE_CODE.replaced, "replaced by a new connection");
     }
     writeAttachment(ws, { device, holdsBall, secret });
     this.broadcastRoom();

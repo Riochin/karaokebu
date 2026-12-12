@@ -1,4 +1,5 @@
 export {
+  CLOSE_CODE,
   parseClientMessage,
   parsePose,
   deviceSchema,
