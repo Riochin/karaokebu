@@ -11,6 +11,7 @@ export default defineConfig(() => ({
     entrypoint,
     env: {},
     exports: {
+      PuzzleRoom: exports.durableObject({ storage: "sqlite" }),
       Room: exports.durableObject({ storage: "sqlite" }),
     },
     name: isProduction ? "karaokebu" : "karaokebu-dev",
