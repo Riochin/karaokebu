@@ -1,0 +1,40 @@
+.root {
+  position: fixed;
+  right: 0.5rem;
+  bottom: 2.5rem;
+  z-index: 1;
+  display: grid;
+  grid-template:
+    ". up ." 2.75rem
+    "left . right" 2.75rem
+    ". down ." 2.75rem / 2.75rem 2.75rem 2.75rem;
+  gap: 0.25rem;
+}
+
+.button {
+  font-size: 1.25rem;
+  color: #f2f5fa;
+  background: rgb(47 68 102 / 80%);
+  border: 1px solid #8fb3ff;
+  border-radius: 0.5rem;
+}
+
+.button:disabled {
+  opacity: 0.4;
+}
+
+.up {
+  grid-area: up;
+}
+
+.left {
+  grid-area: left;
+}
+
+.right {
+  grid-area: right;
+}
+
+.down {
+  grid-area: down;
+}

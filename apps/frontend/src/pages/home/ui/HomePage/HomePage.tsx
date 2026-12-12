@@ -11,5 +11,6 @@ export const HomePage = ({ message }: Props) => (
     <h1 className={styles.title}>{message}</h1>
     <Link to="/songs">曲一覧へ</Link>
     <Link to="/proto">マルチタイル配信 プロトタイプ一覧へ</Link>
+    <Link to="/rooms/new">端末の間でボールを転がす部屋を作る</Link>
   </main>
 );

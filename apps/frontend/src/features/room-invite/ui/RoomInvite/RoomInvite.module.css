@@ -1,0 +1,19 @@
+.root {
+  display: grid;
+  gap: 0.5rem;
+  justify-items: start;
+}
+
+.heading {
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+
+.url {
+  font-family: ui-monospace, monospace;
+  word-break: break-all;
+}
+
+.status {
+  min-height: 1.5em;
+}

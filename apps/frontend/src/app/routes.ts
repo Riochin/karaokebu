@@ -4,4 +4,6 @@ export default [
   index("routes/home.tsx"),
   route("songs", "routes/songs.tsx"),
   ...prefix("proto", [index("routes/proto/index.tsx"), route("mock", "routes/proto/mock.tsx")]),
+  route("rooms/new", "routes/rooms-new.tsx"),
+  route("rooms/:roomId", "routes/room.tsx"),
 ] satisfies RouteConfig;

@@ -1,0 +1,37 @@
+.root {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.heading {
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+
+.form {
+  display: grid;
+  gap: 0.25rem;
+}
+
+.hint {
+  font-size: 0.875rem;
+}
+
+.row {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.status {
+  min-height: 1.5em;
+}
+
+.reference {
+  margin: 0;
+  font-size: 0.875rem;
+}
+
+.bar {
+  height: 0.5rem;
+  background: currentcolor;
+}

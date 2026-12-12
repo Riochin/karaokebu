@@ -1,0 +1,60 @@
+.root {
+  min-height: 100dvh;
+  color: #f2f5fa;
+}
+
+.visuallyHidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  white-space: nowrap;
+  clip-path: inset(50%);
+}
+
+.toolbar {
+  position: fixed;
+  top: 0.5rem;
+  left: 0.5rem;
+  z-index: 2;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.status {
+  position: fixed;
+  right: 0.5rem;
+  bottom: 0.5rem;
+  left: 0.5rem;
+  z-index: 1;
+  margin: 0;
+  font-size: 0.875rem;
+  text-align: center;
+  pointer-events: none;
+  opacity: 0.8;
+}
+
+.panel {
+  position: fixed;
+  top: 3.5rem;
+  left: 0.5rem;
+  z-index: 2;
+  display: grid;
+  gap: 1.5rem;
+  width: min(26rem, calc(100vw - 1rem));
+  max-height: calc(100dvh - 5rem);
+  padding: 1rem;
+  overflow-y: auto;
+  background: rgb(16 21 31 / 94%);
+  border: 1px solid #3a4660;
+  border-radius: 0.75rem;
+}
+
+.panel[hidden] {
+  display: none;
+}
+
+.note {
+  font-size: 0.875rem;
+}
