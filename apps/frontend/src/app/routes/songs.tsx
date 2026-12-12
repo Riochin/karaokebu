@@ -27,7 +27,6 @@ export const action = async ({ context, request }: Route.ActionArgs) => {
   const res = await context.get(apiContext).api.songs.$post({
     json: { artist: field(formData, "artist"), title: field(formData, "title") },
   });
-  // RPC の型上、失敗は検証エラー (400) のみ
   if (!res.ok) {
     const { issues } = await res.json();
     return data({ errors: issues }, { status: res.status });

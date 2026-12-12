@@ -3,13 +3,11 @@ import { z } from "zod";
 
 import { validator } from "#/lib/validator.ts";
 
-// スキーマはリクエストごとに作り直さないようモジュールスコープで 1 回だけ定義する
 const songInput = z.object({
   artist: z.string().trim().min(1).max(100),
   title: z.string().trim().min(1).max(100),
 });
 
-// TypeScript の型チェック負荷を抑えるため .extend() ではなく .shape を spread する
 const song = z.object({
   id: z.uuid(),
   ...songInput.shape,
@@ -24,7 +22,6 @@ const listQuery = z.object({
 
 const idParam = song.pick({ id: true });
 
-// 永続化は未実装。isolate ごとのメモリに持つため再起動で消える
 const songs: Song[] = [
   { artist: "高橋洋子", id: "0b6f1c2e-3c5a-4f3e-9d6a-1f2e3d4c5b6a", title: "残酷な天使のテーゼ" },
   { artist: "LiSA", id: "6a1d7c3b-8e2f-4b9a-a5c4-7d8e9f0a1b2c", title: "紅蓮華" },
