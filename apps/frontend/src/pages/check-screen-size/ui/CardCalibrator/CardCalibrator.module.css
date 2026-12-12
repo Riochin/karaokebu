@@ -1,0 +1,77 @@
+.root {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.title {
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+
+.steps {
+  padding-left: 1.25rem;
+  margin: 0;
+}
+
+.sides {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.step {
+  min-width: 3rem;
+  min-height: 2.75rem;
+  font-size: 1rem;
+}
+
+.range {
+  flex: 1 1 10rem;
+}
+
+.band {
+  display: flex;
+  align-items: flex-end;
+  height: 12rem;
+  padding: 0.25rem;
+  font-size: 0.75rem;
+  color: #fff;
+  white-space: nowrap;
+  background: #2563eb;
+}
+
+.result {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.25rem 1rem;
+  margin: 0;
+}
+
+.result dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.rulerLabel {
+  margin: 0 0 0.25rem;
+  font-size: 0.875rem;
+}
+
+.ruler {
+  height: 1.5rem;
+  background-image:
+    linear-gradient(to right, #000 1px, transparent 1px),
+    linear-gradient(to right, #000 1px, transparent 1px);
+  background-repeat: repeat-x;
+  background-position: left bottom;
+  border-right: 1px solid #000;
+  border-bottom: 1px solid #000;
+}
