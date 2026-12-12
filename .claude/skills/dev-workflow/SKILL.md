@@ -46,7 +46,8 @@ zsh では `workspace:*` をクォートする (`pnpm add 'backend@workspace:*'`
 pnpm --filter worker dev    # http://localhost:5173 (画面と /api/* の両方)
 ```
 
-- dev サーバーを立てずに API だけ確かめるなら `cd apps/backend && npx hono request '/api/hello?name=x'`
+- dev サーバーを立てずに API だけ確かめるなら、`apps/backend` で `app.request` を呼ぶ (コマンドは `add-api-route` スキルの「確認」)。`npx hono request` は subpath imports (`#/...`) を解決できないので使えない
+- sandbox 内ではローカルポートを開けないので、`pnpm --filter worker dev` は sandbox の外で実行する
 
 ## 変更後の検証
 
@@ -57,7 +58,7 @@ pnpm --filter worker dev    # http://localhost:5173 (画面と /api/* の両方)
 3. `pnpm knip`
 4. backend / frontend / worker の `typecheck`
 5. `pnpm --filter worker build`
-6. API を変えたら `hono request`、画面を変えたら `pnpm --filter worker dev` で表示を確認
+6. API を変えたら `app.request` で叩いて確認し、画面を変えたら `pnpm --filter worker dev` で表示を確認する。画面に差分があれば、PR に Before / After のスクショを添付する (`AGENTS.md`)
 
 ## CI / デプロイ (GitHub Actions)
 
