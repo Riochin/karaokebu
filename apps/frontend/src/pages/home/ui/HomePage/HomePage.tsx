@@ -1,3 +1,5 @@
+import { Link } from "react-router";
+
 import styles from "#/pages/home/ui/HomePage/HomePage.module.css";
 
 type Props = {
@@ -7,5 +9,6 @@ type Props = {
 export const HomePage = ({ message }: Props) => (
   <main className={styles.root}>
     <h1 className={styles.title}>{message}</h1>
+    <Link to="/songs">曲一覧へ</Link>
   </main>
 );
