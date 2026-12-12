@@ -10,13 +10,13 @@ import { Button, Disclosure, Hint, LiveStatus, VisuallyHidden } from "#/shared/u
 
 import type { RoomClient } from "#/pages/room/model/room-client.ts";
 
-type Props = {
+type RoomPageProps = {
   roomId: string;
   roomUrl: string;
   client: RoomClient;
 };
 
-export const RoomPage = ({ roomId, roomUrl, client }: Props) => {
+export const RoomPage = ({ roomId, roomUrl, client }: RoomPageProps) => {
   const room = useSyncExternalStore(client.subscribe, client.getSnapshot);
 
   return (

@@ -3,13 +3,13 @@ import { useActionState } from "react";
 import styles from "#/pages/room/ui/RoomInvite/RoomInvite.module.css";
 import { Button, LiveStatus, QrCode, Section } from "#/shared/ui/index.ts";
 
-type Props = {
+type RoomInviteProps = {
   roomId: string;
   roomUrl: string;
   deviceCount: number;
 };
 
-export const RoomInvite = ({ roomId, roomUrl, deviceCount }: Props) => {
+export const RoomInvite = ({ roomId, roomUrl, deviceCount }: RoomInviteProps) => {
   const [copyMessage, copyAction] = useActionState(async () => {
     try {
       await navigator.clipboard.writeText(roomUrl);

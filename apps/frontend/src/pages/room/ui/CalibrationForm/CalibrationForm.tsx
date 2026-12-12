@@ -4,13 +4,13 @@ import { SCREEN_WIDTH_RANGE_MM, type RoomClient } from "#/pages/room/model/room-
 import styles from "#/pages/room/ui/CalibrationForm/CalibrationForm.module.css";
 import { Button, Hint, LiveStatus, Section } from "#/shared/ui/index.ts";
 
-type Props = {
+type CalibrationFormProps = {
   client: RoomClient;
   mmPerPx: number;
   viewportWidthPx: number;
 };
 
-export const CalibrationForm = ({ client, mmPerPx, viewportWidthPx }: Props) => {
+export const CalibrationForm = ({ client, mmPerPx, viewportWidthPx }: CalibrationFormProps) => {
   const inputId = useId();
   const hintId = useId();
   const currentWidthMm = Math.round(mmPerPx * viewportWidthPx);

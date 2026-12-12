@@ -4,12 +4,12 @@ import { encode } from "uqr";
 
 import styles from "#/shared/ui/QrCode/QrCode.module.css";
 
-type Props = {
+type QrCodeProps = {
   value: string;
   label: string;
 };
 
-export const QrCode = ({ value, label }: Props) => {
+export const QrCode = ({ value, label }: QrCodeProps) => {
   const { path, size } = useMemo(() => {
     const qr = encode(value, { border: 2, ecc: "M" });
     const d = qr.data

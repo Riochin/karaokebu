@@ -2,13 +2,13 @@ import { Button, Checkbox, Hint, Section } from "#/shared/ui/index.ts";
 
 import type { MotionPermission, RoomClient, RoomSettings } from "#/pages/room/model/room-client.ts";
 
-type Props = {
+type MotionSettingsProps = {
   client: RoomClient;
   settings: RoomSettings;
   permission: MotionPermission;
 };
 
-export const MotionSettings = ({ client, settings, permission }: Props) => (
+export const MotionSettings = ({ client, settings, permission }: MotionSettingsProps) => (
   <Section title="操作" align="start">
     <Hint>画面を指ではじくか、画面右下の矢印ボタンでもボールを動かせます。</Hint>
     <Checkbox

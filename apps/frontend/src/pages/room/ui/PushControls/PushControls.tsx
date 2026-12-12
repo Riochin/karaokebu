@@ -3,12 +3,12 @@ import { Button } from "#/shared/ui/index.ts";
 
 import type { RoomClient } from "#/pages/room/model/room-client.ts";
 
-type Props = {
+type PushControlsProps = {
   client: RoomClient;
   disabled: boolean;
 };
 
-export const PushControls = ({ client, disabled }: Props) => (
+export const PushControls = ({ client, disabled }: PushControlsProps) => (
   <div className={styles.root} role="group" aria-label="ボールを押すボタン">
     {[
       { area: styles.up, label: "ボールを上に押す", symbol: "↑", x: 0, y: -250 },

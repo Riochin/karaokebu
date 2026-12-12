@@ -17,7 +17,7 @@ import type { RoomClient } from "#/pages/room/model/room-client.ts";
 
 import type { Pose, RoomDevice } from "room-protocol";
 
-type Props = {
+type LayoutEditorProps = {
   client: RoomClient;
   devices: RoomDevice[];
   message: string;
@@ -33,7 +33,7 @@ type Drag = {
   viewBox: Bounds;
 };
 
-export const LayoutEditor = ({ client, devices, message }: Props) => {
+export const LayoutEditor = ({ client, devices, message }: LayoutEditorProps) => {
   const helpId = useId();
   const [drag, setDrag] = useState<Drag | null>(null);
   const shown = devices.map((device) =>
