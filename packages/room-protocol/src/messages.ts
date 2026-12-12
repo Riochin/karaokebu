@@ -35,7 +35,12 @@ const handoffSchema = z.object({
 const poseUpdateSchema = z.object({ id: z.uuid(), pose: poseSchema });
 
 const clientMessageSchema = z.discriminatedUnion("type", [
-  z.object({ device: deviceSchema, holdsBall: z.boolean(), type: z.literal("hello") }),
+  z.object({
+    device: deviceSchema,
+    holdsBall: z.boolean(),
+    secret: z.string().min(16).max(128),
+    type: z.literal("hello"),
+  }),
   z.object({ device: deviceSchema, type: z.literal("device") }),
   z.object({ poses: z.array(poseUpdateSchema).max(64), type: z.literal("layout") }),
   z.object({ t0: finite, type: z.literal("ping") }),

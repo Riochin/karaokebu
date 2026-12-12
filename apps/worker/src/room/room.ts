@@ -10,11 +10,16 @@ import { z } from "zod";
 const attachmentSchema = z.object({
   device: deviceSchema.nullable(),
   holdsBall: z.boolean(),
+  secret: z.string().nullable(),
 });
 
 type Attachment = z.infer<typeof attachmentSchema>;
 
-const EMPTY: Attachment = { device: null, holdsBall: false };
+const EMPTY: Attachment = { device: null, holdsBall: false, secret: null };
+
+const MAX_SOCKETS_PER_ROOM = 32;
+
+const REJECTED_CODE = 4003;
 
 const readAttachment = (ws: WebSocket): Attachment =>
   attachmentSchema.safeParse(ws.deserializeAttachment()).data ?? EMPTY;
@@ -37,17 +42,21 @@ export class Room extends DurableObject<Env> {
       return new Response("Expected WebSocket upgrade", { status: 426 });
     }
     const { 0: client, 1: server } = new WebSocketPair();
+    const full = this.ctx.getWebSockets().length >= MAX_SOCKETS_PER_ROOM;
     this.ctx.acceptWebSocket(server);
     writeAttachment(server, EMPTY);
+    if (full) {
+      server.close(REJECTED_CODE, "room is full");
+    }
     return new Response(null, { status: 101, webSocket: client });
   }
 
   public override webSocketMessage(ws: WebSocket, raw: string | ArrayBuffer) {
-    if (typeof raw !== "string") {
+    if (typeof raw !== "string" || raw.length > 8192) {
       return;
     }
     const message = parseClientMessage(raw);
-    if (message) {
+    if (message && (message.type === "hello" || readAttachment(ws).device)) {
       this.handle(ws, message);
     }
   }
@@ -63,13 +72,15 @@ export class Room extends DurableObject<Env> {
   private handle(ws: WebSocket, message: ClientMessage) {
     switch (message.type) {
       case "hello": {
-        this.closeStaleSockets(ws, message.device.id);
-        writeAttachment(ws, { device: message.device, holdsBall: message.holdsBall });
-        this.broadcastRoom();
+        this.join(ws, message);
         return;
       }
       case "device": {
-        writeAttachment(ws, { ...readAttachment(ws), device: message.device });
+        const current = readAttachment(ws);
+        if (current.device?.id !== message.device.id) {
+          return;
+        }
+        writeAttachment(ws, { ...current, device: message.device });
         this.broadcastRoom();
         return;
       }
@@ -110,13 +121,23 @@ export class Room extends DurableObject<Env> {
     return this.openSockets().find((ws) => readAttachment(ws).device?.id === deviceId);
   }
 
-  private closeStaleSockets(current: WebSocket, deviceId: string) {
-    for (const ws of this.openSockets(current)) {
-      if (readAttachment(ws).device?.id === deviceId) {
-        writeAttachment(ws, EMPTY);
-        ws.close(4000, "replaced by a new connection");
-      }
+  private join(
+    ws: WebSocket,
+    { device, holdsBall, secret }: Extract<ClientMessage, { type: "hello" }>,
+  ) {
+    const stale = this.openSockets(ws).filter(
+      (other) => readAttachment(other).device?.id === device.id,
+    );
+    if (stale.some((other) => readAttachment(other).secret !== secret)) {
+      ws.close(REJECTED_CODE, "device id is used by another client");
+      return;
     }
+    for (const other of stale) {
+      writeAttachment(other, EMPTY);
+      other.close(4000, "replaced by a new connection");
+    }
+    writeAttachment(ws, { device, holdsBall, secret });
+    this.broadcastRoom();
   }
 
   private applyLayout(poses: Extract<ClientMessage, { type: "layout" }>["poses"]) {
