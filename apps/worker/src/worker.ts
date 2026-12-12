@@ -17,7 +17,6 @@ export default {
       return res;
     }
     const context = new RouterContextProvider();
-    // Loader からの API 呼び出しはネットワークを経由せず backend を直接呼ぶ
     context.set(
       apiContext,
       createApiClient(async (input, init) => {
