@@ -1,5 +1,4 @@
-import { panelColumns, panelRows, type PhotoAnchor } from "#/pages/proto-visual-quiz/model/quiz.ts";
-
+import type { PhotoAnchor } from "#/pages/proto-visual-quiz/model/quiz.ts";
 import type { Rect } from "#/shared/lib/tiles/index.ts";
 
 const defaultAspect = 4 / 3;
@@ -9,20 +8,6 @@ export const photoRect = (anchor: PhotoAnchor, aspect = defaultAspect): Rect => 
   const height = aspect >= 1 ? anchor.longSide / aspect : anchor.longSide;
   return { height, width, x: anchor.centerX - width / 2, y: anchor.centerY - height / 2 };
 };
-
-export const panelRect = (photo: Rect, panel: number): Rect => {
-  const width = photo.width / panelColumns;
-  const height = photo.height / panelRows;
-  return {
-    height,
-    width,
-    x: photo.x + (panel % panelColumns) * width,
-    y: photo.y + Math.floor(panel / panelColumns) * height,
-  };
-};
-
-export const intersects = (a: Rect, b: Rect) =>
-  a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
 
 const contains = (rect: Rect, x: number, y: number) =>
   x >= rect.x && x <= rect.x + rect.width && y >= rect.y && y <= rect.y + rect.height;

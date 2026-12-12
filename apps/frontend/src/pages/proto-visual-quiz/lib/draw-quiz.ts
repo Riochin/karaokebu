@@ -1,15 +1,8 @@
 import { peekImage } from "#/pages/proto-visual-quiz/lib/image-cache.ts";
-import {
-  answerLayout,
-  intersects,
-  panelRect,
-  photoRect,
-} from "#/pages/proto-visual-quiz/lib/layout.ts";
+import { answerLayout, photoRect } from "#/pages/proto-visual-quiz/lib/layout.ts";
 import {
   isAnswering,
-  panelColumns,
-  panelProgress,
-  panelRows,
+  screenOpenProgress,
   type QuizState,
 } from "#/pages/proto-visual-quiz/model/quiz.ts";
 
@@ -73,23 +66,22 @@ const drawStripes = (ctx: CanvasRenderingContext2D, screen: Rect) => {
   ctx.stroke();
 };
 
-const drawPanelCover = (
+const drawScreenCover = (
   ctx: CanvasRenderingContext2D,
   rect: Rect,
-  { panel, progress }: { panel: number; progress: number },
+  { order, progress }: { order: number; progress: number },
 ) => {
   const scale = 1 - progress * progress;
   const width = rect.width * scale;
   const x = rect.x + (rect.width - width) / 2;
-  const row = Math.floor(panel / panelColumns);
-  const color = panelColors[(panel + row) % panelColors.length] ?? "#444";
+  const color = panelColors[order % panelColors.length] ?? "#444";
   ctx.fillStyle = color;
   ctx.fillRect(x, rect.y, width, rect.height);
   ctx.strokeStyle = "rgb(0 0 0 / 50%)";
   ctx.lineWidth = 1;
   ctx.strokeRect(x, rect.y, width, rect.height);
   if (scale > 0.4) {
-    fillText(ctx, String(panel + 1), {
+    fillText(ctx, String(order + 1), {
       color: "rgb(255 255 255 / 85%)",
       maxWidth: width * 0.8,
       size: rect.height * 0.4,
@@ -109,7 +101,7 @@ const drawTimeBar = (ctx: CanvasRenderingContext2D, frame: TileFrame, quiz: Quiz
 };
 
 const drawPhoto = (ctx: CanvasRenderingContext2D, frame: TileFrame, quiz: QuizState) => {
-  const { screen, time } = frame;
+  const { screen, screens, time } = frame;
   const image = peekImage(quiz.question.imageSrc);
   if (image === undefined || image === "loading") {
     drawCenteredMessage(ctx, screen, { lines: ["読み込み中…"] });
@@ -130,12 +122,13 @@ const drawPhoto = (ctx: CanvasRenderingContext2D, frame: TileFrame, quiz: QuizSt
   ctx.clip();
   ctx.drawImage(image.source, photo.x, photo.y, photo.width, photo.height);
   ctx.restore();
-  for (let panel = 0; panel < panelColumns * panelRows; panel += 1) {
-    const rect = panelRect(photo, panel);
-    const progress = panelProgress(quiz, panel, time);
-    if (progress < 1 && intersects(rect, screen)) {
-      drawPanelCover(ctx, rect, { panel, progress });
-    }
+  const order = Math.max(
+    0,
+    screens.findIndex((other) => other.x === screen.x && other.y === screen.y),
+  );
+  const progress = screenOpenProgress(quiz, order, time);
+  if (progress < 1) {
+    drawScreenCover(ctx, screen, { order, progress });
   }
 };
 

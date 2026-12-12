@@ -19,31 +19,18 @@ type QuizPhase = "ready" | "playing" | "result";
 export type QuizState = {
   answers: Partial<Record<string, number>>;
   arranging: boolean;
-  panelOrder: number[];
   phase: QuizPhase;
   photo: PhotoAnchor;
   question: Question;
   revealDuration: number;
   revealEndsAt: number;
   revealStartedAt: number;
+  screensOpenedAt: number;
   views: Rect[][];
 };
 
-export const panelColumns = 5;
-export const panelRows = 5;
-const panelCount = panelColumns * panelRows;
-const flipDuration = 400;
-
-const shuffledPanels = () => {
-  const order = Array.from({ length: panelCount }, (_, index) => index);
-  for (let index = order.length - 1; index > 0; index -= 1) {
-    const swap = Math.floor(Math.random() * (index + 1));
-    const current = order[index] ?? 0;
-    order[index] = order[swap] ?? 0;
-    order[swap] = current;
-  }
-  return order;
-};
+const flipDuration = 450;
+const flipStagger = 250;
 
 const centerOf = (rect: Rect) => ({
   centerX: rect.x + rect.width / 2,
@@ -53,13 +40,13 @@ const centerOf = (rect: Rect) => ({
 export const readyQuiz = (question: Question): QuizState => ({
   answers: {},
   arranging: false,
-  panelOrder: [],
   phase: "ready",
   photo: { centerX: 0, centerY: 0, longSide: 0 },
   question,
   revealDuration: 0,
   revealEndsAt: 0,
   revealStartedAt: 0,
+  screensOpenedAt: 0,
   views: [],
 });
 
@@ -70,13 +57,13 @@ export const startQuiz = (
 ): QuizState => ({
   answers: {},
   arranging: false,
-  panelOrder: shuffledPanels(),
   phase: "playing",
   photo: { ...centerOf(options.bounds), longSide: options.photoLongSide },
   question,
   revealDuration: options.revealDuration,
   revealEndsAt: now + options.revealDuration,
   revealStartedAt: now,
+  screensOpenedAt: now,
   views: [options.screens],
 });
 
@@ -94,9 +81,10 @@ export const endReveal = (quiz: QuizState, now: number): QuizState => ({
 
 export const beginArranging = (quiz: QuizState): QuizState => ({ ...quiz, arranging: true });
 
-export const commitArrangement = (quiz: QuizState, screens: Rect[]): QuizState => ({
+export const commitArrangement = (quiz: QuizState, screens: Rect[], now: number): QuizState => ({
   ...quiz,
   arranging: false,
+  screensOpenedAt: now,
   views: [...quiz.views, screens],
 });
 
@@ -108,21 +96,10 @@ export const showResult = (quiz: QuizState, now: number): QuizState => ({
   phase: "result",
 });
 
-const panelOpensAt = (quiz: QuizState, panel: number) => {
-  const step = quiz.revealDuration / (panelCount + 1);
-  return quiz.revealStartedAt + step * (quiz.panelOrder.indexOf(panel) + 1);
-};
-
-export const panelProgress = (quiz: QuizState, panel: number, time: number) => {
+export const screenOpenProgress = (quiz: QuizState, order: number, time: number) => {
   if (quiz.phase === "result") {
     return 1;
   }
-  const opensAt = panelOpensAt(quiz, panel);
-  if (opensAt > quiz.revealEndsAt) {
-    return 0;
-  }
+  const opensAt = quiz.screensOpenedAt + order * flipStagger;
   return Math.min(1, Math.max(0, (time - opensAt) / flipDuration));
 };
-
-export const openedPanelCount = (quiz: QuizState, time: number) =>
-  quiz.panelOrder.filter((panel) => panelProgress(quiz, panel, time) >= 1).length;

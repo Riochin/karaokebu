@@ -12,9 +12,6 @@ import {
   endReveal,
   isAnswering,
   isRevealing,
-  openedPanelCount,
-  panelColumns,
-  panelRows,
   readyQuiz,
   showResult,
   startQuiz,
@@ -62,7 +59,7 @@ const nextDeviceId = (devices: PlacedDevice[], kind: DeviceKind) => {
 
 const describe = (quiz: QuizState, now: number, deviceCount: number) => {
   if (quiz.phase === "ready") {
-    return "「スタート」でパネルが開き始める。端末を足すほど写真が広く見える";
+    return "「スタート」で各画面がパネルのように開き、その下の写真が見える。端末を足すほど広く見える";
   }
   if (quiz.phase === "result") {
     const correct = Object.values(quiz.answers).filter(
@@ -77,7 +74,7 @@ const describe = (quiz: QuizState, now: number, deviceCount: number) => {
     return "並べ替え中は写真が隠れる (時間は進む)。端末をドラッグ、ダブルクリックで縦横を切り替え";
   }
   const remaining = Math.ceil(Math.max(0, quiz.revealEndsAt - now) / 1000);
-  return `投影中: 残り ${remaining} 秒、パネル ${openedPanelCount(quiz, now)} / ${panelColumns * panelRows} 枚が開いた、並べ直し ${quiz.views.length - 1} 回`;
+  return `投影中: 残り ${remaining} 秒、並べ直し ${quiz.views.length - 1} 回。写真はスマホを置いたところだけ見える`;
 };
 
 export const ProtoVisualQuizPage = () => {
@@ -162,8 +159,8 @@ export const ProtoVisualQuizPage = () => {
   };
 
   const toggleArranging = () => {
-    applyQuiz((current) =>
-      current.arranging ? commitArrangement(current, screens) : beginArranging(current),
+    applyQuiz((current, time) =>
+      current.arranging ? commitArrangement(current, screens, time) : beginArranging(current),
     );
   };
 
@@ -189,8 +186,8 @@ export const ProtoVisualQuizPage = () => {
     <main className={styles.root}>
       <h1 className={styles.title}>ビジュアルクイズ</h1>
       <p className={styles.lead}>
-        机の上に置いた 1
-        枚の写真を、並べた端末の画面ごしに覗く。パネルが少しずつ開き、ベゼルや欠けたマスの下は見えない。
+        机の上に 1
+        枚の写真が隠れていて、スマホを置いたところだけ見える。ベゼルや欠けたマスの下は見えない。
         投影が終わったら端末ごとに答える。
       </p>
 
