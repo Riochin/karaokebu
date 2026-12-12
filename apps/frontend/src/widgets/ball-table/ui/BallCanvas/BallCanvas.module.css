@@ -1,9 +1,0 @@
-.canvas {
-  position: fixed;
-  inset: 0;
-  display: block;
-  width: 100vw;
-  height: 100dvh;
-  touch-action: none;
-  background: var(--color-table);
-}

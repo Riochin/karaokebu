@@ -1,6 +1,6 @@
 # AGENTS.md
 
-このリポジトリで作業するエージェント (と人) 向けのルール。開発手順の詳細は `.claude/skills/dev-workflow/SKILL.md` を、マルチタイル配信のプロトタイプの作り方は `.claude/skills/tile-proto/SKILL.md` を参照する。
+このリポジトリで作業するエージェント (と人) 向けのルール。開発手順の詳細は `.claude/skills/dev-workflow/SKILL.md` を、マルチタイル配信のプロトタイプの作り方は `.claude/skills/tile-proto/SKILL.md` を参照する。コードを書く・直す・レビューするときは `.claude/skills/implementation-principles/SKILL.md` の原則に従う。
 
 ## コード内のコメント
 
