@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1000" viewBox="0 0 1600 1000">
+  <rect width="1600" height="1000" fill="#fff4e0"/>
+  <circle cx="260" cy="250" r="190" fill="#ff5f5f"/>
+  <rect x="560" y="80" width="320" height="320" rx="40" fill="#2fb9a9" transform="rotate(12 720 240)"/>
+  <path d="M1150 60 L1440 420 L860 420 Z" fill="#ffc93c"/>
+  <circle cx="1380" cy="760" r="160" fill="#5b6cff"/>
+  <path d="M120 620 h360 v300 h-360 Z" fill="#ff9f43"/>
+  <path d="M600 980 C640 760 860 760 900 980 Z" fill="#a55eea"/>
+  <g stroke="#222" stroke-width="18" fill="none" stroke-linecap="round">
+    <path d="M520 560 Q640 460 760 560 T1000 560"/>
+    <path d="M1060 640 L1200 520"/>
+  </g>
+  <text x="560" y="720" font-family="sans-serif" font-size="150" font-weight="900" fill="#222">KARAOKEBU</text>
+  <text x="80" y="110" font-family="sans-serif" font-size="56" font-weight="700" fill="#222">↑ TOP</text>
+</svg>

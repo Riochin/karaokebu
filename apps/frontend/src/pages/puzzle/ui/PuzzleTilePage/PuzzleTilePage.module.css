@@ -1,0 +1,47 @@
+.root {
+  min-height: 100dvh;
+  color: var(--color-room-text);
+  background: var(--color-table);
+}
+
+.canvas {
+  position: fixed;
+  inset: 0;
+  display: block;
+  width: 100vw;
+  height: 100dvh;
+  touch-action: none;
+  user-select: none;
+  background: var(--color-puzzle-screen);
+}
+
+.lobby {
+  display: grid;
+  gap: 1rem;
+  max-width: 40rem;
+  padding: 1.5rem 1rem 4rem;
+  margin: 0 auto;
+}
+
+.label {
+  margin: 0;
+  font-size: 2rem;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.size {
+  margin: 0;
+  font-family: ui-monospace, monospace;
+}
+
+.status {
+  position: fixed;
+  right: 0.5rem;
+  bottom: 0.5rem;
+  left: 0.5rem;
+  z-index: 1;
+  font-size: 0.875rem;
+  text-align: center;
+  pointer-events: none;
+}
