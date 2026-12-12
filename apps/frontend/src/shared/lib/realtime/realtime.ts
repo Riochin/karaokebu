@@ -1,31 +1,25 @@
-import { hc } from "hono/client";
-import {
-  CLOSE_CODE,
-  parseServerMessage,
-  type ClientMessage,
-  type ServerMessage,
-} from "room-protocol";
-
-import type { AppType } from "backend";
-
 export type ConnectionStatus = "connecting" | "open" | "reconnecting" | "replaced" | "rejected";
 
-export type RoomSocket = {
-  send: (message: ClientMessage) => void;
+export type RealtimeSocket<Out> = {
+  send: (message: Out) => void;
   dispose: () => void;
 };
 
-export const createRoomSocket = ({
-  roomId,
+export const createRealtimeSocket = <In, Out>({
+  url,
+  parse,
+  closeCodes,
   onOpen,
   onMessage,
   onStatus,
 }: {
-  roomId: string;
+  url: () => URL;
+  parse: (raw: string) => In | undefined;
+  closeCodes: { replaced: number; rejected: number };
   onOpen: () => void;
-  onMessage: (message: ServerMessage) => void;
+  onMessage: (message: In) => void;
   onStatus: (status: ConnectionStatus) => void;
-}): RoomSocket => {
+}): RealtimeSocket<Out> => {
   let socket: WebSocket | null = null;
   let disposed = false;
   let attempt = 0;
@@ -33,11 +27,9 @@ export const createRoomSocket = ({
 
   const connect = () => {
     onStatus(attempt === 0 ? "connecting" : "reconnecting");
-    const url = hc<AppType>(window.location.origin).api.rooms[":roomId"].ws.$url({
-      param: { roomId },
-    });
-    url.protocol = url.protocol === "https:" ? "wss:" : "ws:";
-    const ws = new WebSocket(url);
+    const target = url();
+    target.protocol = target.protocol === "https:" ? "wss:" : "ws:";
+    const ws = new WebSocket(target);
     socket = ws;
     ws.addEventListener("open", () => {
       attempt = 0;
@@ -45,8 +37,8 @@ export const createRoomSocket = ({
       onOpen();
     });
     ws.addEventListener("message", (event) => {
-      const message = typeof event.data === "string" ? parseServerMessage(event.data) : undefined;
-      if (message) {
+      const message = typeof event.data === "string" ? parse(event.data) : undefined;
+      if (message !== undefined) {
         onMessage(message);
       }
     });
@@ -54,8 +46,8 @@ export const createRoomSocket = ({
       if (disposed || socket !== ws) {
         return;
       }
-      if (event.code === CLOSE_CODE.replaced || event.code === CLOSE_CODE.rejected) {
-        onStatus(event.code === CLOSE_CODE.replaced ? "replaced" : "rejected");
+      if (event.code === closeCodes.replaced || event.code === closeCodes.rejected) {
+        onStatus(event.code === closeCodes.replaced ? "replaced" : "rejected");
         return;
       }
       attempt++;
@@ -80,4 +72,13 @@ export const createRoomSocket = ({
       }
     },
   };
+};
+
+export type ClockSample = { sentAt: number; receivedAt: number; serverTime: number };
+
+export const estimateClockOffset = (samples: readonly ClockSample[]): number | null => {
+  const best = samples
+    .toSorted((a, b) => a.receivedAt - a.sentAt - (b.receivedAt - b.sentAt))
+    .at(0);
+  return best ? best.serverTime - (best.sentAt + best.receivedAt) / 2 : null;
 };
