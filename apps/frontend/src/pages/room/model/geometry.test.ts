@@ -4,7 +4,9 @@ import {
   arrangeInRow,
   boundsOf,
   findOpenings,
+  KEYBOARD_STEP_MM,
   localToWorld,
+  poseForKey,
   rotateQuarter,
   rotationDegrees,
   worldToLocal,
@@ -114,5 +116,28 @@ describe("rotateQuarter", () => {
     expect(rotationDegrees(pose)).toBe(0);
     expect(rotationDegrees(rotateQuarter(pose, -1))).toBe(270);
     expect(pose.x).toBe(1);
+  });
+});
+
+describe("poseForKey", () => {
+  const pose = { rotation: 0, x: 10, y: 20 };
+
+  it("矢印キーで動かし、Shift を押すと細かく動かす", () => {
+    expect(poseForKey(pose, { key: "ArrowRight", shiftKey: false })).toEqual({
+      action: "移動しました",
+      pose: { rotation: 0, x: 10 + KEYBOARD_STEP_MM.normal, y: 20 },
+    });
+    expect(poseForKey(pose, { key: "ArrowUp", shiftKey: true })?.pose.y).toBe(
+      20 - KEYBOARD_STEP_MM.fine,
+    );
+  });
+
+  it("R キーで 90 度回し、Shift で逆に回す", () => {
+    expect(rotationDegrees(poseForKey(pose, { key: "r", shiftKey: false })?.pose ?? pose)).toBe(90);
+    expect(rotationDegrees(poseForKey(pose, { key: "R", shiftKey: true })?.pose ?? pose)).toBe(270);
+  });
+
+  it("それ以外のキーでは何もしない", () => {
+    expect(poseForKey(pose, { key: "a", shiftKey: false })).toBeNull();
   });
 });

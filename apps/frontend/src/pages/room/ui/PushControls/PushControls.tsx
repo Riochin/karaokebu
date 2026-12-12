@@ -8,16 +8,14 @@ type Props = {
   disabled: boolean;
 };
 
-const BUTTONS = [
-  { area: styles.up, label: "ボールを上に押す", symbol: "↑", x: 0, y: -250 },
-  { area: styles.left, label: "ボールを左に押す", symbol: "←", x: -250, y: 0 },
-  { area: styles.right, label: "ボールを右に押す", symbol: "→", x: 250, y: 0 },
-  { area: styles.down, label: "ボールを下に押す", symbol: "↓", x: 0, y: 250 },
-];
-
 export const PushControls = ({ client, disabled }: Props) => (
   <div className={styles.root} role="group" aria-label="ボールを押すボタン">
-    {BUTTONS.map(({ area, label, symbol, x, y }) => (
+    {[
+      { area: styles.up, label: "ボールを上に押す", symbol: "↑", x: 0, y: -250 },
+      { area: styles.left, label: "ボールを左に押す", symbol: "←", x: -250, y: 0 },
+      { area: styles.right, label: "ボールを右に押す", symbol: "→", x: 250, y: 0 },
+      { area: styles.down, label: "ボールを下に押す", symbol: "↓", x: 0, y: 250 },
+    ].map(({ area, label, symbol, x, y }) => (
       <Button
         key={label}
         className={`${styles.button} ${area}`}

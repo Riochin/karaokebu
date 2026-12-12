@@ -8,21 +8,12 @@ import { RoomInvite } from "#/pages/room/ui/RoomInvite/index.ts";
 import styles from "#/pages/room/ui/RoomPage/RoomPage.module.css";
 import { Button, Disclosure, Hint, LiveStatus, VisuallyHidden } from "#/shared/ui/index.ts";
 
-import type { ConnectionStatus } from "#/pages/room/api/room-socket.ts";
 import type { RoomClient } from "#/pages/room/model/room-client.ts";
 
 type Props = {
   roomId: string;
   roomUrl: string;
   client: RoomClient;
-};
-
-const STATUS_TEXT: Record<ConnectionStatus, string> = {
-  connecting: "接続しています…",
-  open: "接続しました",
-  reconnecting: "接続が切れました。再接続しています…",
-  rejected: "部屋に入れませんでした (満員か、この端末の ID がほかの接続で使われています)",
-  replaced: "同じ端末が別のタブで接続したため、このタブは切断しました",
 };
 
 export const RoomPage = ({ roomId, roomUrl, client }: Props) => {
@@ -87,7 +78,15 @@ export const RoomPage = ({ roomId, roomUrl, client }: Props) => {
       </div>
 
       <LiveStatus className={styles.status}>
-        {STATUS_TEXT[room.status]}
+        {
+          {
+            connecting: "接続しています…",
+            open: "接続しました",
+            reconnecting: "接続が切れました。再接続しています…",
+            rejected: "部屋に入れませんでした (満員か、この端末の ID がほかの接続で使われています)",
+            replaced: "同じ端末が別のタブで接続したため、このタブは切断しました",
+          }[room.status]
+        }
         {room.status === "open" && ` (${room.devices.length} 台)`}
         {room.holding && "・ボールはこの端末にあります"}
       </LiveStatus>

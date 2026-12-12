@@ -4,6 +4,8 @@ import {
   arrangeInRow,
   boundsOf,
   describePose,
+  KEYBOARD_STEP_MM,
+  poseForKey,
   rotateQuarter,
   rotationDegrees,
   type Bounds,
@@ -31,15 +33,6 @@ type Drag = {
   viewBox: Bounds;
 };
 
-const ARROW_DELTAS: Partial<Record<string, { x: number; y: number }>> = {
-  ArrowDown: { x: 0, y: 1 },
-  ArrowLeft: { x: -1, y: 0 },
-  ArrowRight: { x: 1, y: 0 },
-  ArrowUp: { x: 0, y: -1 },
-};
-
-const STEP_MM = { fine: 1, normal: 5 };
-
 export const LayoutEditor = ({ client, devices, message }: Props) => {
   const helpId = useId();
   const [drag, setDrag] = useState<Drag | null>(null);
@@ -54,8 +47,8 @@ export const LayoutEditor = ({ client, devices, message }: Props) => {
     <Section title="端末の配置">
       <Hint id={helpId}>
         実際に机に並べた位置に合わせて、四角をドラッグしてください。緑の線の部分をボールが通り抜けます。キーボードでは四角を選んで矢印キーで
-        {STEP_MM.normal} mm (Shift を押しながらで {STEP_MM.fine} mm) 動かし、R キーで 90
-        度回転できます。
+        {KEYBOARD_STEP_MM.normal} mm (Shift を押しながらで {KEYBOARD_STEP_MM.fine} mm) 動かし、R
+        キーで 90 度回転できます。
       </Hint>
       <svg
         className={styles.canvas}
@@ -113,26 +106,10 @@ export const LayoutEditor = ({ client, devices, message }: Props) => {
                 setDrag(null);
               }}
               onKeyDown={(event) => {
-                const delta = ARROW_DELTAS[event.key];
-                const step = event.shiftKey ? STEP_MM.fine : STEP_MM.normal;
-                if (delta) {
+                const next = poseForKey(device.pose, event);
+                if (next) {
                   event.preventDefault();
-                  client.placeDevice(
-                    device,
-                    {
-                      ...device.pose,
-                      x: device.pose.x + delta.x * step,
-                      y: device.pose.y + delta.y * step,
-                    },
-                    "移動しました",
-                  );
-                } else if (event.key.toLowerCase() === "r") {
-                  event.preventDefault();
-                  client.placeDevice(
-                    device,
-                    rotateQuarter(device.pose, event.shiftKey ? -1 : 1),
-                    "回転しました",
-                  );
+                  client.placeDevice(device, next.pose, next.action);
                 }
               }}
             >

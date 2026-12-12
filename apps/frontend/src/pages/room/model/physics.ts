@@ -1,6 +1,7 @@
 import {
   add,
   EDGE_AXES,
+  EDGES,
   halfExtent,
   localToWorld,
   rotate,
@@ -51,7 +52,7 @@ export const stepBall = ({
     const accelerated = add(v, scale(localGravity, h));
     v = clampSpeed(scale(accelerated, Math.exp(-PHYSICS.damping * h)));
     p = add(p, scale(v, h));
-    for (const edge of ["top", "right", "bottom", "left"] as const) {
+    for (const edge of EDGES) {
       const { normal, tangent, sign } = EDGE_AXES[edge];
       const boundary = halfExtent(device, normal);
       const along = p[tangent];

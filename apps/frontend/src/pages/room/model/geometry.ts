@@ -2,7 +2,9 @@ import type { Device, Pose } from "room-protocol";
 
 export type Vec = { x: number; y: number };
 
-export type Edge = "top" | "right" | "bottom" | "left";
+export const EDGES = ["top", "right", "bottom", "left"] as const;
+
+export type Edge = (typeof EDGES)[number];
 
 export type Opening = { edge: Edge; from: number; to: number; neighborId: string };
 
@@ -26,8 +28,6 @@ export const EDGE_AXES: Record<Edge, { normal: "x" | "y"; tangent: "x" | "y"; si
   right: { normal: "x", sign: 1, tangent: "y" },
   top: { normal: "y", sign: -1, tangent: "x" },
 };
-
-const EDGES = ["top", "right", "bottom", "left"] as const;
 
 export const halfExtent = (device: Device, axis: "x" | "y") =>
   axis === "x" ? device.widthMm / 2 : device.heightMm / 2;
@@ -98,6 +98,31 @@ export const arrangeInRow = (devices: readonly Device[]): PoseUpdate[] => {
 export const rotateQuarter = (pose: Pose, direction: 1 | -1): Pose => {
   const turns = Math.round(pose.rotation / (Math.PI / 2)) + direction;
   return { ...pose, rotation: (((turns % 4) + 4) % 4) * (Math.PI / 2) };
+};
+
+export const KEYBOARD_STEP_MM = { fine: 1, normal: 5 };
+
+export const poseForKey = (
+  pose: Pose,
+  { key, shiftKey }: { key: string; shiftKey: boolean },
+): { pose: Pose; action: "移動しました" | "回転しました" } | null => {
+  if (key.toLowerCase() === "r") {
+    return { action: "回転しました", pose: rotateQuarter(pose, shiftKey ? -1 : 1) };
+  }
+  const step = shiftKey ? KEYBOARD_STEP_MM.fine : KEYBOARD_STEP_MM.normal;
+  const deltas: Partial<Record<string, [number, number]>> = {
+    ArrowDown: [0, 1],
+    ArrowLeft: [-1, 0],
+    ArrowRight: [1, 0],
+    ArrowUp: [0, -1],
+  };
+  const delta = deltas[key];
+  return delta
+    ? {
+        action: "移動しました",
+        pose: { ...pose, x: pose.x + delta[0] * step, y: pose.y + delta[1] * step },
+      }
+    : null;
 };
 
 export const rotationDegrees = (pose: Pose) => Math.round((pose.rotation * 180) / Math.PI);
