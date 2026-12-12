@@ -1,0 +1,38 @@
+.root {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.subtitle {
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+
+.canvas {
+  width: 100%;
+  max-width: 40rem;
+  height: auto;
+  background: #000;
+}
+
+.scroll {
+  overflow-x: auto;
+}
+
+.table {
+  width: 100%;
+  font-size: 0.875rem;
+  border-collapse: collapse;
+}
+
+.table th,
+.table td {
+  padding: 0.25rem 0.5rem;
+  text-align: left;
+  border: 1px solid #ccc;
+}
+
+.note {
+  font-size: 0.875rem;
+  color: #555;
+}
