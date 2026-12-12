@@ -11,4 +11,10 @@ export const prototypes: Prototype[] = [
     slug: "mock",
     title: "スマホモック",
   },
+  {
+    description:
+      "並べた画面ごしに 1 枚の写真を覗くクイズ。パネルが開いていき、並べ直すと別の部分が見える。端末ごとに答える",
+    slug: "visual-quiz",
+    title: "ビジュアルクイズ",
+  },
 ];
