@@ -4,13 +4,13 @@ import styles from "#/pages/songs/ui/SongsPage/SongsPage.module.css";
 
 import type { Song, SongInputErrors } from "#/entities/song/index.ts";
 
-type Props = {
+type SongsPageProps = {
   songs: Song[];
   q: string;
   errors?: SongInputErrors;
 };
 
-export const SongsPage = ({ songs, q, errors }: Props) => (
+export const SongsPage = ({ songs, q, errors }: SongsPageProps) => (
   <main className={styles.root}>
     <h1 className={styles.title}>曲一覧</h1>
 

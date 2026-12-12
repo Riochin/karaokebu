@@ -1,6 +1,8 @@
-import api from "backend";
+import api, { type AppBindings } from "backend";
 import { apiContext, createApiClient } from "frontend";
 import { createRequestHandler, RouterContextProvider } from "react-router";
+
+export { Room } from "#/room/room.ts";
 
 const handleRequest = createRequestHandler(
   async () => {
@@ -10,17 +12,27 @@ const handleRequest = createRequestHandler(
   import.meta.env.MODE,
 );
 
+const apiBindings = (ctx: ExecutionContext): AppBindings => ({
+  ROOMS: {
+    connect: async (roomId, request) => {
+      const res = await ctx.exports.Room.getByName(roomId).fetch(request);
+      return res;
+    },
+  },
+});
+
 export default {
-  async fetch(request, env, ctx) {
+  async fetch(request, _env, ctx) {
+    const bindings = apiBindings(ctx);
     if (new URL(request.url).pathname.startsWith("/api/")) {
-      const res = await api.fetch(request, env, ctx);
+      const res = await api.fetch(request, bindings, ctx);
       return res;
     }
     const context = new RouterContextProvider();
     context.set(
       apiContext,
       createApiClient(async (input, init) => {
-        const res = await api.fetch(new Request(input, init), env, ctx);
+        const res = await api.fetch(new Request(input, init), bindings, ctx);
         return res;
       }),
     );

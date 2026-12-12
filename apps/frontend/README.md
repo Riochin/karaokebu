@@ -31,6 +31,8 @@ React Router (Framework モード, SSR) の画面。[Feature-Sliced Design](http
   - プロパティの並び順は recess-order に従う (`pnpm lint:style:fix` で自動整列)
   - `font-weight` は `400` / `700` のみ
   - `rem` の小数は 1/8 刻み (`.125` / `.25` / `.375` / `.5` / `.625` / `.75` / `.875`) のみ。`0.3rem` や `1.1rem` はエラー
+  - 色は `src/shared/styles/tokens.css` に CSS 変数 (`--color-*`) として定義し、各 CSS では `var(--color-*)` で参照する。それ以外のファイルで `#fff` や `rgb()` などを書くとエラー
+- ボタン・チェックボックス・見出し付きの区画など、複数の画面で使う UI は `src/shared/ui/` のコンポーネント (`Button` / `Checkbox` / `Section` など) を使う。足りなければ feature 内で作らず `shared/ui/` に追加する
 
 ```
 src/pages/home/
@@ -40,4 +42,12 @@ src/pages/home/
         ├── index.ts
         ├── HomePage.tsx
         └── HomePage.module.css
+```
+
+## テスト
+
+DOM に依存しないロジック (物理演算、受け渡し、座標変換など) は [Vitest](https://vitest.dev/) でテストする。テストファイルは対象と同じディレクトリに `*.test.ts` として置く。
+
+```sh
+pnpm --filter frontend test
 ```

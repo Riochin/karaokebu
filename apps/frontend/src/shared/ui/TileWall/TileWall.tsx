@@ -12,7 +12,7 @@ import {
 } from "#/shared/lib/tiles/index.ts";
 import styles from "#/shared/ui/TileWall/TileWall.module.css";
 
-type Props = {
+type TileWallProps = {
   arranging?: boolean;
   devices: PlacedDevice[];
   draw: (ctx: CanvasRenderingContext2D, frame: TileFrame) => void;
@@ -75,7 +75,7 @@ export const TileWall = ({
   draw,
   onDevicesChange,
   onPointer,
-}: Props) => {
+}: TileWallProps) => {
   const containerRef = useRef<HTMLDivElement>(null);
   const canvasesRef = useRef(new Map<string, HTMLCanvasElement>());
   const pressedRef = useRef(new Set<string>());

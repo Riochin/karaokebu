@@ -1,0 +1,50 @@
+import { Button, Checkbox, Hint, Section } from "#/shared/ui/index.ts";
+
+import type { MotionPermission, RoomClient, RoomSettings } from "#/pages/room/model/room-client.ts";
+
+type MotionSettingsProps = {
+  client: RoomClient;
+  settings: RoomSettings;
+  permission: MotionPermission;
+};
+
+export const MotionSettings = ({ client, settings, permission }: MotionSettingsProps) => (
+  <Section title="操作" align="start">
+    <Hint>画面を指ではじくか、画面右下の矢印ボタンでもボールを動かせます。</Hint>
+    <Checkbox
+      checked={settings.motionEnabled}
+      onChange={(motionEnabled) => {
+        client.updateSettings({ motionEnabled });
+      }}
+    >
+      端末を傾けてボールを動かす
+    </Checkbox>
+    {settings.motionEnabled && permission === "prompt" && (
+      <Button
+        onClick={() => {
+          client.requestMotionPermission();
+        }}
+      >
+        傾きセンサーの使用を許可する
+      </Button>
+    )}
+    {settings.motionEnabled && permission === "denied" && (
+      <Hint>傾きセンサーが許可されませんでした。画面を指ではじいて遊べます。</Hint>
+    )}
+    {settings.motionEnabled && permission === "unsupported" && (
+      <Hint>
+        この端末やブラウザでは傾きセンサーを使えません (HTTPS
+        で開く必要があります)。画面を指ではじいて遊べます。
+      </Hint>
+    )}
+    <Checkbox
+      checked={settings.motionInvert}
+      disabled={!settings.motionEnabled}
+      onChange={(motionInvert) => {
+        client.updateSettings({ motionInvert });
+      }}
+    >
+      傾きの向きを反転する (傾けた向きと逆に転がるとき)
+    </Checkbox>
+  </Section>
+);

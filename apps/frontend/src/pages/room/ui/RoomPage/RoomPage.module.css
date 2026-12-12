@@ -1,0 +1,53 @@
+.root {
+  min-height: 100dvh;
+  color: var(--color-room-text);
+}
+
+.canvas {
+  position: fixed;
+  inset: 0;
+  display: block;
+  width: 100vw;
+  height: 100dvh;
+  touch-action: none;
+  background: var(--color-table);
+}
+
+.toolbar {
+  position: fixed;
+  top: 0.5rem;
+  left: 0.5rem;
+  z-index: 2;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: flex-start;
+}
+
+.status {
+  position: fixed;
+  right: 0.5rem;
+  bottom: 0.5rem;
+  left: 0.5rem;
+  z-index: 1;
+  font-size: 0.875rem;
+  text-align: center;
+  pointer-events: none;
+  opacity: 0.8;
+}
+
+.panel {
+  position: fixed;
+  top: 4rem;
+  left: 0.5rem;
+  z-index: 2;
+  display: grid;
+  gap: 1.5rem;
+  width: min(26rem, calc(100vw - 1rem));
+  max-height: calc(100dvh - 5.5rem);
+  padding: 1rem;
+  overflow-y: auto;
+  background: var(--color-room-surface);
+  border: 1px solid var(--color-room-border);
+  border-radius: 0.75rem;
+}

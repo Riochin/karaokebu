@@ -26,5 +26,5 @@
 }
 
 .error {
-  color: #c00;
+  color: var(--color-danger);
 }
