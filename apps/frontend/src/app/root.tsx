@@ -7,6 +7,7 @@ import {
   ScrollRestoration,
 } from "react-router";
 
+import "#/shared/styles/tokens.css";
 import "#/app/styles/global.css";
 
 import type { Route } from "./+types/root";

@@ -3,21 +3,28 @@ import type { Vec } from "#/shared/lib/vector/index.ts";
 
 import type { Device } from "room-protocol";
 
+export const readTableColors = (element: Element) => {
+  const style = getComputedStyle(element);
+  const read = (name: string) => style.getPropertyValue(name).trim();
+  return {
+    background: read("--color-table"),
+    ball: read("--color-ball"),
+    ballEdge: read("--color-ball-edge"),
+    opening: read("--color-opening"),
+    trail: read("--color-ball-trail"),
+  };
+};
+
+type TableColors = ReturnType<typeof readTableColors>;
+
 export type TableFrame = {
+  colors: TableColors;
   device: Device;
   mmPerPx: number;
   openings: readonly Opening[];
   ball: Vec | null;
   radius: number;
   trail: readonly Vec[];
-};
-
-const COLORS = {
-  background: "#10151f",
-  ball: "#ffb547",
-  ballEdge: "#7a4a00",
-  opening: "#3ddc97",
-  trail: "rgb(255 181 71 / 25%)",
 };
 
 const OPENING_WIDTH_PX = 6;
@@ -39,6 +46,7 @@ export const drawTable = (canvas: HTMLCanvasElement, frame: TableFrame) => {
     return;
   }
   const dpr = resize(canvas);
+  const { colors } = frame;
   const pxPerMm = 1 / frame.mmPerPx;
   const toPx = (p: Vec): Vec => ({
     x: (p.x + frame.device.widthMm / 2) * pxPerMm,
@@ -46,10 +54,10 @@ export const drawTable = (canvas: HTMLCanvasElement, frame: TableFrame) => {
   });
 
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  ctx.fillStyle = COLORS.background;
+  ctx.fillStyle = colors.background;
   ctx.fillRect(0, 0, canvas.clientWidth, canvas.clientHeight);
 
-  ctx.strokeStyle = COLORS.opening;
+  ctx.strokeStyle = colors.opening;
   ctx.lineWidth = OPENING_WIDTH_PX;
   for (const opening of frame.openings) {
     const half = { x: frame.device.widthMm / 2, y: frame.device.heightMm / 2 };
@@ -72,7 +80,7 @@ export const drawTable = (canvas: HTMLCanvasElement, frame: TableFrame) => {
   }
 
   const radiusPx = frame.radius * pxPerMm;
-  ctx.fillStyle = COLORS.trail;
+  ctx.fillStyle = colors.trail;
   for (const [i, point] of frame.trail.entries()) {
     const p = toPx(point);
     ctx.beginPath();
@@ -82,8 +90,8 @@ export const drawTable = (canvas: HTMLCanvasElement, frame: TableFrame) => {
 
   if (frame.ball) {
     const p = toPx(frame.ball);
-    ctx.fillStyle = COLORS.ball;
-    ctx.strokeStyle = COLORS.ballEdge;
+    ctx.fillStyle = colors.ball;
+    ctx.strokeStyle = colors.ballEdge;
     ctx.lineWidth = 2;
     ctx.beginPath();
     ctx.arc(p.x, p.y, radiusPx, 0, Math.PI * 2);

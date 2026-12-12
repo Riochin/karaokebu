@@ -24,7 +24,7 @@ import {
   type ConnectionStatus,
   type RoomSocket,
 } from "#/features/room-connection/index.ts";
-import { drawTable } from "#/widgets/ball-table/model/draw-table.ts";
+import { drawTable, readTableColors } from "#/widgets/ball-table/model/draw-table.ts";
 
 import type { Vec } from "#/shared/lib/vector/index.ts";
 
@@ -227,11 +227,13 @@ export const createGameSession = ({
     attachCanvas: (canvas) => {
       let frame = 0;
       let last = performance.now();
+      const colors = readTableColors(canvas);
       const loop = (now: number) => {
         step(Math.min((now - last) / 1000, MAX_FRAME_S));
         last = now;
         drawTable(canvas, {
           ball: ball && worldToLocal(self, ball),
+          colors,
           device: self,
           mmPerPx: view.mmPerPx,
           openings,

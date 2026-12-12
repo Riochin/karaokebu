@@ -5,5 +5,5 @@
   width: 100vw;
   height: 100dvh;
   touch-action: none;
-  background: #10151f;
+  background: var(--color-table);
 }

@@ -1,0 +1,31 @@
+:root {
+  --color-text-muted: #555;
+  --color-border: #ccc;
+  --color-danger: #c00;
+  --color-qr-light: #fff;
+  --color-qr-dark: #000;
+  --color-shadow: rgb(0 0 0 / 30%);
+  --color-tile-table: #d9d4cc;
+  --color-tile-device: #1c1c1e;
+  --color-tile-screen: #000;
+  --color-tile-label: #fff;
+  --color-tile-arranging: #f60;
+  --color-room-text: #f2f5fa;
+  --color-room-surface: rgb(16 21 31 / 94%);
+  --color-room-border: #3a4660;
+  --color-room-field: #1b2333;
+  --color-focus: #fff;
+  --color-control-text: #f2f5fa;
+  --color-control-surface: rgb(47 68 102 / 80%);
+  --color-control-border: #8fb3ff;
+  --color-device: #2f4466;
+  --color-device-border: #8fb3ff;
+  --color-device-self: #6a4a12;
+  --color-device-self-border: #ffb547;
+  --color-device-label: #fff;
+  --color-table: #10151f;
+  --color-ball: #ffb547;
+  --color-ball-edge: #7a4a00;
+  --color-ball-trail: rgb(255 181 71 / 25%);
+  --color-opening: #3ddc97;
+}

@@ -5,17 +5,57 @@
   "rules": {
     "selector-class-pattern": [
       "^[a-z][a-zA-Z0-9]*$",
-      { "message": "CSS Modules のクラス名は camelCase にする (styles.foo で参照するため)" }
+      {
+        "message": "CSS Modules のクラス名は camelCase にする (styles.foo で参照するため)"
+      }
     ],
     "no-descending-specificity": null,
-    "selector-pseudo-class-no-unknown": [true, { "ignorePseudoClasses": ["global"] }],
-    "property-no-unknown": [true, { "ignoreProperties": ["composes"] }],
+    "selector-pseudo-class-no-unknown": [
+      true,
+      {
+        "ignorePseudoClasses": ["global"]
+      }
+    ],
+    "property-no-unknown": [
+      true,
+      {
+        "ignoreProperties": ["composes"]
+      }
+    ],
     "font-weight-notation": "numeric",
     "declaration-property-value-allowed-list": {
       "font-weight": ["400", "700"]
     },
     "declaration-property-value-disallowed-list": {
       "/.+/": ["/(?<![\\d.])\\d*\\.(?!(?:125|25|375|5|625|75|875)rem)\\d+rem/"]
+    },
+    "color-no-hex": [
+      true,
+      {
+        "message": "色は src/shared/styles/tokens.css の CSS 変数 (var(--color-*)) で指定する"
+      }
+    ],
+    "color-named": [
+      "never",
+      {
+        "message": "色は src/shared/styles/tokens.css の CSS 変数 (var(--color-*)) で指定する"
+      }
+    ],
+    "function-disallowed-list": [
+      ["rgb", "rgba", "hsl", "hsla", "hwb", "lab", "lch", "oklab", "oklch", "color", "color-mix"],
+      {
+        "message": "色は src/shared/styles/tokens.css の CSS 変数 (var(--color-*)) で指定する"
+      }
+    ]
+  },
+  "overrides": [
+    {
+      "files": ["apps/frontend/src/shared/styles/tokens.css"],
+      "rules": {
+        "color-no-hex": null,
+        "color-named": null,
+        "function-disallowed-list": null
+      }
     }
-  }
+  ]
 }
