@@ -6,7 +6,7 @@
     "#/*": "./src/*"
   },
   "exports": {
-    ".": "./index.ts"
+    ".": "./src/index.ts"
   },
   "scripts": {
     "typecheck": "pnpm --filter worker exec react-router typegen && tsc"

@@ -19,7 +19,6 @@
   "include": [
     "../worker/.react-router/types/+routes.ts",
     "../worker/.react-router/frontend/src/app",
-    "src",
-    "index.ts"
+    "src"
   ]
 }
