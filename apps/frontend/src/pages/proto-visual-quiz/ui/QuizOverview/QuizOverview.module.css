@@ -1,0 +1,16 @@
+.root {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0;
+}
+
+.canvas {
+  width: 100%;
+  max-width: 40rem;
+  border-radius: 0.5rem;
+}
+
+.caption {
+  font-size: 0.875rem;
+  color: #555;
+}
