@@ -28,4 +28,9 @@
   --color-ball-edge: #7a4a00;
   --color-ball-trail: rgb(255 181 71 / 25%);
   --color-opening: #3ddc97;
+  --color-puzzle-screen: #000;
+  --color-puzzle-card: rgb(61 220 151 / 35%);
+  --color-puzzle-card-edge: #3ddc97;
+  --color-puzzle-top: #ffb547;
+  --color-puzzle-solved: #3ddc97;
 }

@@ -37,6 +37,7 @@ jobs:
       - uses: actions/checkout@v7.0.1
       - uses: $/.github/actions/setup
       - run: pnpm --filter room-protocol typecheck
+      - run: pnpm --filter tiling-puzzle typecheck
       - run: pnpm --filter backend typecheck
       - run: pnpm --filter frontend typecheck
       - run: pnpm --filter worker typecheck
@@ -48,6 +49,7 @@ jobs:
       - uses: actions/checkout@v7.0.1
       - uses: $/.github/actions/setup
       - run: pnpm --filter frontend test
+      - run: pnpm --filter tiling-puzzle test
 
   build:
     name: Build

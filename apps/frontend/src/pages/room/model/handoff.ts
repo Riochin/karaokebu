@@ -89,12 +89,3 @@ export const extrapolateBall = (ball: Ball, delayMs: number): Ball => {
   const seconds = Math.min(Math.max(delayMs, 0), 1000) / 1000;
   return { ...ball, x: ball.x + ball.vx * seconds, y: ball.y + ball.vy * seconds };
 };
-
-export type ClockSample = { sentAt: number; receivedAt: number; serverTime: number };
-
-export const estimateClockOffset = (samples: readonly ClockSample[]): number | null => {
-  const best = samples
-    .toSorted((a, b) => a.receivedAt - a.sentAt - (b.receivedAt - b.sentAt))
-    .at(0);
-  return best ? best.serverTime - (best.sentAt + best.receivedAt) / 2 : null;
-};

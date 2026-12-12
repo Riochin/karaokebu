@@ -2,6 +2,7 @@ import { Hono } from "hono";
 import { z } from "zod";
 
 import { validator } from "#/lib/validator.ts";
+import { puzzlesRoute } from "#/routes/puzzles.ts";
 import { roomsRoute } from "#/routes/rooms.ts";
 import { songsRoute } from "#/routes/songs.ts";
 
@@ -15,6 +16,7 @@ const app = new Hono<{ Bindings: AppBindings }>()
     const { name } = c.req.valid("query");
     return c.json({ message: `Hello ${name}!` });
   })
+  .route("/puzzles", puzzlesRoute)
   .route("/rooms", roomsRoute)
   .route("/songs", songsRoute);
 

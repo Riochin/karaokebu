@@ -1,14 +1,17 @@
+import { hc } from "hono/client";
 import {
+  CLOSE_CODE,
   parsePose,
+  parseServerMessage,
   type Ball,
   type Device,
   type Pose,
   type RoomDevice,
+  type ClientMessage,
   type ServerMessage,
 } from "room-protocol";
 import { z } from "zod";
 
-import { createRoomSocket, type ConnectionStatus } from "#/pages/room/api/room-socket.ts";
 import { drawTable, readTableColors } from "#/pages/room/model/draw-table.ts";
 import {
   describePose,
@@ -22,13 +25,11 @@ import {
 } from "#/pages/room/model/geometry.ts";
 import {
   beginHandoff,
-  estimateClockOffset,
   extrapolateBall,
   observeSeq,
   receiveAck,
   receiveHandoff,
   tickHandoff,
-  type ClockSample,
   type HandoffState,
 } from "#/pages/room/model/handoff.ts";
 import {
@@ -40,6 +41,15 @@ import {
   stepBall,
   type PointerSample,
 } from "#/pages/room/model/physics.ts";
+import {
+  createRealtimeSocket,
+  estimateClockOffset,
+  type ClockSample,
+  type ConnectionStatus,
+  type RealtimeSocket,
+} from "#/shared/lib/realtime/index.ts";
+
+import type { AppType } from "backend";
 
 export type MotionPermission = "unsupported" | "prompt" | "granted" | "denied";
 
@@ -143,7 +153,7 @@ export const createRoomClient = (roomId: string) => {
   let clockOffset = 0;
   let trail: Vec[] = [];
   let pointerSamples: PointerSample[] = [];
-  let socket: ReturnType<typeof createRoomSocket> | null = null;
+  let socket: RealtimeSocket<ClientMessage> | null = null;
   let stop: (() => void) | null = null;
 
   const update = (patch: Partial<RoomSnapshot>) => {
@@ -270,7 +280,8 @@ export const createRoomClient = (roomId: string) => {
       );
     };
     const clockTimers = new Set<ReturnType<typeof setTimeout>>();
-    const roomSocket = createRoomSocket({
+    const roomSocket = createRealtimeSocket<ServerMessage, ClientMessage>({
+      closeCodes: CLOSE_CODE,
       onMessage: handleMessage,
       onOpen: () => {
         roomSocket.send({
@@ -291,7 +302,9 @@ export const createRoomClient = (roomId: string) => {
       onStatus: (status) => {
         update({ status });
       },
-      roomId,
+      parse: parseServerMessage,
+      url: () =>
+        hc<AppType>(window.location.origin).api.rooms[":roomId"].ws.$url({ param: { roomId } }),
     });
     const resync = setInterval(() => {
       roomSocket.send({ t0: Date.now(), type: "ping" });

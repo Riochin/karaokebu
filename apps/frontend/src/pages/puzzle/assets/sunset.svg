@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1000" viewBox="0 0 1600 1000">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#1d2b64"/>
+      <stop offset="0.45" stop-color="#c0397b"/>
+      <stop offset="0.7" stop-color="#ff8a3d"/>
+      <stop offset="1" stop-color="#ffd36e"/>
+    </linearGradient>
+    <linearGradient id="lake" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ff9a52"/>
+      <stop offset="1" stop-color="#3a1c4f"/>
+    </linearGradient>
+    <radialGradient id="sun" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#fff6c8"/>
+      <stop offset="1" stop-color="#ffcf5a"/>
+    </radialGradient>
+  </defs>
+  <rect width="1600" height="640" fill="url(#sky)"/>
+  <g fill="#fff" opacity="0.8">
+    <circle cx="160" cy="90" r="3"/><circle cx="420" cy="60" r="2"/><circle cx="700" cy="120" r="2.5"/>
+    <circle cx="1020" cy="70" r="3"/><circle cx="1320" cy="110" r="2"/><circle cx="1500" cy="50" r="2.5"/>
+  </g>
+  <circle cx="1080" cy="520" r="120" fill="url(#sun)"/>
+  <path d="M0 640 L180 380 L300 470 L470 250 L640 470 L760 400 L900 560 L1040 430 L1220 300 L1400 480 L1600 360 L1600 640 Z" fill="#4a2559"/>
+  <path d="M470 250 L520 320 L490 310 L455 340 L430 300 Z M1220 300 L1270 360 L1235 350 L1200 375 L1185 345 Z" fill="#f4e6ff"/>
+  <path d="M0 640 L120 540 L260 600 L420 520 L600 610 L820 540 L1000 620 L1180 560 L1400 620 L1600 560 L1600 640 Z" fill="#2c1640"/>
+  <rect y="640" width="1600" height="360" fill="url(#lake)"/>
+  <g fill="#fff3c4" opacity="0.7">
+    <rect x="990" y="670" width="180" height="8" rx="4"/><rect x="1010" y="710" width="140" height="6" rx="3"/>
+    <rect x="1035" y="750" width="90" height="5" rx="2.5"/><rect x="1055" y="790" width="50" height="4" rx="2"/>
+  </g>
+  <path d="M220 860 Q300 820 380 860 L360 880 L240 880 Z" fill="#1a0d26"/>
+  <rect x="296" y="760" width="6" height="100" fill="#1a0d26"/>
+  <path d="M302 765 L370 845 L302 845 Z" fill="#fbe9d0"/>
+  <text x="80" y="960" font-family="sans-serif" font-size="64" font-weight="700" fill="#fff" opacity="0.9">SUNSET LAKE</text>
+</svg>

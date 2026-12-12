@@ -6,4 +6,7 @@ export default [
   ...prefix("proto", [index("routes/proto/index.tsx"), route("mock", "routes/proto/mock.tsx")]),
   route("rooms/new", "routes/rooms-new.tsx"),
   route("rooms/:roomId", "routes/room.tsx"),
+  route("puzzles/new", "routes/puzzles-new.tsx"),
+  route("puzzles/:roomId", "routes/puzzle-tile.tsx"),
+  route("puzzles/:roomId/admin", "routes/puzzle-admin.tsx"),
 ] satisfies RouteConfig;

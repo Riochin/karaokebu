@@ -1,0 +1,357 @@
+import { hc } from "hono/client";
+import { CLOSE_CODE } from "room-protocol";
+import {
+  parsePuzzleServerMessage,
+  strokeCrossings,
+  type PuzzleClientMessage,
+  type PuzzleServerMessage,
+  type PuzzleState,
+  type TileDevice,
+  type Vec,
+} from "tiling-puzzle";
+import { z } from "zod";
+
+import {
+  CARD_LONG_SIDE_MM,
+  detectDevice,
+  sizeFromMmPerPx,
+  type Detection,
+  type ScreenInfo,
+} from "#/pages/puzzle/model/device-catalog.ts";
+import { imageUrl, loadImage } from "#/pages/puzzle/model/images.ts";
+import {
+  cssToPhysicalMm,
+  drawScene,
+  physicalViewSize,
+  type Screen,
+} from "#/pages/puzzle/model/render.ts";
+import {
+  createRealtimeSocket,
+  estimateClockOffset,
+  type ClockSample,
+  type ConnectionStatus,
+  type RealtimeSocket,
+} from "#/shared/lib/realtime/index.ts";
+
+import type { AppType } from "backend";
+
+export type TileSnapshot = {
+  status: ConnectionStatus;
+  state: PuzzleState | null;
+  detection: Detection;
+  device: TileDevice;
+  imageStatus: "none" | "loading" | "ready" | "error";
+};
+
+type UserAgentData = { getHighEntropyValues: (hints: string[]) => Promise<{ model?: string }> };
+
+const identitySchema = z.object({ id: z.uuid(), secret: z.string().min(16).max(128) });
+const cardSchema = z.object({ mmPerPx: z.number().positive().max(2) });
+
+const IDENTITY_KEY = "karaokebu:puzzle-device";
+const CARD_KEY = "karaokebu:puzzle-card";
+const CLOCK_SAMPLES = 5;
+
+const readStored = <T>(storage: Storage, key: string, schema: z.ZodType<T>) => {
+  try {
+    return schema.safeParse(JSON.parse(storage.getItem(key) ?? "null")).data;
+  } catch {
+    return null;
+  }
+};
+
+const screenInfo = (model: string): ScreenInfo => ({
+  dpr: window.devicePixelRatio,
+  maxTouchPoints: navigator.maxTouchPoints,
+  model,
+  screenHeight: screen.height,
+  screenWidth: screen.width,
+  userAgent: navigator.userAgent,
+});
+
+const currentScreen = (mmPerPx: number): Screen => ({
+  angle: "orientation" in screen ? screen.orientation.angle : 0,
+  cssHeight: window.innerHeight,
+  cssWidth: window.innerWidth,
+  dpr: window.devicePixelRatio,
+  mmPerPx,
+});
+
+const clampMm = (value: number) => Math.min(Math.max(value, 10), 600);
+
+export const createTileClient = (roomId: string) => {
+  const identity = readStored(sessionStorage, IDENTITY_KEY, identitySchema) ?? {
+    id: crypto.randomUUID(),
+    secret: crypto.randomUUID(),
+  };
+  sessionStorage.setItem(IDENTITY_KEY, JSON.stringify(identity));
+  const listeners = new Set<() => void>();
+  let model = "";
+  let socket: RealtimeSocket<PuzzleClientMessage> | null = null;
+  let stop: (() => void) | null = null;
+  let clockSamples: ClockSample[] = [];
+  let clockOffset = 0;
+  let image: { url: string; element: HTMLImageElement | null } | null = null;
+  let stroke: { points: Vec[]; startAt: number } | null = null;
+
+  const resolveDetection = () => {
+    const info = screenInfo(model);
+    const detection = detectDevice(info);
+    const card = readStored(localStorage, CARD_KEY, cardSchema);
+    return detection.size.sizeSource === "catalog" || !card
+      ? detection
+      : {
+          ...detection,
+          size: sizeFromMmPerPx(info, {
+            label: detection.size.label,
+            mmPerPx: card.mmPerPx,
+            sizeSource: "card",
+          }),
+        };
+  };
+
+  const deviceFor = (detection: Detection): TileDevice => {
+    const view = physicalViewSize(currentScreen(detection.size.mmPerPx));
+    const viewWidthMm = clampMm(view.width * detection.size.mmPerPx);
+    const viewHeightMm = clampMm(view.height * detection.size.mmPerPx);
+    return {
+      label: `${detection.size.label} ${identity.id.slice(0, 4).toUpperCase()}`.slice(0, 40),
+      sizeSource: detection.size.sizeSource,
+      spec: {
+        bodyHeightMm: clampMm(Math.max(detection.size.bodyHeightMm, viewHeightMm)),
+        bodyWidthMm: clampMm(Math.max(detection.size.bodyWidthMm, viewWidthMm)),
+        viewHeightMm,
+        viewWidthMm,
+      },
+    };
+  };
+
+  const initialDetection = resolveDetection();
+  let snapshot: TileSnapshot = {
+    detection: initialDetection,
+    device: deviceFor(initialDetection),
+    imageStatus: "none",
+    state: null,
+    status: "connecting",
+  };
+
+  const update = (patch: Partial<TileSnapshot>) => {
+    snapshot = { ...snapshot, ...patch };
+    for (const listener of listeners) {
+      listener();
+    }
+  };
+
+  const serverNow = () => Date.now() + clockOffset;
+
+  const refreshDevice = () => {
+    const detection = resolveDetection();
+    const device = deviceFor(detection);
+    update({ detection, device });
+    socket?.send({ device, type: "device" });
+  };
+
+  const syncImage = (state: PuzzleState) => {
+    const url = state.puzzle ? imageUrl(roomId, state.puzzle.image) : null;
+    if (url === (image?.url ?? null)) {
+      return;
+    }
+    image = url ? { element: null, url } : null;
+    update({ imageStatus: url ? "loading" : "none" });
+    if (!url) {
+      return;
+    }
+    loadImage(url).then(
+      (element) => {
+        if (image?.url === url) {
+          image = { element, url };
+          update({ imageStatus: "ready" });
+        }
+      },
+      (error: unknown) => {
+        console.warn("Failed to load the puzzle image", error);
+        update({ imageStatus: "error" });
+      },
+    );
+  };
+
+  const handleMessage = (message: PuzzleServerMessage) => {
+    if (message.type === "pong") {
+      clockSamples = [
+        ...clockSamples,
+        { receivedAt: Date.now(), sentAt: message.t0, serverTime: message.serverTime },
+      ].slice(-CLOCK_SAMPLES * 2);
+      clockOffset = estimateClockOffset(clockSamples) ?? clockOffset;
+      return;
+    }
+    const { type: _type, ...state } = message;
+    syncImage(state);
+    update({ state });
+  };
+
+  const start = () => {
+    let wakeLock: WakeLockSentinel | null = null;
+    const acquireWakeLock = () => {
+      if (!("wakeLock" in navigator) || document.visibilityState !== "visible") {
+        return;
+      }
+      navigator.wakeLock.request("screen").then(
+        (lock) => {
+          wakeLock = lock;
+        },
+        (error: unknown) => {
+          console.warn("Screen Wake Lock request failed", error);
+        },
+      );
+    };
+    const clockTimers = new Set<ReturnType<typeof setTimeout>>();
+    const puzzleSocket = createRealtimeSocket<PuzzleServerMessage, PuzzleClientMessage>({
+      closeCodes: CLOSE_CODE,
+      onMessage: handleMessage,
+      onOpen: () => {
+        puzzleSocket.send({
+          device: snapshot.device,
+          id: identity.id,
+          role: "tile",
+          secret: identity.secret,
+          type: "hello",
+        });
+        for (let i = 0; i < CLOCK_SAMPLES; i++) {
+          clockTimers.add(
+            setTimeout(() => {
+              puzzleSocket.send({ t0: Date.now(), type: "ping" });
+            }, i * 120),
+          );
+        }
+        acquireWakeLock();
+      },
+      onStatus: (status) => {
+        update({ status });
+      },
+      parse: parsePuzzleServerMessage,
+      url: () =>
+        hc<AppType>(window.location.origin).api.puzzles[":roomId"].ws.$url({ param: { roomId } }),
+    });
+    const resync = setInterval(() => {
+      puzzleSocket.send({ t0: Date.now(), type: "ping" });
+    }, 15_000);
+    socket = puzzleSocket;
+    window.addEventListener("resize", refreshDevice);
+    document.addEventListener("visibilitychange", acquireWakeLock);
+    const hints = (navigator as Navigator & { userAgentData?: UserAgentData }).userAgentData;
+    hints?.getHighEntropyValues(["model"]).then(
+      (values) => {
+        model = values.model ?? "";
+        refreshDevice();
+      },
+      (error: unknown) => {
+        console.warn("Client Hints are not available", error);
+      },
+    );
+    stop = () => {
+      stop = null;
+      socket = null;
+      puzzleSocket.dispose();
+      clearInterval(resync);
+      for (const timer of clockTimers) {
+        clearTimeout(timer);
+      }
+      window.removeEventListener("resize", refreshDevice);
+      document.removeEventListener("visibilitychange", acquireWakeLock);
+      wakeLock?.release().catch(() => {});
+    };
+  };
+
+  const finishStroke = () => {
+    const current = stroke;
+    stroke = null;
+    if (!current) {
+      return;
+    }
+    const view = physicalViewSize(currentScreen(snapshot.detection.size.mmPerPx));
+    const { mmPerPx } = snapshot.detection.size;
+    const { enter, exit } = strokeCrossings(current.points, {
+      height: view.height * mmPerPx,
+      width: view.width * mmPerPx,
+    });
+    socket?.send({
+      segment: { endAt: serverNow(), enter, exit, startAt: current.startAt },
+      type: "trace",
+    });
+  };
+
+  return {
+    attachCanvas: (canvas: HTMLCanvasElement) => {
+      const ctx = canvas.getContext("2d");
+      let frame = 0;
+      const loop = () => {
+        frame = requestAnimationFrame(loop);
+        const { state } = snapshot;
+        const self = state?.puzzle?.placements.find((p) => p.id === identity.id);
+        if (!ctx || !state?.puzzle || !self) {
+          return;
+        }
+        const view = currentScreen(snapshot.detection.size.mmPerPx);
+        const width = Math.round(view.cssWidth * view.dpr);
+        const height = Math.round(view.cssHeight * view.dpr);
+        if (canvas.width !== width || canvas.height !== height) {
+          canvas.width = width;
+          canvas.height = height;
+        }
+        drawScene(ctx, view, {
+          image: image?.element ?? null,
+          placements: state.puzzle.placements,
+          self,
+          sinceSolvedMs: state.solvedAt === null ? null : serverNow() - state.solvedAt,
+          specs: new Map(state.tiles.map((t) => [t.id, t.spec])),
+        });
+      };
+      frame = requestAnimationFrame(loop);
+      return () => {
+        cancelAnimationFrame(frame);
+      };
+    },
+    calibrateWithCard: (cardWidthPx: number) => {
+      localStorage.setItem(CARD_KEY, JSON.stringify({ mmPerPx: CARD_LONG_SIDE_MM / cardWidthPx }));
+      refreshDevice();
+    },
+    deviceId: identity.id,
+    getSnapshot: () => snapshot,
+    subscribe: (listener: () => void) => {
+      listeners.add(listener);
+      if (!stop) {
+        start();
+      }
+      return () => {
+        listeners.delete(listener);
+        if (listeners.size === 0) {
+          stop?.();
+        }
+      };
+    },
+    trackPointer: (phase: "down" | "move" | "up" | "cancel", clientX: number, clientY: number) => {
+      const point = cssToPhysicalMm(
+        currentScreen(snapshot.detection.size.mmPerPx),
+        clientX,
+        clientY,
+      );
+      if (phase === "down") {
+        stroke = { points: [point], startAt: serverNow() };
+        return;
+      }
+      if (!stroke) {
+        return;
+      }
+      const kept =
+        stroke.points.length >= 1500
+          ? [...stroke.points.slice(0, 50), ...stroke.points.slice(-1000)]
+          : stroke.points;
+      stroke.points = [...kept, point];
+      if (phase !== "move") {
+        finishStroke();
+      }
+    },
+  };
+};
+
+export type TileClient = ReturnType<typeof createTileClient>;
