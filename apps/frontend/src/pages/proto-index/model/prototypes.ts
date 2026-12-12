@@ -11,4 +11,10 @@ export const prototypes: Prototype[] = [
     slug: "mock",
     title: "スマホモック",
   },
+  {
+    description:
+      "並べた画面全体がリンクになる 2 人対戦。外形がそのまま壁になり、L 字の角で跳ね返り、はみ出したタブレットは袋小路になる",
+    slug: "air-hockey",
+    title: "エアホッケー",
+  },
 ];
