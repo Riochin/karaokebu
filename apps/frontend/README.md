@@ -41,3 +41,11 @@ src/pages/home/
         ├── HomePage.tsx
         └── HomePage.module.css
 ```
+
+## テスト
+
+DOM に依存しないロジック (物理演算、受け渡し、座標変換など) は [Vitest](https://vitest.dev/) でテストする。テストファイルは対象と同じディレクトリに `*.test.ts` として置く。
+
+```sh
+pnpm --filter frontend test
+```

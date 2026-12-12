@@ -36,9 +36,18 @@ jobs:
     steps:
       - uses: actions/checkout@v7.0.1
       - uses: $/.github/actions/setup
+      - run: pnpm --filter room-protocol typecheck
       - run: pnpm --filter backend typecheck
       - run: pnpm --filter frontend typecheck
       - run: pnpm --filter worker typecheck
+
+  test:
+    name: Test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: $/.github/actions/setup
+      - run: pnpm --filter frontend test
 
   build:
     name: Build
