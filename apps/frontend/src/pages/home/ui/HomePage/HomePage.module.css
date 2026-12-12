@@ -1,6 +1,8 @@
 .root {
   display: grid;
-  place-items: center;
+  gap: 1rem;
+  place-content: center;
+  justify-items: center;
   min-height: 100dvh;
 }
 

@@ -8,7 +8,7 @@ const createApiClient = (fetch: typeof globalThis.fetch) =>
 
 type ApiClient = ReturnType<typeof createApiClient>;
 
-// Worker が backend を直接呼ぶクライアントを入れ、loader / action から context.get(apiContext) で使う
 const apiContext = createContext<ApiClient>();
 
 export { apiContext, createApiClient };
+export type { ApiClient };
