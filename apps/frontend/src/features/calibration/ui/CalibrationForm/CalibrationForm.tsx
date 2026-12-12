@@ -1,6 +1,7 @@
 import { useId, useState } from "react";
 
 import styles from "#/features/calibration/ui/CalibrationForm/CalibrationForm.module.css";
+import { Button, Hint, LiveStatus, Section } from "#/shared/ui/index.ts";
 
 type Props = {
   mmPerPx: number;
@@ -19,10 +20,7 @@ export const CalibrationForm = ({ mmPerPx, viewportWidthPx, onChange }: Props) =
   const currentWidthMm = Math.round(mmPerPx * viewportWidthPx);
 
   return (
-    <section className={styles.root} aria-labelledby={`${inputId}-heading`}>
-      <h2 id={`${inputId}-heading`} className={styles.heading}>
-        画面の大きさを合わせる
-      </h2>
+    <Section title="画面の大きさを合わせる">
       <form
         className={styles.form}
         onSubmit={(event) => {
@@ -38,13 +36,14 @@ export const CalibrationForm = ({ mmPerPx, viewportWidthPx, onChange }: Props) =
         }}
       >
         <label htmlFor={inputId}>画面の横幅 (mm)</label>
-        <p id={hintId} className={styles.hint}>
+        <Hint id={hintId}>
           定規を画面に当てて、表示されている部分の左端から右端までの長さを mm
           で測って入力してください。端末ごとに画面の細かさが違うため、ボールが端末の間を同じ速さで動くように合わせます。
-        </p>
+        </Hint>
         <div className={styles.row}>
           <input
             id={inputId}
+            className={styles.input}
             key={currentWidthMm}
             name="widthMm"
             type="number"
@@ -56,16 +55,14 @@ export const CalibrationForm = ({ mmPerPx, viewportWidthPx, onChange }: Props) =
             aria-describedby={hintId}
             required
           />
-          <button type="submit">反映</button>
+          <Button type="submit">反映</Button>
         </div>
       </form>
-      <p role="status" className={styles.status}>
-        {message}
-      </p>
+      <LiveStatus>{message}</LiveStatus>
       <figure className={styles.reference}>
         <div className={styles.bar} style={{ width: `${REFERENCE_MM / mmPerPx}px` }} />
         <figcaption>この線が {REFERENCE_MM} mm になっていれば合っています (確認用)</figcaption>
       </figure>
-    </section>
+    </Section>
   );
 };

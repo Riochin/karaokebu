@@ -1,20 +1,15 @@
 .root {
   display: grid;
   gap: 0.5rem;
+}
+
+.alignStart {
+  composes: root;
   justify-items: start;
 }
 
 .heading {
+  margin: 0;
   font-size: 1.25rem;
   font-weight: 700;
-}
-
-.hint {
-  font-size: 0.875rem;
-}
-
-.check {
-  display: flex;
-  gap: 0.5rem;
-  align-items: center;
 }

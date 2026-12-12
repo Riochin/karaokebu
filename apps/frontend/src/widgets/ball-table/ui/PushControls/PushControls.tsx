@@ -1,3 +1,4 @@
+import { Button } from "#/shared/ui/index.ts";
 import styles from "#/widgets/ball-table/ui/PushControls/PushControls.module.css";
 
 import type { Vec } from "#/shared/lib/vector/index.ts";
@@ -19,9 +20,8 @@ const BUTTONS = [
 export const PushControls = ({ disabled, onPush }: Props) => (
   <div className={styles.root} role="group" aria-label="ボールを押すボタン">
     {BUTTONS.map((button) => (
-      <button
+      <Button
         key={button.label}
-        type="button"
         className={`${styles.button} ${button.area}`}
         aria-label={button.label}
         disabled={disabled}
@@ -30,7 +30,7 @@ export const PushControls = ({ disabled, onPush }: Props) => (
         }}
       >
         {button.symbol}
-      </button>
+      </Button>
     ))}
   </div>
 );

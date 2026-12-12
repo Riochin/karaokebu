@@ -1,20 +1,6 @@
-.root {
-  display: grid;
-  gap: 0.5rem;
-}
-
-.heading {
-  font-size: 1.25rem;
-  font-weight: 700;
-}
-
 .form {
   display: grid;
   gap: 0.25rem;
-}
-
-.hint {
-  font-size: 0.875rem;
 }
 
 .row {
@@ -22,8 +8,14 @@
   gap: 0.5rem;
 }
 
-.status {
-  min-height: 1.5em;
+.input {
+  min-height: 2.75rem;
+  padding: 0.25rem 0.5rem;
+  font: inherit;
+  color: var(--color-room-text);
+  background: var(--color-room-field);
+  border: 1px solid var(--color-room-border);
+  border-radius: 0.5rem;
 }
 
 .reference {

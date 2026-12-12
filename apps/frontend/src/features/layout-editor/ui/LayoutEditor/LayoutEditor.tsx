@@ -9,6 +9,7 @@ import {
   type PoseUpdate,
 } from "#/features/layout-editor/model/layout.ts";
 import styles from "#/features/layout-editor/ui/LayoutEditor/LayoutEditor.module.css";
+import { Button, Hint, LiveStatus, Section } from "#/shared/ui/index.ts";
 
 import type { Vec } from "#/shared/lib/vector/index.ts";
 
@@ -47,7 +48,6 @@ const ARROW_DELTAS: Partial<Record<string, Vec>> = {
 export const LayoutEditor = ({ devices, selfId, onCommit }: Props) => {
   const svgRef = useRef<SVGSVGElement>(null);
   const helpId = useId();
-  const headingId = useId();
   const [drag, setDrag] = useState<Drag | null>(null);
   const [optimistic, setOptimistic] = useState<Optimistic>({ base: devices, poses: {} });
   const [announcement, setAnnouncement] = useState("");
@@ -82,15 +82,12 @@ export const LayoutEditor = ({ devices, selfId, onCommit }: Props) => {
   };
 
   return (
-    <section className={styles.root} aria-labelledby={headingId}>
-      <h2 id={headingId} className={styles.heading}>
-        端末の配置
-      </h2>
-      <p id={helpId} className={styles.help}>
+    <Section title="端末の配置">
+      <Hint id={helpId}>
         実際に机に並べた位置に合わせて、四角をドラッグしてください。緑の線の部分をボールが通り抜けます。キーボードでは四角を選んで矢印キーで
         {MOVE_STEP_MM} mm (Shift を押しながらで {FINE_STEP_MM} mm) 動かし、R キーで 90
         度回転できます。
-      </p>
+      </Hint>
       <svg
         ref={svgRef}
         className={styles.canvas}
@@ -195,14 +192,13 @@ export const LayoutEditor = ({ devices, selfId, onCommit }: Props) => {
         })}
       </svg>
       <div className={styles.actions}>
-        <button
-          type="button"
+        <Button
           onClick={() => {
             commit(arrangeInRow(devices), "すべての端末を横一列に並べました");
           }}
         >
           横一列に並べる
-        </button>
+        </Button>
       </div>
       <ul className={styles.list} aria-label="端末の一覧">
         {shown.map((device) => {
@@ -215,32 +211,28 @@ export const LayoutEditor = ({ devices, selfId, onCommit }: Props) => {
                 {device.holdsBall ? " ・ボールあり" : ""}
               </span>
               <span className={styles.itemActions}>
-                <button
-                  type="button"
+                <Button
                   aria-label={`${device.label} を左に 90 度回転`}
                   onClick={() => {
                     commitOne(original, rotateQuarter(device.pose, -1), "回転しました");
                   }}
                 >
                   ⟲ 90°
-                </button>
-                <button
-                  type="button"
+                </Button>
+                <Button
                   aria-label={`${device.label} を右に 90 度回転`}
                   onClick={() => {
                     commitOne(original, rotateQuarter(device.pose, 1), "回転しました");
                   }}
                 >
                   ⟳ 90°
-                </button>
+                </Button>
               </span>
             </li>
           );
         })}
       </ul>
-      <p role="status" className={styles.status}>
-        {announcement}
-      </p>
-    </section>
+      <LiveStatus>{announcement}</LiveStatus>
+    </Section>
   );
 };

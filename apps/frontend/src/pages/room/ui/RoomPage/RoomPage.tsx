@@ -15,6 +15,7 @@ import {
   useViewportSize,
   useWakeLock,
 } from "#/shared/lib/browser/index.ts";
+import { Button, Hint, LiveStatus, VisuallyHidden } from "#/shared/ui/index.ts";
 import { BallCanvas, PushControls, useBallGame } from "#/widgets/ball-table/index.ts";
 
 import type { ConnectionStatus } from "#/features/room-connection/index.ts";
@@ -90,16 +91,15 @@ export const RoomPage = ({ roomId, roomUrl }: Props) => {
 
   return (
     <main className={styles.root}>
-      <h1 className={styles.visuallyHidden}>ボールを転がす部屋 {roomId}</h1>
-      <p className={styles.visuallyHidden}>
+      <VisuallyHidden as="h1">ボールを転がす部屋 {roomId}</VisuallyHidden>
+      <VisuallyHidden as="p">
         端末を傾けるか、画面を指ではじくとボールが転がります。画面右下の矢印ボタンでも押せます。画面の端の緑の線の部分を通ると、隣の端末へボールが移ります。
-      </p>
+      </VisuallyHidden>
       <BallCanvas attachCanvas={game.attachCanvas} onFlick={handleFlick} mmPerPx={mmPerPx} />
       <PushControls disabled={!game.holding} onPush={handleFlick} />
 
       <div className={styles.toolbar}>
-        <button
-          type="button"
+        <Button
           aria-expanded={panelOpen}
           aria-controls={panelId}
           onClick={() => {
@@ -107,17 +107,17 @@ export const RoomPage = ({ roomId, roomUrl }: Props) => {
           }}
         >
           {panelOpen ? "メニューを閉じる" : "メニュー"}
-        </button>
-        <button type="button" onClick={handleSpawnBall} disabled={game.status !== "open"}>
+        </Button>
+        <Button onClick={handleSpawnBall} disabled={game.status !== "open"}>
           この端末にボールを出す
-        </button>
+        </Button>
       </div>
 
-      <p role="status" className={styles.status}>
+      <LiveStatus className={styles.status}>
         {STATUS_TEXT[game.status]}
         {game.status === "open" && ` (${game.devices.length} 台)`}
         {game.holding && "・ボールはこの端末にあります"}
-      </p>
+      </LiveStatus>
 
       <div id={panelId} className={styles.panel} hidden={!panelOpen}>
         <RoomInvite roomId={roomId} roomUrl={roomUrl} deviceCount={game.devices.length} />
@@ -140,9 +140,9 @@ export const RoomPage = ({ roomId, roomUrl }: Props) => {
           onCommit={handleLayoutCommit}
         />
         {wakeLock === "unsupported" && (
-          <p className={styles.note}>
+          <Hint>
             このブラウザは画面の消灯を止められません。端末の自動ロックの設定を長くしてください。
-          </p>
+          </Hint>
         )}
       </div>
     </main>

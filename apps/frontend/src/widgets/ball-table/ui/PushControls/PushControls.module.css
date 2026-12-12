@@ -12,15 +12,8 @@
 }
 
 .button {
+  padding: 0;
   font-size: 1.25rem;
-  color: #f2f5fa;
-  background: rgb(47 68 102 / 80%);
-  border: 1px solid #8fb3ff;
-  border-radius: 0.5rem;
-}
-
-.button:disabled {
-  opacity: 0.4;
 }
 
 .up {
