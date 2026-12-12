@@ -1,4 +1,4 @@
-import { defineConfig } from "cf/config";
+import { defineConfig, exports } from "cf/config";
 
 import * as entrypoint from "#/worker.ts" with { type: "cf-worker" };
 
@@ -10,6 +10,9 @@ export default defineConfig(() => ({
     compatibilityFlags: ["nodejs_compat"],
     entrypoint,
     env: {},
+    exports: {
+      Room: exports.durableObject({ storage: "sqlite" }),
+    },
     name: isProduction ? "karaokebu" : "karaokebu-dev",
   },
 }));
