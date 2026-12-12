@@ -1,6 +1,6 @@
-import { useState } from "react";
+import { useActionState } from "react";
 
-import styles from "#/features/room-invite/ui/RoomInvite/RoomInvite.module.css";
+import styles from "#/pages/room/ui/RoomInvite/RoomInvite.module.css";
 import { Button, LiveStatus, QrCode, Section } from "#/shared/ui/index.ts";
 
 type Props = {
@@ -10,18 +10,14 @@ type Props = {
 };
 
 export const RoomInvite = ({ roomId, roomUrl, deviceCount }: Props) => {
-  const [copyMessage, setCopyMessage] = useState("");
-
-  const handleCopy = () => {
-    navigator.clipboard.writeText(roomUrl).then(
-      () => {
-        setCopyMessage("URL をコピーしました");
-      },
-      () => {
-        setCopyMessage("コピーできませんでした。URL を選択してコピーしてください");
-      },
-    );
-  };
+  const [copyMessage, copyAction] = useActionState(async () => {
+    try {
+      await navigator.clipboard.writeText(roomUrl);
+      return "URL をコピーしました";
+    } catch {
+      return "コピーできませんでした。URL を選択してコピーしてください";
+    }
+  }, "");
 
   return (
     <Section title="部屋に参加する" align="start">
@@ -31,7 +27,9 @@ export const RoomInvite = ({ roomId, roomUrl, deviceCount }: Props) => {
       </p>
       <QrCode value={roomUrl} label={`部屋の URL の QR コード: ${roomUrl}`} />
       <p className={styles.url}>{roomUrl}</p>
-      <Button onClick={handleCopy}>URL をコピー</Button>
+      <form action={copyAction}>
+        <Button type="submit">URL をコピー</Button>
+      </form>
       <LiveStatus>{copyMessage}</LiveStatus>
     </Section>
   );

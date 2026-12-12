@@ -1,40 +1,27 @@
-import { useId, useState } from "react";
+import { useActionState, useId } from "react";
 
-import styles from "#/features/calibration/ui/CalibrationForm/CalibrationForm.module.css";
+import { SCREEN_WIDTH_RANGE_MM, type RoomClient } from "#/pages/room/model/room-client.ts";
+import styles from "#/pages/room/ui/CalibrationForm/CalibrationForm.module.css";
 import { Button, Hint, LiveStatus, Section } from "#/shared/ui/index.ts";
 
 type Props = {
+  client: RoomClient;
   mmPerPx: number;
   viewportWidthPx: number;
-  onChange: (mmPerPx: number) => void;
 };
 
-const REFERENCE_MM = 50;
-const MIN_WIDTH_MM = 20;
-const MAX_WIDTH_MM = 2000;
-
-export const CalibrationForm = ({ mmPerPx, viewportWidthPx, onChange }: Props) => {
+export const CalibrationForm = ({ client, mmPerPx, viewportWidthPx }: Props) => {
   const inputId = useId();
   const hintId = useId();
-  const [message, setMessage] = useState("");
   const currentWidthMm = Math.round(mmPerPx * viewportWidthPx);
+  const [message, calibrateAction] = useActionState(
+    (_previous: string, formData: FormData) => client.calibrate(Number(formData.get("widthMm"))),
+    "",
+  );
 
   return (
     <Section title="画面の大きさを合わせる">
-      <form
-        className={styles.form}
-        onSubmit={(event) => {
-          event.preventDefault();
-          const value = new FormData(event.currentTarget).get("widthMm");
-          const widthMm = Number(value);
-          if (!Number.isFinite(widthMm) || widthMm < MIN_WIDTH_MM || widthMm > MAX_WIDTH_MM) {
-            setMessage(`${MIN_WIDTH_MM} から ${MAX_WIDTH_MM} までの数値を入力してください`);
-            return;
-          }
-          onChange(widthMm / viewportWidthPx);
-          setMessage(`画面の横幅を ${widthMm} mm にしました`);
-        }}
-      >
+      <form className={styles.form} action={calibrateAction}>
         <label htmlFor={inputId}>画面の横幅 (mm)</label>
         <Hint id={hintId}>
           定規を画面に当てて、表示されている部分の左端から右端までの長さを mm
@@ -48,8 +35,8 @@ export const CalibrationForm = ({ mmPerPx, viewportWidthPx, onChange }: Props) =
             name="widthMm"
             type="number"
             inputMode="decimal"
-            min={MIN_WIDTH_MM}
-            max={MAX_WIDTH_MM}
+            min={SCREEN_WIDTH_RANGE_MM.min}
+            max={SCREEN_WIDTH_RANGE_MM.max}
             step="0.5"
             defaultValue={currentWidthMm}
             aria-describedby={hintId}
@@ -60,8 +47,8 @@ export const CalibrationForm = ({ mmPerPx, viewportWidthPx, onChange }: Props) =
       </form>
       <LiveStatus>{message}</LiveStatus>
       <figure className={styles.reference}>
-        <div className={styles.bar} style={{ width: `${REFERENCE_MM / mmPerPx}px` }} />
-        <figcaption>この線が {REFERENCE_MM} mm になっていれば合っています (確認用)</figcaption>
+        <div className={styles.bar} style={{ width: `${50 / mmPerPx}px` }} />
+        <figcaption>この線が 50 mm になっていれば合っています (確認用)</figcaption>
       </figure>
     </Section>
   );

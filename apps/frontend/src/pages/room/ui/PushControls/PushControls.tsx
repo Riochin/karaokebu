@@ -1,35 +1,33 @@
+import styles from "#/pages/room/ui/PushControls/PushControls.module.css";
 import { Button } from "#/shared/ui/index.ts";
-import styles from "#/widgets/ball-table/ui/PushControls/PushControls.module.css";
 
-import type { Vec } from "#/shared/lib/vector/index.ts";
+import type { RoomClient } from "#/pages/room/model/room-client.ts";
 
 type Props = {
+  client: RoomClient;
   disabled: boolean;
-  onPush: (velocity: Vec) => void;
 };
 
-const PUSH_MM_PER_S = 250;
-
 const BUTTONS = [
-  { area: styles.up, label: "ボールを上に押す", symbol: "↑", x: 0, y: -1 },
-  { area: styles.left, label: "ボールを左に押す", symbol: "←", x: -1, y: 0 },
-  { area: styles.right, label: "ボールを右に押す", symbol: "→", x: 1, y: 0 },
-  { area: styles.down, label: "ボールを下に押す", symbol: "↓", x: 0, y: 1 },
+  { area: styles.up, label: "ボールを上に押す", symbol: "↑", x: 0, y: -250 },
+  { area: styles.left, label: "ボールを左に押す", symbol: "←", x: -250, y: 0 },
+  { area: styles.right, label: "ボールを右に押す", symbol: "→", x: 250, y: 0 },
+  { area: styles.down, label: "ボールを下に押す", symbol: "↓", x: 0, y: 250 },
 ];
 
-export const PushControls = ({ disabled, onPush }: Props) => (
+export const PushControls = ({ client, disabled }: Props) => (
   <div className={styles.root} role="group" aria-label="ボールを押すボタン">
-    {BUTTONS.map((button) => (
+    {BUTTONS.map(({ area, label, symbol, x, y }) => (
       <Button
-        key={button.label}
-        className={`${styles.button} ${button.area}`}
-        aria-label={button.label}
+        key={label}
+        className={`${styles.button} ${area}`}
+        aria-label={label}
         disabled={disabled}
         onClick={() => {
-          onPush({ x: button.x * PUSH_MM_PER_S, y: button.y * PUSH_MM_PER_S });
+          client.push({ x, y });
         }}
       >
-        {button.symbol}
+        {symbol}
       </Button>
     ))}
   </div>

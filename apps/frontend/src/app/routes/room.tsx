@@ -1,7 +1,7 @@
 import { data } from "react-router";
 import { roomIdSchema } from "room-protocol";
 
-import { RoomPage } from "#/pages/room/index.ts";
+import { createRoomClient, RoomPage } from "#/pages/room/index.ts";
 
 import type { Route } from "./+types/room";
 
@@ -14,12 +14,18 @@ export const loader = ({ params, request }: Route.LoaderArgs) => {
   if (!roomId.success) {
     throw data("Room not found", { status: 404 });
   }
-  const { origin } = new URL(request.url);
-  return { roomId: roomId.data, roomUrl: `${origin}/rooms/${roomId.data}` };
+  return { roomId: roomId.data, roomUrl: `${new URL(request.url).origin}/rooms/${roomId.data}` };
 };
 
-const Room = ({ loaderData }: Route.ComponentProps) => (
-  <RoomPage roomId={loaderData.roomId} roomUrl={loaderData.roomUrl} />
-);
+export const clientLoader = async ({ serverLoader }: Route.ClientLoaderArgs) => {
+  const loaded = await serverLoader();
+  return { ...loaded, client: createRoomClient(loaded.roomId) };
+};
+
+clientLoader.hydrate = true as const;
+
+export const HydrateFallback = () => <p>部屋を準備しています…</p>;
+
+const Room = ({ loaderData }: Route.ComponentProps) => <RoomPage {...loaderData} />;
 
 export default Room;

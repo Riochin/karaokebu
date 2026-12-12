@@ -1,93 +1,32 @@
-import { useId, useState } from "react";
+import { useSyncExternalStore } from "react";
 
-import { CalibrationForm } from "#/features/calibration/index.ts";
-import { LayoutEditor } from "#/features/layout-editor/index.ts";
-import { MotionSettings, useMotionGravity } from "#/features/motion-control/index.ts";
-import { RoomInvite } from "#/features/room-invite/index.ts";
-import { useDeviceIdentity } from "#/pages/room/model/use-device-identity.ts";
+import { CalibrationForm } from "#/pages/room/ui/CalibrationForm/index.ts";
+import { LayoutEditor } from "#/pages/room/ui/LayoutEditor/index.ts";
+import { MotionSettings } from "#/pages/room/ui/MotionSettings/index.ts";
+import { PushControls } from "#/pages/room/ui/PushControls/index.ts";
+import { RoomInvite } from "#/pages/room/ui/RoomInvite/index.ts";
 import styles from "#/pages/room/ui/RoomPage/RoomPage.module.css";
-import { roomSocketUrl } from "#/shared/api/index.ts";
-import {
-  useClientValue,
-  useMediaQuery,
-  usePrefersReducedMotion,
-  useStoredState,
-  useViewportSize,
-  useWakeLock,
-} from "#/shared/lib/browser/index.ts";
-import { Button, Hint, LiveStatus, VisuallyHidden } from "#/shared/ui/index.ts";
-import { BallCanvas, PushControls, useBallGame } from "#/widgets/ball-table/index.ts";
+import { Button, Disclosure, Hint, LiveStatus, VisuallyHidden } from "#/shared/ui/index.ts";
 
-import type { ConnectionStatus } from "#/features/room-connection/index.ts";
+import type { ConnectionStatus } from "#/pages/room/api/room-socket.ts";
+import type { RoomClient } from "#/pages/room/model/room-client.ts";
 
 type Props = {
   roomId: string;
   roomUrl: string;
+  client: RoomClient;
 };
-
-const COARSE_POINTER_MM_PER_PX = 0.165;
-const DESKTOP_MM_PER_PX = 25.4 / 96;
-
-const parsePositiveNumber = (raw: unknown) =>
-  typeof raw === "number" && Number.isFinite(raw) && raw > 0 ? raw : undefined;
-
-const parseBoolean = (raw: unknown) => (typeof raw === "boolean" ? raw : undefined);
 
 const STATUS_TEXT: Record<ConnectionStatus, string> = {
   connecting: "接続しています…",
   open: "接続しました",
   reconnecting: "接続が切れました。再接続しています…",
+  rejected: "部屋に入れませんでした (満員か、この端末の ID がほかの接続で使われています)",
   replaced: "同じ端末が別のタブで接続したため、このタブは切断しました",
 };
 
-export const RoomPage = ({ roomId, roomUrl }: Props) => {
-  const panelId = useId();
-  const [panelOpen, setPanelOpen] = useState(true);
-  const identity = useDeviceIdentity();
-  const viewport = useViewportSize();
-  const reducedMotion = usePrefersReducedMotion();
-  const coarsePointer = useMediaQuery("(pointer: coarse)");
-  const [storedMmPerPx, setStoredMmPerPx] = useStoredState<number | null>(
-    "karaokebu:mm-per-px",
-    null,
-    parsePositiveNumber,
-  );
-  const [motionEnabled, setMotionEnabled] = useStoredState(
-    "karaokebu:motion-enabled",
-    true,
-    parseBoolean,
-  );
-  const [invertMotion, setInvertMotion] = useStoredState(
-    "karaokebu:motion-invert",
-    false,
-    parseBoolean,
-  );
-
-  const socketUrl = useClientValue(() => roomSocketUrl(window.location.origin, roomId), null);
-
-  const mmPerPx = storedMmPerPx ?? (coarsePointer ? COARSE_POINTER_MM_PER_PX : DESKTOP_MM_PER_PX);
-  const widthPx = viewport?.width ?? 0;
-  const heightPx = viewport?.height ?? 0;
-
-  const game = useBallGame({
-    deviceId: identity?.id ?? null,
-    heightMm: Math.max(heightPx * mmPerPx, 1),
-    label: identity?.label ?? "端末",
-    mmPerPx,
-    reducedMotion,
-    url: viewport ? socketUrl : null,
-    widthMm: Math.max(widthPx * mmPerPx, 1),
-  });
-
-  const motion = useMotionGravity({
-    enabled: motionEnabled,
-    invert: invertMotion,
-    onGravity: game.setGravity,
-  });
-
-  const wakeLock = useWakeLock(game.status === "open");
-  const { flick: handleFlick, setLayout: handleLayoutCommit, spawnBall: handleSpawnBall } = game;
-  const { requestPermission: handleRequestPermission } = motion;
+export const RoomPage = ({ roomId, roomUrl, client }: Props) => {
+  const room = useSyncExternalStore(client.subscribe, client.getSnapshot);
 
   return (
     <main className={styles.root}>
@@ -95,56 +34,63 @@ export const RoomPage = ({ roomId, roomUrl }: Props) => {
       <VisuallyHidden as="p">
         端末を傾けるか、画面を指ではじくとボールが転がります。画面右下の矢印ボタンでも押せます。画面の端の緑の線の部分を通ると、隣の端末へボールが移ります。
       </VisuallyHidden>
-      <BallCanvas attachCanvas={game.attachCanvas} onFlick={handleFlick} mmPerPx={mmPerPx} />
-      <PushControls disabled={!game.holding} onPush={handleFlick} />
+      <canvas
+        ref={client.attachCanvas}
+        className={styles.canvas}
+        aria-hidden="true"
+        onPointerDown={(event) => {
+          event.currentTarget.setPointerCapture(event.pointerId);
+          client.trackPointer("down", event);
+        }}
+        onPointerMove={(event) => {
+          if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+            client.trackPointer("move", event);
+          }
+        }}
+        onPointerUp={(event) => {
+          client.trackPointer("up", event);
+        }}
+        onPointerCancel={(event) => {
+          client.trackPointer("cancel", event);
+        }}
+      />
+      <PushControls client={client} disabled={!room.holding} />
 
       <div className={styles.toolbar}>
+        <Disclosure summary="メニュー" defaultOpen panelClassName={styles.panel}>
+          <RoomInvite roomId={roomId} roomUrl={roomUrl} deviceCount={room.devices.length} />
+          <MotionSettings
+            client={client}
+            settings={room.settings}
+            permission={room.motionPermission}
+          />
+          <CalibrationForm
+            client={client}
+            mmPerPx={room.settings.mmPerPx}
+            viewportWidthPx={room.viewportWidthPx}
+          />
+          <LayoutEditor client={client} devices={room.devices} message={room.layoutMessage} />
+          {room.wakeLock === "unsupported" && (
+            <Hint>
+              このブラウザは画面の消灯を止められません。端末の自動ロックの設定を長くしてください。
+            </Hint>
+          )}
+        </Disclosure>
         <Button
-          aria-expanded={panelOpen}
-          aria-controls={panelId}
+          disabled={room.status !== "open"}
           onClick={() => {
-            setPanelOpen(!panelOpen);
+            client.spawnBall();
           }}
         >
-          {panelOpen ? "メニューを閉じる" : "メニュー"}
-        </Button>
-        <Button onClick={handleSpawnBall} disabled={game.status !== "open"}>
           この端末にボールを出す
         </Button>
       </div>
 
       <LiveStatus className={styles.status}>
-        {STATUS_TEXT[game.status]}
-        {game.status === "open" && ` (${game.devices.length} 台)`}
-        {game.holding && "・ボールはこの端末にあります"}
+        {STATUS_TEXT[room.status]}
+        {room.status === "open" && ` (${room.devices.length} 台)`}
+        {room.holding && "・ボールはこの端末にあります"}
       </LiveStatus>
-
-      <div id={panelId} className={styles.panel} hidden={!panelOpen}>
-        <RoomInvite roomId={roomId} roomUrl={roomUrl} deviceCount={game.devices.length} />
-        <MotionSettings
-          enabled={motionEnabled}
-          invert={invertMotion}
-          permission={motion.permission}
-          onEnabledChange={setMotionEnabled}
-          onInvertChange={setInvertMotion}
-          onRequestPermission={handleRequestPermission}
-        />
-        <CalibrationForm
-          mmPerPx={mmPerPx}
-          viewportWidthPx={widthPx || 1}
-          onChange={setStoredMmPerPx}
-        />
-        <LayoutEditor
-          devices={game.devices}
-          selfId={identity?.id ?? null}
-          onCommit={handleLayoutCommit}
-        />
-        {wakeLock === "unsupported" && (
-          <Hint>
-            このブラウザは画面の消灯を止められません。端末の自動ロックの設定を長くしてください。
-          </Hint>
-        )}
-      </div>
     </main>
   );
 };

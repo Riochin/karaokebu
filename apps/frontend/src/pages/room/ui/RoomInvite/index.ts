@@ -1,1 +1,1 @@
-export { RoomInvite } from "#/features/room-invite/ui/RoomInvite/RoomInvite.tsx";
+export { RoomInvite } from "#/pages/room/ui/RoomInvite/RoomInvite.tsx";

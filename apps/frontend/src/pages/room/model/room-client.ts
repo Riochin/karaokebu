@@ -1,155 +1,230 @@
-import { applyImpulse, BALL_RADIUS_MM, clampIntoDevice, stepBall } from "#/entities/ball/index.ts";
 import {
+  parsePose,
+  type Ball,
+  type Device,
+  type Pose,
+  type RoomDevice,
+  type ServerMessage,
+} from "room-protocol";
+import { z } from "zod";
+
+import { createRoomSocket, type ConnectionStatus } from "#/pages/room/api/room-socket.ts";
+import { drawTable, readTableColors } from "#/pages/room/model/draw-table.ts";
+import {
+  describePose,
   findOpenings,
-  toWorldDirection,
+  rotate,
+  scale,
   worldToLocal,
   type Opening,
-} from "#/entities/device/index.ts";
+  type PoseUpdate,
+  type Vec,
+} from "#/pages/room/model/geometry.ts";
 import {
   beginHandoff,
-  createHandoffState,
+  estimateClockOffset,
   extrapolateBall,
   observeSeq,
   receiveAck,
   receiveHandoff,
   tickHandoff,
-  type HandoffState,
-} from "#/features/ball-handoff/index.ts";
-import { worldGravity } from "#/features/motion-control/index.ts";
-import {
-  CLOCK_SAMPLE_COUNT,
-  createRoomSocket,
-  estimateClockOffset,
   type ClockSample,
-  type ConnectionStatus,
-  type RoomSocket,
-} from "#/features/room-connection/index.ts";
-import { drawTable, readTableColors } from "#/widgets/ball-table/model/draw-table.ts";
+  type HandoffState,
+} from "#/pages/room/model/handoff.ts";
+import {
+  applyImpulse,
+  clampIntoDevice,
+  flickVelocity,
+  PHYSICS,
+  screenGravity,
+  stepBall,
+  type PointerSample,
+} from "#/pages/room/model/physics.ts";
 
-import type { Vec } from "#/shared/lib/vector/index.ts";
+export type MotionPermission = "unsupported" | "prompt" | "granted" | "denied";
 
-import type { Ball, ClientMessage, Device, Pose, RoomDevice, ServerMessage } from "room-protocol";
+type WakeLockStatus = "unsupported" | "idle" | "active" | "error";
 
-const CLOCK_SAMPLE_INTERVAL_MS = 120;
-const CLOCK_RESYNC_INTERVAL_MS = 30_000;
-const MAX_FRAME_S = 0.05;
-const TRAIL_LENGTH = 14;
+const settingsSchema = z.object({
+  mmPerPx: z.number().positive().max(10),
+  motionEnabled: z.boolean(),
+  motionInvert: z.boolean(),
+});
 
-type DevicePatch = Pick<Device, "label" | "widthMm" | "heightMm">;
+export type RoomSettings = z.infer<typeof settingsSchema>;
 
-type SessionView = { mmPerPx: number; reducedMotion: boolean };
+const identitySchema = z.object({ id: z.uuid(), secret: z.string().min(16).max(128) });
 
-export type SessionCallbacks = {
-  onRoom: (devices: RoomDevice[]) => void;
-  onStatus: (status: ConnectionStatus) => void;
-  onHolding: (holding: boolean) => void;
+export type RoomSnapshot = {
+  status: ConnectionStatus;
+  devices: RoomDevice[];
+  holding: boolean;
+  settings: RoomSettings;
+  motionPermission: MotionPermission;
+  wakeLock: WakeLockStatus;
+  viewportWidthPx: number;
+  layoutMessage: string;
 };
 
-export type GameSession = {
-  setDevice: (patch: DevicePatch) => void;
-  setLayout: (poses: { id: string; pose: Pose }[]) => void;
-  setGravity: (screenGravity: Vec | null) => void;
-  setView: (view: SessionView) => void;
-  spawnBall: () => void;
-  flick: (localVelocity: Vec) => void;
-  attachCanvas: (canvas: HTMLCanvasElement) => () => void;
-  dispose: () => void;
+type MotionEventConstructor = typeof DeviceMotionEvent & {
+  requestPermission?: () => Promise<"granted" | "denied">;
 };
 
-export const createGameSession = ({
-  url,
-  device: initialDevice,
-  callbacks,
-}: {
-  url: string;
-  device: Device;
-  callbacks: SessionCallbacks;
-}): GameSession => {
-  let self = initialDevice;
+const SETTINGS_KEY = "karaokebu:room-settings";
+const IDENTITY_KEY = "karaokebu:device";
+const CLOCK_SAMPLES = 5;
+
+export const SCREEN_WIDTH_RANGE_MM = { max: 2000, min: 20 };
+
+const readStored = <T>(storage: Storage, key: string, schema: z.ZodType<T>) => {
+  try {
+    return schema.safeParse(JSON.parse(storage.getItem(key) ?? "null")).data;
+  } catch {
+    return null;
+  }
+};
+
+const platformName = () => {
+  const ua = navigator.userAgent;
+  if (ua.includes("iPhone") || ua.includes("iPod")) {
+    return "iPhone";
+  }
+  if (ua.includes("iPad") || (ua.includes("Macintosh") && navigator.maxTouchPoints > 1)) {
+    return "iPad";
+  }
+  return ua.includes("Android") ? "Android" : "PC";
+};
+
+export const createRoomClient = (roomId: string) => {
+  const identity = readStored(sessionStorage, IDENTITY_KEY, identitySchema) ?? {
+    id: crypto.randomUUID(),
+    secret: crypto.randomUUID(),
+  };
+  sessionStorage.setItem(IDENTITY_KEY, JSON.stringify(identity));
+  const poseKey = `karaokebu:pose:${roomId}`;
+  const motionEvent: MotionEventConstructor | null =
+    typeof DeviceMotionEvent === "undefined" ? null : DeviceMotionEvent;
+  const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+  const listeners = new Set<() => void>();
+  let motionPermission: MotionPermission = "unsupported";
+  if (motionEvent && window.isSecureContext) {
+    motionPermission = motionEvent.requestPermission ? "prompt" : "granted";
+  }
+
+  let snapshot: RoomSnapshot = {
+    devices: [],
+    holding: false,
+    layoutMessage: "",
+    motionPermission,
+    settings: {
+      mmPerPx: window.matchMedia("(pointer: coarse)").matches ? 0.165 : 25.4 / 96,
+      motionEnabled: true,
+      motionInvert: false,
+      ...readStored(localStorage, SETTINGS_KEY, settingsSchema.partial()),
+    },
+    status: "connecting",
+    viewportWidthPx: window.innerWidth,
+    wakeLock: "wakeLock" in navigator ? "idle" : "unsupported",
+  };
+
+  let self: Device = {
+    heightMm: window.innerHeight * snapshot.settings.mmPerPx,
+    id: identity.id,
+    label: `${platformName()} ${identity.id.slice(0, 4).toUpperCase()}`,
+    pose: parsePose(sessionStorage.getItem(poseKey) ?? "") ?? { rotation: 0, x: 0, y: 0 },
+    widthMm: window.innerWidth * snapshot.settings.mmPerPx,
+  };
   let others: RoomDevice[] = [];
   let openings: Opening[] = [];
   let ball: Ball | null = null;
-  let handoff: HandoffState = createHandoffState();
+  let handoff: HandoffState = { lastSeq: 0, outgoing: null };
   let gravity: Vec | null = null;
-  let view: SessionView = { mmPerPx: 0.25, reducedMotion: false };
   let clockSamples: ClockSample[] = [];
   let clockOffset = 0;
   let trail: Vec[] = [];
-  let holding = false;
-  let clockTimers: ReturnType<typeof setTimeout>[] = [];
-  let socket: RoomSocket | null = null;
+  let pointerSamples: PointerSample[] = [];
+  let socket: ReturnType<typeof createRoomSocket> | null = null;
+  let stop: (() => void) | null = null;
 
-  const send = (message: ClientMessage) => {
-    socket?.send(message);
-  };
-
-  const clearClockTimers = () => {
-    for (const timer of clockTimers) {
-      clearTimeout(timer);
+  const update = (patch: Partial<RoomSnapshot>) => {
+    snapshot = { ...snapshot, ...patch };
+    for (const listener of listeners) {
+      listener();
     }
   };
 
   const serverNow = () => Date.now() + clockOffset;
-
-  const recomputeOpenings = () => {
-    openings = findOpenings(self, others);
-  };
-
-  const updateHolding = () => {
-    const next = ball !== null;
-    if (next !== holding) {
-      holding = next;
-      callbacks.onHolding(next);
-    }
-  };
 
   const setBall = (next: Ball | null) => {
     ball = next;
     if (!next) {
       trail = [];
     }
-    updateHolding();
+    if (snapshot.holding !== (next !== null)) {
+      update({ holding: next !== null });
+    }
   };
 
-  const sendPing = () => {
-    send({ t0: Date.now(), type: "ping" });
+  const resizeSelf = () => {
+    const { mmPerPx } = snapshot.settings;
+    self = {
+      ...self,
+      heightMm: window.innerHeight * mmPerPx,
+      widthMm: window.innerWidth * mmPerPx,
+    };
+    openings = findOpenings(self, others);
+    socket?.send({ device: self, type: "device" });
+    update({ viewportWidthPx: window.innerWidth });
   };
 
-  const startClockSync = () => {
-    clearClockTimers();
-    clockTimers = Array.from({ length: CLOCK_SAMPLE_COUNT }, (_, i) =>
-      setTimeout(sendPing, i * CLOCK_SAMPLE_INTERVAL_MS),
-    );
+  const handleMotion = (event: DeviceMotionEvent) => {
+    const a = event.accelerationIncludingGravity;
+    if (a && a.x !== null && a.y !== null) {
+      gravity = screenGravity(
+        { x: a.x, y: a.y },
+        "orientation" in screen ? screen.orientation.angle : 0,
+        snapshot.settings.motionInvert,
+      );
+    }
   };
 
-  const onMessage = (message: ServerMessage) => {
+  const syncMotion = () => {
+    window.removeEventListener("devicemotion", handleMotion);
+    gravity = null;
+    if (stop && snapshot.settings.motionEnabled && snapshot.motionPermission === "granted") {
+      window.addEventListener("devicemotion", handleMotion);
+    }
+  };
+
+  const handleMessage = (message: ServerMessage) => {
     switch (message.type) {
       case "room": {
         const mine = message.devices.find((d) => d.id === self.id);
         if (mine) {
           self = { ...self, pose: mine.pose };
+          sessionStorage.setItem(poseKey, JSON.stringify(mine.pose));
         }
         others = message.devices.filter((d) => d.id !== self.id);
-        recomputeOpenings();
-        callbacks.onRoom(message.devices);
+        openings = findOpenings(self, others);
+        update({ devices: message.devices });
         return;
       }
       case "pong": {
         clockSamples = [
           ...clockSamples,
           { receivedAt: Date.now(), sentAt: message.t0, serverTime: message.serverTime },
-        ].slice(-CLOCK_SAMPLE_COUNT * 2);
+        ].slice(-CLOCK_SAMPLES * 2);
         clockOffset = estimateClockOffset(clockSamples) ?? clockOffset;
         return;
       }
       case "handoff": {
         const result = receiveHandoff(handoff, message);
         handoff = result.state;
-        send({ seq: result.ack.seq, to: result.ack.to, type: "handoff-ack" });
+        socket?.send({ ...result.ack, type: "handoff-ack" });
         if (result.accepted) {
           const delay = serverNow() - result.accepted.sentAt;
           setBall(clampIntoDevice(extrapolateBall(result.accepted.ball, delay), self));
-          send({ seq: result.accepted.seq, type: "take-ball" });
+          socket?.send({ seq: result.accepted.seq, type: "take-ball" });
         }
         return;
       }
@@ -170,18 +245,97 @@ export const createGameSession = ({
     }
   };
 
-  const roomSocket = createRoomSocket({
-    onMessage,
-    onOpen: () => {
-      send({ device: self, holdsBall: ball !== null, type: "hello" });
-      startClockSync();
-    },
-    onStatus: callbacks.onStatus,
-    url,
-  });
-  socket = roomSocket;
+  const start = () => {
+    let wakeLock: WakeLockSentinel | null = null;
+    const acquireWakeLock = () => {
+      if (snapshot.wakeLock === "unsupported" || document.visibilityState !== "visible") {
+        return;
+      }
+      navigator.wakeLock.request("screen").then(
+        (lock) => {
+          if (!stop) {
+            lock.release().catch(() => {});
+            return;
+          }
+          wakeLock = lock;
+          update({ wakeLock: "active" });
+          lock.addEventListener("release", () => {
+            update({ wakeLock: "idle" });
+          });
+        },
+        (error: unknown) => {
+          console.warn("Screen Wake Lock request failed", error);
+          update({ wakeLock: "error" });
+        },
+      );
+    };
+    const clockTimers = new Set<ReturnType<typeof setTimeout>>();
+    const roomSocket = createRoomSocket({
+      onMessage: handleMessage,
+      onOpen: () => {
+        roomSocket.send({
+          device: self,
+          holdsBall: ball !== null,
+          secret: identity.secret,
+          type: "hello",
+        });
+        for (let i = 0; i < CLOCK_SAMPLES; i++) {
+          clockTimers.add(
+            setTimeout(() => {
+              roomSocket.send({ t0: Date.now(), type: "ping" });
+            }, i * 120),
+          );
+        }
+        acquireWakeLock();
+      },
+      onStatus: (status) => {
+        update({ status });
+      },
+      roomId,
+    });
+    const resync = setInterval(() => {
+      roomSocket.send({ t0: Date.now(), type: "ping" });
+    }, 30_000);
+    socket = roomSocket;
+    window.addEventListener("resize", resizeSelf);
+    document.addEventListener("visibilitychange", acquireWakeLock);
+    stop = () => {
+      stop = null;
+      socket = null;
+      roomSocket.dispose();
+      clearInterval(resync);
+      for (const timer of clockTimers) {
+        clearTimeout(timer);
+      }
+      window.removeEventListener("resize", resizeSelf);
+      document.removeEventListener("visibilitychange", acquireWakeLock);
+      wakeLock?.release().catch(() => {});
+      syncMotion();
+    };
+    syncMotion();
+  };
 
-  const resyncTimer = setInterval(sendPing, CLOCK_RESYNC_INTERVAL_MS);
+  const updateSettings = (patch: Partial<RoomSettings>) => {
+    update({ settings: { ...snapshot.settings, ...patch } });
+    localStorage.setItem(SETTINGS_KEY, JSON.stringify(snapshot.settings));
+    resizeSelf();
+    syncMotion();
+  };
+
+  const push = (localVelocity: Vec) => {
+    if (ball) {
+      setBall(applyImpulse(ball, rotate(localVelocity, self.pose.rotation)));
+    }
+  };
+
+  const setLayout = (poses: PoseUpdate[], message: string) => {
+    const moved = new Map(poses.map((u) => [u.id, u.pose]));
+    update({
+      devices: snapshot.devices.map((d) => ({ ...d, pose: moved.get(d.id) ?? d.pose })),
+      layoutMessage: message,
+    });
+    socket?.send({ poses, type: "layout" });
+  };
 
   const step = (dt: number) => {
     const ticked = tickHandoff(handoff, {
@@ -190,7 +344,7 @@ export const createGameSession = ({
     });
     handoff = ticked.state;
     if (ticked.resend) {
-      send({ ...ticked.resend, type: "handoff" });
+      socket?.send({ ...ticked.resend, type: "handoff" });
     }
     if (ticked.reclaimed) {
       setBall(clampIntoDevice(ticked.reclaimed, self));
@@ -202,7 +356,9 @@ export const createGameSession = ({
       ball,
       device: self,
       dt,
-      gravity: gravity ? worldGravity(gravity, self.pose.rotation) : { x: 0, y: 0 },
+      gravity: gravity
+        ? scale(rotate(gravity, self.pose.rotation), PHYSICS.tiltMmPerS2)
+        : { x: 0, y: 0 },
       openings,
     });
     if (result.exit) {
@@ -213,32 +369,29 @@ export const createGameSession = ({
         to: result.exit.neighborId,
       });
       handoff = started.state;
-      send({ ...started.message, type: "handoff" });
+      socket?.send({ ...started.message, type: "handoff" });
       setBall(null);
       return;
     }
     setBall(result.ball);
-    if (!view.reducedMotion) {
-      trail = [...trail, worldToLocal(self, result.ball)].slice(-TRAIL_LENGTH);
-    }
+    trail = reducedMotion.matches ? [] : [...trail, worldToLocal(self, result.ball)].slice(-14);
   };
 
   return {
-    attachCanvas: (canvas) => {
-      let frame = 0;
-      let last = performance.now();
+    attachCanvas: (canvas: HTMLCanvasElement) => {
       const colors = readTableColors(canvas);
+      let last = performance.now();
+      let frame = 0;
       const loop = (now: number) => {
-        step(Math.min((now - last) / 1000, MAX_FRAME_S));
+        step(Math.min((now - last) / 1000, 0.05));
         last = now;
         drawTable(canvas, {
           ball: ball && worldToLocal(self, ball),
           colors,
           device: self,
-          mmPerPx: view.mmPerPx,
+          mmPerPx: snapshot.settings.mmPerPx,
           openings,
-          radius: BALL_RADIUS_MM,
-          trail: view.reducedMotion ? [] : trail,
+          trail,
         });
         frame = requestAnimationFrame(loop);
       };
@@ -247,38 +400,71 @@ export const createGameSession = ({
         cancelAnimationFrame(frame);
       };
     },
-    dispose: () => {
-      clearClockTimers();
-      clearInterval(resyncTimer);
-      roomSocket.dispose();
-    },
-    flick: (localVelocity) => {
-      if (ball) {
-        setBall(applyImpulse(ball, toWorldDirection(self, localVelocity)));
+    calibrate: (widthMm: number) => {
+      const { min, max } = SCREEN_WIDTH_RANGE_MM;
+      if (!Number.isFinite(widthMm) || widthMm < min || widthMm > max) {
+        return `${min} から ${max} までの数値を入力してください`;
       }
+      updateSettings({ mmPerPx: widthMm / window.innerWidth });
+      return `画面の横幅を ${widthMm} mm にしました`;
     },
-    setDevice: (patch) => {
-      self = { ...self, ...patch };
-      recomputeOpenings();
-      send({ device: self, type: "device" });
+    deviceId: self.id,
+    getSnapshot: () => snapshot,
+    placeDevice: (device: Device, pose: Pose, action: "移動しました" | "回転しました") => {
+      setLayout([{ id: device.id, pose }], `${device.label} を${action}: ${describePose(pose)}`);
     },
-    setGravity: (next) => {
-      gravity = next;
+    push,
+    requestMotionPermission: () => {
+      motionEvent?.requestPermission?.().then(
+        (result) => {
+          update({ motionPermission: result });
+          syncMotion();
+        },
+        (error: unknown) => {
+          console.warn("DeviceMotionEvent.requestPermission failed", error);
+          update({ motionPermission: "denied" });
+        },
+      );
     },
-    setLayout: (poses) => {
-      send({ poses, type: "layout" });
-    },
-    setView: (next) => {
-      view = next;
-      if (next.reducedMotion) {
-        trail = [];
-      }
-    },
+    setLayout,
     spawnBall: () => {
       const seq = Math.max(handoff.lastSeq + 1, Math.floor(serverNow()));
       handoff = observeSeq(handoff, seq);
       setBall({ vx: 0, vy: 0, x: self.pose.x, y: self.pose.y });
-      send({ seq, type: "take-ball" });
+      socket?.send({ seq, type: "take-ball" });
     },
+    subscribe: (listener: () => void) => {
+      listeners.add(listener);
+      if (!stop) {
+        start();
+      }
+      return () => {
+        listeners.delete(listener);
+        if (listeners.size === 0) {
+          stop?.();
+        }
+      };
+    },
+    trackPointer: (
+      phase: "down" | "move" | "up" | "cancel",
+      { timeStamp, clientX, clientY }: { timeStamp: number; clientX: number; clientY: number },
+    ) => {
+      const sample: PointerSample = { t: timeStamp, x: clientX, y: clientY };
+      if (phase === "down" || phase === "cancel") {
+        pointerSamples = phase === "down" ? [sample] : [];
+        return;
+      }
+      pointerSamples = [...pointerSamples, sample].slice(-16);
+      if (phase === "up") {
+        const velocity = flickVelocity(pointerSamples, snapshot.settings.mmPerPx);
+        pointerSamples = [];
+        if (velocity) {
+          push(velocity);
+        }
+      }
+    },
+    updateSettings,
   };
 };
+
+export type RoomClient = ReturnType<typeof createRoomClient>;

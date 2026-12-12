@@ -1,1 +1,1 @@
-export { CalibrationForm } from "#/features/calibration/ui/CalibrationForm/CalibrationForm.tsx";
+export { CalibrationForm } from "#/pages/room/ui/CalibrationForm/CalibrationForm.tsx";

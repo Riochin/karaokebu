@@ -1,22 +1,27 @@
+import { hc } from "hono/client";
 import { parseServerMessage, type ClientMessage, type ServerMessage } from "room-protocol";
 
-export type ConnectionStatus = "connecting" | "open" | "reconnecting" | "replaced";
+import type { AppType } from "backend";
+
+export type ConnectionStatus = "connecting" | "open" | "reconnecting" | "replaced" | "rejected";
 
 export type RoomSocket = {
   send: (message: ClientMessage) => void;
   dispose: () => void;
 };
 
-const REPLACED_CODE = 4000;
-const MAX_RETRY_DELAY_MS = 8000;
+const CLOSE_STATUS: Partial<Record<number, ConnectionStatus>> = {
+  4000: "replaced",
+  4003: "rejected",
+};
 
 export const createRoomSocket = ({
-  url,
+  roomId,
   onOpen,
   onMessage,
   onStatus,
 }: {
-  url: string;
+  roomId: string;
   onOpen: () => void;
   onMessage: (message: ServerMessage) => void;
   onStatus: (status: ConnectionStatus) => void;
@@ -28,6 +33,10 @@ export const createRoomSocket = ({
 
   const connect = () => {
     onStatus(attempt === 0 ? "connecting" : "reconnecting");
+    const url = hc<AppType>(window.location.origin).api.rooms[":roomId"].ws.$url({
+      param: { roomId },
+    });
+    url.protocol = url.protocol === "https:" ? "wss:" : "ws:";
     const ws = new WebSocket(url);
     socket = ws;
     ws.addEventListener("open", () => {
@@ -45,13 +54,14 @@ export const createRoomSocket = ({
       if (disposed || socket !== ws) {
         return;
       }
-      if (event.code === REPLACED_CODE) {
-        onStatus("replaced");
+      const terminal = CLOSE_STATUS[event.code];
+      if (terminal) {
+        onStatus(terminal);
         return;
       }
       attempt++;
       onStatus("reconnecting");
-      retryTimer = setTimeout(connect, Math.min(500 * 2 ** attempt, MAX_RETRY_DELAY_MS));
+      retryTimer = setTimeout(connect, Math.min(500 * 2 ** attempt, 8000));
     });
   };
 

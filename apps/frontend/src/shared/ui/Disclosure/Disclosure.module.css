@@ -1,0 +1,10 @@
+.summary {
+  composes: button from "#/shared/ui/Button/Button.module.css";
+  display: inline-flex;
+  align-items: center;
+  list-style: none;
+}
+
+.summary::-webkit-details-marker {
+  display: none;
+}

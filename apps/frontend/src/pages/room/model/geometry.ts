@@ -1,90 +1,106 @@
-import { add, rotate, sub, type Vec } from "#/shared/lib/vector/index.ts";
+import type { Device, Pose } from "room-protocol";
 
-import type { Device } from "room-protocol";
+export type Vec = { x: number; y: number };
 
 export type Edge = "top" | "right" | "bottom" | "left";
 
 export type Opening = { edge: Edge; from: number; to: number; neighborId: string };
 
-type EdgeAxis = { normal: "x" | "y"; tangent: "x" | "y"; sign: 1 | -1 };
+export type PoseUpdate = { id: string; pose: Pose };
 
-export const EDGE_AXES: Record<Edge, EdgeAxis> = {
+export type Bounds = { minX: number; minY: number; maxX: number; maxY: number };
+
+export const add = (a: Vec, b: Vec): Vec => ({ x: a.x + b.x, y: a.y + b.y });
+
+export const scale = (a: Vec, k: number): Vec => ({ x: a.x * k, y: a.y * k });
+
+export const rotate = (a: Vec, angle: number): Vec => {
+  const cos = Math.cos(angle);
+  const sin = Math.sin(angle);
+  return { x: a.x * cos - a.y * sin, y: a.x * sin + a.y * cos };
+};
+
+export const EDGE_AXES: Record<Edge, { normal: "x" | "y"; tangent: "x" | "y"; sign: 1 | -1 }> = {
   bottom: { normal: "y", sign: 1, tangent: "x" },
   left: { normal: "x", sign: -1, tangent: "y" },
   right: { normal: "x", sign: 1, tangent: "y" },
   top: { normal: "y", sign: -1, tangent: "x" },
 };
 
-const EDGES: readonly Edge[] = ["top", "right", "bottom", "left"];
-
-const DEFAULT_ADJACENCY_TOLERANCE_MM = 15;
+const EDGES = ["top", "right", "bottom", "left"] as const;
 
 export const halfExtent = (device: Device, axis: "x" | "y") =>
   axis === "x" ? device.widthMm / 2 : device.heightMm / 2;
 
 export const worldToLocal = (device: Device, point: Vec): Vec =>
-  rotate(sub(point, device.pose), -device.pose.rotation);
+  rotate({ x: point.x - device.pose.x, y: point.y - device.pose.y }, -device.pose.rotation);
 
 export const localToWorld = (device: Device, point: Vec): Vec =>
   add(rotate(point, device.pose.rotation), device.pose);
 
-export const toLocalDirection = (device: Device, direction: Vec): Vec =>
-  rotate(direction, -device.pose.rotation);
-
-export const toWorldDirection = (device: Device, direction: Vec): Vec =>
-  rotate(direction, device.pose.rotation);
-
-const edgeSegment = (device: Device, edge: Edge): [Vec, Vec] => {
-  const { normal, sign } = EDGE_AXES[edge];
+const corners = (device: Device) => {
   const hw = device.widthMm / 2;
   const hh = device.heightMm / 2;
-  const [a, b]: [Vec, Vec] =
-    normal === "x"
-      ? [
-          { x: sign * hw, y: -hh },
-          { x: sign * hw, y: hh },
-        ]
-      : [
-          { x: -hw, y: sign * hh },
-          { x: hw, y: sign * hh },
-        ];
-  return [localToWorld(device, a), localToWorld(device, b)];
+  return [
+    { x: -hw, y: -hh },
+    { x: hw, y: -hh },
+    { x: hw, y: hh },
+    { x: -hw, y: hh },
+  ].map((p) => localToWorld(device, p));
 };
 
-const isNearBoundary = (
-  point: Vec,
-  axis: EdgeAxis,
-  line: { boundary: number; tolerance: number },
-) => Math.abs(point[axis.normal] - line.boundary) <= line.tolerance;
-
-const openingsWith = (self: Device, other: Device, tolerance: number): Opening[] => {
-  const otherCenter = worldToLocal(self, other.pose);
-  return EDGES.flatMap((edge): Opening[] => {
-    const axis = EDGE_AXES[edge];
-    const { normal, tangent, sign } = axis;
-    const boundary = sign * halfExtent(self, normal);
-    if (sign * otherCenter[normal] <= sign * boundary) {
-      return [];
-    }
-    const line = { boundary, tolerance };
-    return EDGES.flatMap((otherEdge): Opening[] => {
-      const [a, b] = edgeSegment(other, otherEdge);
-      const p = worldToLocal(self, a);
-      const q = worldToLocal(self, b);
-      if (!isNearBoundary(p, axis, line) || !isNearBoundary(q, axis, line)) {
-        return [];
-      }
-      const limit = halfExtent(self, tangent);
-      const from = Math.max(Math.min(p[tangent], q[tangent]), -limit);
-      const to = Math.min(Math.max(p[tangent], q[tangent]), limit);
-      return to > from ? [{ edge, from, neighborId: other.id, to }] : [];
+export const findOpenings = (self: Device, others: readonly Device[]): Opening[] =>
+  others
+    .filter((other) => other.id !== self.id)
+    .flatMap((other) => {
+      const otherCenter = worldToLocal(self, other.pose);
+      const otherCorners = corners(other).map((p) => worldToLocal(self, p));
+      return EDGES.flatMap((edge): Opening[] => {
+        const { normal, tangent, sign } = EDGE_AXES[edge];
+        const boundary = sign * halfExtent(self, normal);
+        if (sign * otherCenter[normal] <= sign * boundary) {
+          return [];
+        }
+        const onBoundary = otherCorners.filter((p) => Math.abs(p[normal] - boundary) <= 15);
+        if (onBoundary.length < 2) {
+          return [];
+        }
+        const limit = halfExtent(self, tangent);
+        const along = onBoundary.map((p) => p[tangent]);
+        const from = Math.max(Math.min(...along), -limit);
+        const to = Math.min(Math.max(...along), limit);
+        return to > from ? [{ edge, from, neighborId: other.id, to }] : [];
+      });
     });
+
+export const boundsOf = (devices: readonly Device[], padding: number): Bounds => {
+  const points = devices.flatMap((device) => corners(device));
+  if (points.length === 0) {
+    return { maxX: padding, maxY: padding, minX: -padding, minY: -padding };
+  }
+  return {
+    maxX: Math.max(...points.map((p) => p.x)) + padding,
+    maxY: Math.max(...points.map((p) => p.y)) + padding,
+    minX: Math.min(...points.map((p) => p.x)) - padding,
+    minY: Math.min(...points.map((p) => p.y)) - padding,
+  };
+};
+
+export const arrangeInRow = (devices: readonly Device[]): PoseUpdate[] => {
+  let cursor = 0;
+  return devices.map((device) => {
+    const x = cursor + device.widthMm / 2;
+    cursor += device.widthMm;
+    return { id: device.id, pose: { rotation: 0, x, y: 0 } };
   });
 };
 
-export const findOpenings = (
-  self: Device,
-  others: readonly Device[],
-  tolerance = DEFAULT_ADJACENCY_TOLERANCE_MM,
-): Opening[] =>
-  others.filter((other) => other.id !== self.id).flatMap((o) => openingsWith(self, o, tolerance));
+export const rotateQuarter = (pose: Pose, direction: 1 | -1): Pose => {
+  const turns = Math.round(pose.rotation / (Math.PI / 2)) + direction;
+  return { ...pose, rotation: (((turns % 4) + 4) % 4) * (Math.PI / 2) };
+};
+
+export const rotationDegrees = (pose: Pose) => Math.round((pose.rotation * 180) / Math.PI);
+
+export const describePose = (pose: Pose) =>
+  `x ${Math.round(pose.x)} mm、y ${Math.round(pose.y)} mm、回転 ${rotationDegrees(pose)} 度`;

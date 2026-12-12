@@ -1,7 +1,6 @@
 import type { Ball, Handoff } from "room-protocol";
 
 export const RESEND_INTERVAL_MS = 300;
-const MAX_EXTRAPOLATION_MS = 1000;
 
 type OutgoingHandoff = {
   to: string;
@@ -17,8 +16,6 @@ export type HandoffState = {
 export type HandoffMessage = { to: string; handoff: Handoff };
 
 export type AckMessage = { to: string; seq: number };
-
-export const createHandoffState = (lastSeq = 0): HandoffState => ({ lastSeq, outgoing: null });
 
 export const observeSeq = (state: HandoffState, seq: number): HandoffState => {
   const lastSeq = Math.max(state.lastSeq, seq);
@@ -89,6 +86,15 @@ export const tickHandoff = (
 };
 
 export const extrapolateBall = (ball: Ball, delayMs: number): Ball => {
-  const seconds = Math.min(Math.max(delayMs, 0), MAX_EXTRAPOLATION_MS) / 1000;
+  const seconds = Math.min(Math.max(delayMs, 0), 1000) / 1000;
   return { ...ball, x: ball.x + ball.vx * seconds, y: ball.y + ball.vy * seconds };
+};
+
+export type ClockSample = { sentAt: number; receivedAt: number; serverTime: number };
+
+export const estimateClockOffset = (samples: readonly ClockSample[]): number | null => {
+  const best = samples
+    .toSorted((a, b) => a.receivedAt - a.sentAt - (b.receivedAt - b.sentAt))
+    .at(0);
+  return best ? best.serverTime - (best.sentAt + best.receivedAt) / 2 : null;
 };

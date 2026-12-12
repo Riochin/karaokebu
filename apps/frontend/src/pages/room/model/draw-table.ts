@@ -1,5 +1,6 @@
-import type { Opening } from "#/entities/device/index.ts";
-import type { Vec } from "#/shared/lib/vector/index.ts";
+import { PHYSICS } from "#/pages/room/model/physics.ts";
+
+import type { Opening, Vec } from "#/pages/room/model/geometry.ts";
 
 import type { Device } from "room-protocol";
 
@@ -15,21 +16,21 @@ export const readTableColors = (element: Element) => {
   };
 };
 
-type TableColors = ReturnType<typeof readTableColors>;
-
-export type TableFrame = {
-  colors: TableColors;
-  device: Device;
-  mmPerPx: number;
-  openings: readonly Opening[];
-  ball: Vec | null;
-  radius: number;
-  trail: readonly Vec[];
-};
-
-const OPENING_WIDTH_PX = 6;
-
-const resize = (canvas: HTMLCanvasElement) => {
+export const drawTable = (
+  canvas: HTMLCanvasElement,
+  frame: {
+    colors: ReturnType<typeof readTableColors>;
+    device: Device;
+    mmPerPx: number;
+    openings: readonly Opening[];
+    ball: Vec | null;
+    trail: readonly Vec[];
+  },
+) => {
+  const ctx = canvas.getContext("2d");
+  if (!ctx) {
+    return;
+  }
   const dpr = window.devicePixelRatio || 1;
   const width = Math.round(canvas.clientWidth * dpr);
   const height = Math.round(canvas.clientHeight * dpr);
@@ -37,15 +38,6 @@ const resize = (canvas: HTMLCanvasElement) => {
     canvas.width = width;
     canvas.height = height;
   }
-  return dpr;
-};
-
-export const drawTable = (canvas: HTMLCanvasElement, frame: TableFrame) => {
-  const ctx = canvas.getContext("2d");
-  if (!ctx) {
-    return;
-  }
-  const dpr = resize(canvas);
   const { colors } = frame;
   const pxPerMm = 1 / frame.mmPerPx;
   const toPx = (p: Vec): Vec => ({
@@ -58,7 +50,7 @@ export const drawTable = (canvas: HTMLCanvasElement, frame: TableFrame) => {
   ctx.fillRect(0, 0, canvas.clientWidth, canvas.clientHeight);
 
   ctx.strokeStyle = colors.opening;
-  ctx.lineWidth = OPENING_WIDTH_PX;
+  ctx.lineWidth = 6;
   for (const opening of frame.openings) {
     const half = { x: frame.device.widthMm / 2, y: frame.device.heightMm / 2 };
     const [a, b] =
@@ -79,7 +71,7 @@ export const drawTable = (canvas: HTMLCanvasElement, frame: TableFrame) => {
     ctx.stroke();
   }
 
-  const radiusPx = frame.radius * pxPerMm;
+  const radiusPx = PHYSICS.radiusMm * pxPerMm;
   ctx.fillStyle = colors.trail;
   for (const [i, point] of frame.trail.entries()) {
     const p = toPx(point);

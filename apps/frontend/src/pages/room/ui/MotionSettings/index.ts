@@ -1,1 +1,1 @@
-export { MotionSettings } from "#/features/motion-control/ui/MotionSettings/MotionSettings.tsx";
+export { MotionSettings } from "#/pages/room/ui/MotionSettings/MotionSettings.tsx";

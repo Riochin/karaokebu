@@ -1,1 +1,1 @@
-export { LayoutEditor } from "#/features/layout-editor/ui/LayoutEditor/LayoutEditor.tsx";
+export { LayoutEditor } from "#/pages/room/ui/LayoutEditor/LayoutEditor.tsx";

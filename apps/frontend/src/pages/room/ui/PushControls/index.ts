@@ -1,1 +1,1 @@
-export { PushControls } from "#/widgets/ball-table/ui/PushControls/PushControls.tsx";
+export { PushControls } from "#/pages/room/ui/PushControls/PushControls.tsx";
