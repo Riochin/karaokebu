@@ -121,9 +121,9 @@ export default Songs;
 - 画面コンポーネントの props で API の型が要るときは、手書きせず `entities/<name>/model/types.ts` で `InferResponseType` から導出する
 
 ```ts
-import type { InferResponseType } from "hono/client";
-
 import type { ApiClient } from "#/shared/api/index.ts";
+
+import type { InferResponseType } from "hono/client";
 
 export type Song = InferResponseType<ApiClient["api"]["songs"][":id"]["$get"], 200>;
 ```
