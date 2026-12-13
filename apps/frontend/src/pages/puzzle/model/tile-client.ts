@@ -41,7 +41,7 @@ export type TileSnapshot = {
   detection: Detection;
   device: TileDevice;
   imageStatus: "none" | "loading" | "ready" | "error";
-  fullscreen: "unsupported" | "on" | "off";
+  fullscreen: "unsupported" | "on" | "off" | "standalone";
 };
 
 type UserAgentData = { getHighEntropyValues: (hints: string[]) => Promise<{ model?: string }> };
@@ -70,15 +70,30 @@ const screenInfo = (model: string): ScreenInfo => ({
   userAgent: navigator.userAgent,
 });
 
-const currentScreen = (mmPerPx: number): Screen => ({
-  angle: "orientation" in screen ? screen.orientation.angle : 0,
-  cssHeight: window.innerHeight,
-  cssWidth: window.innerWidth,
-  dpr: window.devicePixelRatio,
-  mmPerPx,
-});
+const isIosHomeScreenApp = () =>
+  (navigator as Navigator & { standalone?: boolean }).standalone === true;
+
+const currentScreen = (mmPerPx: number): Screen => {
+  const angle = "orientation" in screen ? screen.orientation.angle : 0;
+  const screenHeight =
+    angle % 180 === 0
+      ? Math.max(screen.width, screen.height)
+      : Math.min(screen.width, screen.height);
+  return {
+    angle,
+    cssHeight: isIosHomeScreenApp()
+      ? Math.max(window.innerHeight, screenHeight)
+      : window.innerHeight,
+    cssWidth: window.innerWidth,
+    dpr: window.devicePixelRatio,
+    mmPerPx,
+  };
+};
 
 const fullscreenState = (): TileSnapshot["fullscreen"] => {
+  if (isIosHomeScreenApp()) {
+    return "standalone";
+  }
   if (!document.fullscreenEnabled) {
     return "unsupported";
   }

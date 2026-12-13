@@ -18,11 +18,18 @@
   background: var(--color-puzzle-screen);
 }
 
+.standalone,
+.standalone .canvas {
+  bottom: auto;
+  height: 100vh;
+}
+
 .lobby {
   display: grid;
   gap: 1rem;
   max-width: 40rem;
-  padding: 1.5rem 1rem 4rem;
+  padding: calc(1.5rem + env(safe-area-inset-top)) calc(1rem + env(safe-area-inset-right))
+    calc(4rem + env(safe-area-inset-bottom)) calc(1rem + env(safe-area-inset-left));
   margin: 0 auto;
 }
 
@@ -38,7 +45,7 @@
 
 .fullscreenOverlay {
   position: fixed;
-  top: 1rem;
+  top: calc(1rem + env(safe-area-inset-top));
   left: 50%;
   z-index: 1;
   transform: translateX(-50%);
@@ -58,9 +65,9 @@
 
 .status {
   position: fixed;
-  right: 0.5rem;
-  bottom: 0.5rem;
-  left: 0.5rem;
+  right: calc(0.5rem + env(safe-area-inset-right));
+  bottom: calc(0.5rem + env(safe-area-inset-bottom));
+  left: calc(0.5rem + env(safe-area-inset-left));
   z-index: 1;
   font-size: 0.875rem;
   text-align: center;

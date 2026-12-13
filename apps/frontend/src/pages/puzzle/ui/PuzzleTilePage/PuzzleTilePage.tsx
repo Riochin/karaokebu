@@ -20,7 +20,11 @@ export const PuzzleTilePage = ({ roomId, client }: PuzzleTilePageProps) => {
   const judgement = tile.state?.judgement;
 
   return (
-    <main className={styles.root}>
+    <main
+      className={
+        tile.fullscreen === "standalone" ? `${styles.root} ${styles.standalone}` : styles.root
+      }
+    >
       <VisuallyHidden as="h1">敷き詰めパズル {roomId}</VisuallyHidden>
       {phase !== "lobby" && inPuzzle && (
         <canvas
@@ -76,11 +80,27 @@ export const PuzzleTilePage = ({ roomId, client }: PuzzleTilePageProps) => {
                 </div>
               ),
               on: <p>全画面になっています。このまま開始を待ってください。</p>,
-              unsupported: (
+              standalone: (
                 <p>
-                  このブラウザは全画面にできません。なぞるときは画面の端から少し内側を通ってください。
+                  全画面になっています。画面の上端からのスワイプで出る通知センターは止められないので、なぞるときは上端から少し内側を通ってください。
                 </p>
               ),
+              unsupported:
+                tile.detection.platform === "iPhone" ? (
+                  <div className={styles.fullscreen}>
+                    <p>
+                      iPhone
+                      のブラウザは全画面にできません。共有メニューの「ホーム画面に追加」で追加し、ホーム画面のアイコンから開き直すと全画面で表示できます。開き直したら、このタブは閉じてください。
+                    </p>
+                    <p>
+                      画面の上端からのスワイプで出る通知センターは止められません。なぞるときは上端から少し内側を通ってください。
+                    </p>
+                  </div>
+                ) : (
+                  <p>
+                    このブラウザは全画面にできません。なぞるときは画面の端から少し内側を通ってください。
+                  </p>
+                ),
             }[tile.fullscreen]
           }
           <p>
