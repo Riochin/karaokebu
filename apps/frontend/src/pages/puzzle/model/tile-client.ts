@@ -22,7 +22,9 @@ import { imageUrl, loadImage } from "#/pages/puzzle/model/images.ts";
 import {
   cssToPhysicalMm,
   drawScene,
+  physicalInsets,
   physicalViewSize,
+  type EdgeInsets,
   type Screen,
 } from "#/pages/puzzle/model/render.ts";
 import {
@@ -41,6 +43,7 @@ export type TileSnapshot = {
   detection: Detection;
   device: TileDevice;
   imageStatus: "none" | "loading" | "ready" | "error";
+  fullscreen: "unsupported" | "on" | "off" | "standalone";
 };
 
 type UserAgentData = { getHighEntropyValues: (hints: string[]) => Promise<{ model?: string }> };
@@ -69,13 +72,47 @@ const screenInfo = (model: string): ScreenInfo => ({
   userAgent: navigator.userAgent,
 });
 
-const currentScreen = (mmPerPx: number): Screen => ({
-  angle: "orientation" in screen ? screen.orientation.angle : 0,
-  cssHeight: window.innerHeight,
-  cssWidth: window.innerWidth,
-  dpr: window.devicePixelRatio,
-  mmPerPx,
-});
+const isIosHomeScreenApp = () =>
+  (navigator as Navigator & { standalone?: boolean }).standalone === true;
+
+const currentScreen = (mmPerPx: number): Screen => {
+  const angle = "orientation" in screen ? screen.orientation.angle : 0;
+  const screenHeight =
+    angle % 180 === 0
+      ? Math.max(screen.width, screen.height)
+      : Math.min(screen.width, screen.height);
+  return {
+    angle,
+    cssHeight: isIosHomeScreenApp()
+      ? Math.max(window.innerHeight, screenHeight)
+      : window.innerHeight,
+    cssWidth: window.innerWidth,
+    dpr: window.devicePixelRatio,
+    mmPerPx,
+    visibleHeight: window.innerHeight,
+  };
+};
+
+const fullscreenState = (): TileSnapshot["fullscreen"] => {
+  if (isIosHomeScreenApp()) {
+    return "standalone";
+  }
+  if (!document.fullscreenEnabled) {
+    return "unsupported";
+  }
+  return document.fullscreenElement ? "on" : "off";
+};
+
+const blockedEdgesMm = ({ detection, fullscreen }: TileSnapshot, view: Screen): EdgeInsets => {
+  if (fullscreen === "on" || detection.platform === "PC") {
+    return { bottom: 0, left: 0, right: 0, top: 0 };
+  }
+  if (fullscreen === "standalone") {
+    const hiddenBottomMm = (view.cssHeight - view.visibleHeight) * view.mmPerPx;
+    return { bottom: hiddenBottomMm, left: 0, right: 0, top: 10 };
+  }
+  return { bottom: 0, left: 4, right: 4, top: 0 };
+};
 
 const clampMm = (value: number) => Math.min(Math.max(value, 10), 600);
 
@@ -130,6 +167,7 @@ export const createTileClient = (roomId: string) => {
   let snapshot: TileSnapshot = {
     detection: initialDetection,
     device: deviceFor(initialDetection),
+    fullscreen: fullscreenState(),
     imageStatus: "none",
     state: null,
     status: "connecting",
@@ -204,6 +242,10 @@ export const createTileClient = (roomId: string) => {
         },
       );
     };
+    const syncFullscreen = () => {
+      update({ fullscreen: fullscreenState() });
+      refreshDevice();
+    };
     const clockTimers = new Set<ReturnType<typeof setTimeout>>();
     const puzzleSocket = createRealtimeSocket<PuzzleServerMessage, PuzzleClientMessage>({
       closeCodes: CLOSE_CODE,
@@ -237,6 +279,7 @@ export const createTileClient = (roomId: string) => {
     }, 15_000);
     socket = puzzleSocket;
     window.addEventListener("resize", refreshDevice);
+    document.addEventListener("fullscreenchange", syncFullscreen);
     document.addEventListener("visibilitychange", acquireWakeLock);
     const hints = (navigator as Navigator & { userAgentData?: UserAgentData }).userAgentData;
     hints?.getHighEntropyValues(["model"]).then(
@@ -257,6 +300,7 @@ export const createTileClient = (roomId: string) => {
         clearTimeout(timer);
       }
       window.removeEventListener("resize", refreshDevice);
+      document.removeEventListener("fullscreenchange", syncFullscreen);
       document.removeEventListener("visibilitychange", acquireWakeLock);
       wakeLock?.release().catch(() => {});
     };
@@ -268,12 +312,17 @@ export const createTileClient = (roomId: string) => {
     if (!current) {
       return;
     }
-    const view = physicalViewSize(currentScreen(snapshot.detection.size.mmPerPx));
+    const screenNow = currentScreen(snapshot.detection.size.mmPerPx);
+    const view = physicalViewSize(screenNow);
     const { mmPerPx } = snapshot.detection.size;
-    const { enter, exit } = strokeCrossings(current.points, {
-      height: view.height * mmPerPx,
-      width: view.width * mmPerPx,
-    });
+    const blocked = physicalInsets(blockedEdgesMm(snapshot, screenNow), screenNow.angle);
+    const { enter, exit } = strokeCrossings(
+      current.points.map((p) => ({ x: p.x - blocked.left, y: p.y - blocked.top })),
+      {
+        height: view.height * mmPerPx - blocked.top - blocked.bottom,
+        width: view.width * mmPerPx - blocked.left - blocked.right,
+      },
+    );
     socket?.send({
       segment: { endAt: serverNow(), enter, exit, startAt: current.startAt },
       type: "trace",
@@ -299,6 +348,7 @@ export const createTileClient = (roomId: string) => {
           canvas.height = height;
         }
         drawScene(ctx, view, {
+          blockedMm: blockedEdgesMm(snapshot, view),
           image: image?.element ?? null,
           placements: state.puzzle.placements,
           self,
@@ -316,6 +366,13 @@ export const createTileClient = (roomId: string) => {
       refreshDevice();
     },
     deviceId: identity.id,
+    enterFullscreen: () => {
+      document.documentElement
+        .requestFullscreen({ navigationUI: "hide" })
+        .catch((error: unknown) => {
+          console.warn("Fullscreen request failed", error);
+        });
+    },
     getSnapshot: () => snapshot,
     subscribe: (listener: () => void) => {
       listeners.add(listener);

@@ -1,7 +1,10 @@
 import {
+  EDGES,
   fitImage,
   unionBounds,
   viewRect,
+  worldEdge,
+  type Edge,
   type Placement,
   type Rect,
   type TileSpec,
@@ -10,10 +13,13 @@ import {
 export type Screen = {
   cssWidth: number;
   cssHeight: number;
+  visibleHeight: number;
   dpr: number;
   angle: number;
   mmPerPx: number;
 };
+
+export type EdgeInsets = Record<Edge, number>;
 
 export type Scene = {
   self: Placement;
@@ -21,6 +27,7 @@ export type Scene = {
   specs: ReadonlyMap<string, TileSpec>;
   image: HTMLImageElement | null;
   sinceSolvedMs: number | null;
+  blockedMm: EdgeInsets;
 };
 
 const EFFECT = { confetti: 160, durationMs: 5000, zoomMs: 1400 } as const;
@@ -41,6 +48,55 @@ export const cssToPhysicalMm = (screen: Screen, x: number, y: number) => {
     x: (dx * Math.cos(r) - dy * Math.sin(r) + size.width / 2) * screen.mmPerPx,
     y: (dx * Math.sin(r) + dy * Math.cos(r) + size.height / 2) * screen.mmPerPx,
   };
+};
+
+export const physicalInsets = (insets: EdgeInsets, angle: number): EdgeInsets => {
+  const physical: EdgeInsets = { bottom: 0, left: 0, right: 0, top: 0 };
+  for (const edge of EDGES) {
+    physical[worldEdge(edge, angle)] = insets[edge];
+  }
+  return physical;
+};
+
+const drawBlockedEdges = (
+  ctx: CanvasRenderingContext2D,
+  { cssWidth, cssHeight, visibleHeight, mmPerPx }: Screen,
+  blockedMm: EdgeInsets,
+) => {
+  const top = blockedMm.top / mmPerPx;
+  const right = blockedMm.right / mmPerPx;
+  const bottom = blockedMm.bottom / mmPerPx;
+  const left = blockedMm.left / mmPerPx;
+  const bottomTop = Math.min(cssHeight - bottom, visibleHeight);
+  const bands = [
+    { height: top, width: cssWidth, x: 0, y: 0 },
+    { height: visibleHeight, width: right, x: cssWidth - right, y: 0 },
+    { height: visibleHeight - bottomTop, width: cssWidth, x: 0, y: bottomTop },
+    { height: visibleHeight, width: left, x: 0, y: 0 },
+  ].filter((band) => band.width > 0 && band.height > 0);
+  ctx.lineCap = "round";
+  ctx.lineWidth = 3;
+  ctx.strokeStyle = "#fff";
+  for (const band of bands) {
+    ctx.fillStyle = "rgb(220 38 38 / 0.6)";
+    ctx.fillRect(band.x, band.y, band.width, band.height);
+    const horizontal = band.width >= band.height;
+    const thickness = horizontal ? band.height : band.width;
+    const length = horizontal ? band.width : band.height;
+    const half = thickness * 0.25;
+    const count = Math.max(1, Math.floor(length / (thickness * 2)));
+    for (let i = 0; i < count; i++) {
+      const along = ((i + 0.5) * length) / count;
+      const cx = horizontal ? band.x + along : band.x + thickness / 2;
+      const cy = horizontal ? band.y + thickness / 2 : band.y + along;
+      ctx.beginPath();
+      ctx.moveTo(cx - half, cy - half);
+      ctx.lineTo(cx + half, cy + half);
+      ctx.moveTo(cx + half, cy - half);
+      ctx.lineTo(cx - half, cy + half);
+      ctx.stroke();
+    }
+  }
 };
 
 const ease = (t: number) => 1 - (1 - Math.min(Math.max(t, 0), 1)) ** 3;
@@ -115,4 +171,6 @@ export const drawScene = (ctx: CanvasRenderingContext2D, screen: Screen, scene: 
   ) {
     drawConfetti(ctx, bounds, scene.sinceSolvedMs);
   }
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  drawBlockedEdges(ctx, screen, scene.blockedMm);
 };

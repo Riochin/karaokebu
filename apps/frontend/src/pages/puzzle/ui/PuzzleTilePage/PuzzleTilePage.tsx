@@ -3,7 +3,7 @@ import { useSyncExternalStore } from "react";
 import { CARD_LONG_SIDE_MM } from "#/pages/puzzle/model/device-catalog.ts";
 import { CardCalibration } from "#/pages/puzzle/ui/CardCalibration/index.ts";
 import styles from "#/pages/puzzle/ui/PuzzleTilePage/PuzzleTilePage.module.css";
-import { Disclosure, LiveStatus, VisuallyHidden } from "#/shared/ui/index.ts";
+import { Button, Disclosure, LiveStatus, VisuallyHidden } from "#/shared/ui/index.ts";
 
 import type { TileClient } from "#/pages/puzzle/model/tile-client.ts";
 
@@ -20,7 +20,11 @@ export const PuzzleTilePage = ({ roomId, client }: PuzzleTilePageProps) => {
   const judgement = tile.state?.judgement;
 
   return (
-    <main className={styles.root}>
+    <main
+      className={
+        tile.fullscreen === "standalone" ? `${styles.root} ${styles.standalone}` : styles.root
+      }
+    >
       <VisuallyHidden as="h1">敷き詰めパズル {roomId}</VisuallyHidden>
       {phase !== "lobby" && inPuzzle && (
         <canvas
@@ -45,9 +49,60 @@ export const PuzzleTilePage = ({ roomId, client }: PuzzleTilePageProps) => {
         />
       )}
 
+      {phase !== "lobby" && inPuzzle && tile.fullscreen === "off" && (
+        <Button
+          className={styles.fullscreenOverlay}
+          onClick={() => {
+            client.enterFullscreen();
+          }}
+        >
+          全画面に戻す
+        </Button>
+      )}
+
       {phase === "lobby" && (
         <div className={styles.lobby}>
           <p className={styles.label}>{tile.device.label}</p>
+          {
+            {
+              off: (
+                <div className={styles.fullscreen}>
+                  <p>
+                    画面の端をまたいでなぞると、戻る操作や通知が出てしまいます。開始前に全画面にしてください。
+                  </p>
+                  <Button
+                    onClick={() => {
+                      client.enterFullscreen();
+                    }}
+                  >
+                    全画面にする
+                  </Button>
+                </div>
+              ),
+              on: <p>全画面になっています。このまま開始を待ってください。</p>,
+              standalone: (
+                <p>
+                  全画面になっています。開始後、画面の上端に赤い ✕
+                  のエリアが出ます。通知センターが反応してしまうので、そこはなぞらないでください。
+                </p>
+              ),
+              unsupported:
+                tile.detection.platform === "iPhone" ? (
+                  <div className={styles.fullscreen}>
+                    <p>
+                      iPhone
+                      のブラウザは全画面にできません。共有メニューの「ホーム画面に追加」で追加し、ホーム画面のアイコンから開き直すと全画面で表示できます。開き直したら、このタブは閉じてください。
+                    </p>
+                    <p>開始後、画面の端に出る赤い ✕ のエリアはなぞらないでください。</p>
+                  </div>
+                ) : (
+                  <p>
+                    このブラウザは全画面にできません。開始後、画面の端に出る赤い ✕
+                    のエリアはなぞらないでください。
+                  </p>
+                ),
+            }[tile.fullscreen]
+          }
           <p>
             {
               {
