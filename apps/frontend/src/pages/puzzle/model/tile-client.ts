@@ -41,6 +41,7 @@ export type TileSnapshot = {
   detection: Detection;
   device: TileDevice;
   imageStatus: "none" | "loading" | "ready" | "error";
+  fullscreen: "unsupported" | "on" | "off";
 };
 
 type UserAgentData = { getHighEntropyValues: (hints: string[]) => Promise<{ model?: string }> };
@@ -76,6 +77,13 @@ const currentScreen = (mmPerPx: number): Screen => ({
   dpr: window.devicePixelRatio,
   mmPerPx,
 });
+
+const fullscreenState = (): TileSnapshot["fullscreen"] => {
+  if (!document.fullscreenEnabled) {
+    return "unsupported";
+  }
+  return document.fullscreenElement ? "on" : "off";
+};
 
 const clampMm = (value: number) => Math.min(Math.max(value, 10), 600);
 
@@ -130,6 +138,7 @@ export const createTileClient = (roomId: string) => {
   let snapshot: TileSnapshot = {
     detection: initialDetection,
     device: deviceFor(initialDetection),
+    fullscreen: fullscreenState(),
     imageStatus: "none",
     state: null,
     status: "connecting",
@@ -204,6 +213,10 @@ export const createTileClient = (roomId: string) => {
         },
       );
     };
+    const syncFullscreen = () => {
+      update({ fullscreen: fullscreenState() });
+      refreshDevice();
+    };
     const clockTimers = new Set<ReturnType<typeof setTimeout>>();
     const puzzleSocket = createRealtimeSocket<PuzzleServerMessage, PuzzleClientMessage>({
       closeCodes: CLOSE_CODE,
@@ -237,6 +250,7 @@ export const createTileClient = (roomId: string) => {
     }, 15_000);
     socket = puzzleSocket;
     window.addEventListener("resize", refreshDevice);
+    document.addEventListener("fullscreenchange", syncFullscreen);
     document.addEventListener("visibilitychange", acquireWakeLock);
     const hints = (navigator as Navigator & { userAgentData?: UserAgentData }).userAgentData;
     hints?.getHighEntropyValues(["model"]).then(
@@ -257,6 +271,7 @@ export const createTileClient = (roomId: string) => {
         clearTimeout(timer);
       }
       window.removeEventListener("resize", refreshDevice);
+      document.removeEventListener("fullscreenchange", syncFullscreen);
       document.removeEventListener("visibilitychange", acquireWakeLock);
       wakeLock?.release().catch(() => {});
     };
@@ -316,6 +331,13 @@ export const createTileClient = (roomId: string) => {
       refreshDevice();
     },
     deviceId: identity.id,
+    enterFullscreen: () => {
+      document.documentElement
+        .requestFullscreen({ navigationUI: "hide" })
+        .catch((error: unknown) => {
+          console.warn("Fullscreen request failed", error);
+        });
+    },
     getSnapshot: () => snapshot,
     subscribe: (listener: () => void) => {
       listeners.add(listener);

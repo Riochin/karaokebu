@@ -23,6 +23,24 @@
   margin: 0 auto;
 }
 
+.fullscreen {
+  display: grid;
+  gap: 0.5rem;
+  justify-items: start;
+}
+
+.fullscreen p {
+  margin: 0;
+}
+
+.fullscreenOverlay {
+  position: fixed;
+  top: 1rem;
+  left: 50%;
+  z-index: 1;
+  transform: translateX(-50%);
+}
+
 .label {
   margin: 0;
   font-size: 2rem;
