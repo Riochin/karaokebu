@@ -109,9 +109,9 @@ const blockedEdgesMm = ({ detection, fullscreen }: TileSnapshot, view: Screen): 
   }
   if (fullscreen === "standalone") {
     const hiddenBottomMm = (view.cssHeight - view.visibleHeight) * view.mmPerPx;
-    return { bottom: 6 + hiddenBottomMm, left: 0, right: 0, top: 11 };
+    return { bottom: hiddenBottomMm, left: 0, right: 0, top: 10 };
   }
-  return { bottom: 6, left: 6, right: 6, top: 6 };
+  return { bottom: 0, left: 4, right: 4, top: 0 };
 };
 
 const clampMm = (value: number) => Math.min(Math.max(value, 10), 600);
