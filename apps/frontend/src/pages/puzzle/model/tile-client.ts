@@ -22,7 +22,9 @@ import { imageUrl, loadImage } from "#/pages/puzzle/model/images.ts";
 import {
   cssToPhysicalMm,
   drawScene,
+  physicalInsets,
   physicalViewSize,
+  type EdgeInsets,
   type Screen,
 } from "#/pages/puzzle/model/render.ts";
 import {
@@ -87,6 +89,7 @@ const currentScreen = (mmPerPx: number): Screen => {
     cssWidth: window.innerWidth,
     dpr: window.devicePixelRatio,
     mmPerPx,
+    visibleHeight: window.innerHeight,
   };
 };
 
@@ -98,6 +101,17 @@ const fullscreenState = (): TileSnapshot["fullscreen"] => {
     return "unsupported";
   }
   return document.fullscreenElement ? "on" : "off";
+};
+
+const blockedEdgesMm = ({ detection, fullscreen }: TileSnapshot, view: Screen): EdgeInsets => {
+  if (fullscreen === "on" || detection.platform === "PC") {
+    return { bottom: 0, left: 0, right: 0, top: 0 };
+  }
+  if (fullscreen === "standalone") {
+    const hiddenBottomMm = (view.cssHeight - view.visibleHeight) * view.mmPerPx;
+    return { bottom: 6 + hiddenBottomMm, left: 0, right: 0, top: 11 };
+  }
+  return { bottom: 6, left: 6, right: 6, top: 6 };
 };
 
 const clampMm = (value: number) => Math.min(Math.max(value, 10), 600);
@@ -298,12 +312,17 @@ export const createTileClient = (roomId: string) => {
     if (!current) {
       return;
     }
-    const view = physicalViewSize(currentScreen(snapshot.detection.size.mmPerPx));
+    const screenNow = currentScreen(snapshot.detection.size.mmPerPx);
+    const view = physicalViewSize(screenNow);
     const { mmPerPx } = snapshot.detection.size;
-    const { enter, exit } = strokeCrossings(current.points, {
-      height: view.height * mmPerPx,
-      width: view.width * mmPerPx,
-    });
+    const blocked = physicalInsets(blockedEdgesMm(snapshot, screenNow), screenNow.angle);
+    const { enter, exit } = strokeCrossings(
+      current.points.map((p) => ({ x: p.x - blocked.left, y: p.y - blocked.top })),
+      {
+        height: view.height * mmPerPx - blocked.top - blocked.bottom,
+        width: view.width * mmPerPx - blocked.left - blocked.right,
+      },
+    );
     socket?.send({
       segment: { endAt: serverNow(), enter, exit, startAt: current.startAt },
       type: "trace",
@@ -329,6 +348,7 @@ export const createTileClient = (roomId: string) => {
           canvas.height = height;
         }
         drawScene(ctx, view, {
+          blockedMm: blockedEdgesMm(snapshot, view),
           image: image?.element ?? null,
           placements: state.puzzle.placements,
           self,
