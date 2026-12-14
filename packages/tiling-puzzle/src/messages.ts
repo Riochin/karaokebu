@@ -6,7 +6,7 @@ export const PUZZLE_LIMITS = {
   imageBytes: 1_500_000,
   maxTiles: 10,
   messageBytes: 8192,
-  minTiles: 3,
+  minTiles: 2,
   sockets: 24,
 } as const;
 

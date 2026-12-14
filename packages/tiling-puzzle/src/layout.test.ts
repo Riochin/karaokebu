@@ -31,7 +31,7 @@ const tilesFor = (count: number) =>
   }));
 
 describe("generateLayout", () => {
-  it.each([3, 6, 10])("places %i tiles as one connected group without overlaps", (count) => {
+  it.each([2, 3, 6, 10])("places %i tiles as one connected group without overlaps", (count) => {
     for (let seed = 1; seed <= 20; seed++) {
       const tiles = tilesFor(count);
       const specs = new Map(tiles.map((t) => [t.id, t.spec]));
