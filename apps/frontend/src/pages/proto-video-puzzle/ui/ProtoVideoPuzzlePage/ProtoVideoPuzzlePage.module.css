@@ -1,0 +1,114 @@
+.root {
+  display: grid;
+  gap: 0.75rem;
+  max-width: 64rem;
+  padding: 1.5rem 1rem;
+  margin: 0 auto;
+}
+
+.title {
+  margin: 0;
+  font-size: 1.5rem;
+  font-weight: 700;
+}
+
+.lead {
+  margin: 0;
+}
+
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.field {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.primaryButton {
+  padding: 0.375rem 0.875rem;
+  font-weight: 700;
+  color: var(--color-control-text);
+  cursor: pointer;
+  background: var(--color-device);
+  border: 1px solid var(--color-control-border);
+  border-radius: 0.25rem;
+}
+
+.errorBanner {
+  padding: 0.5rem 0.75rem;
+  margin: 0;
+  font-weight: 700;
+  color: var(--color-danger);
+  border: 1px solid var(--color-danger);
+  border-radius: 0.375rem;
+}
+
+.statusArranging {
+  padding: 0.625rem 0.875rem;
+  margin: 0;
+  font-weight: 700;
+  color: var(--color-room-text);
+  background: var(--color-room-surface);
+  border-left: 0.25rem solid var(--color-tile-arranging);
+  border-radius: 0.375rem;
+}
+
+.statusTracing {
+  padding: 0.625rem 0.875rem;
+  margin: 0;
+  font-weight: 700;
+  color: var(--color-room-text);
+  background: var(--color-device);
+  border-left: 0.25rem solid var(--color-control-border);
+  border-radius: 0.375rem;
+}
+
+.statusSuccess {
+  display: grid;
+  gap: 0.375rem;
+  padding: 0.75rem 1rem;
+  color: var(--color-room-text);
+  background: var(--color-room-surface);
+  border: 2px solid var(--color-opening);
+  border-radius: 0.375rem;
+}
+
+.statusFail {
+  display: grid;
+  gap: 0.375rem;
+  padding: 0.75rem 1rem;
+  color: var(--color-room-text);
+  background: var(--color-room-surface);
+  border: 2px solid var(--color-device-self-border);
+  border-radius: 0.375rem;
+}
+
+.resultHeadline {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.crossingList {
+  display: grid;
+  gap: 0.25rem;
+  padding: 0;
+  margin: 0;
+  font-size: 0.875rem;
+  list-style: none;
+}
+
+.crossingItem {
+  margin: 0;
+}
+
+.details {
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--color-border);
+  border-radius: 0.375rem;
+}

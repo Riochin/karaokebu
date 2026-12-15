@@ -3,7 +3,11 @@ import { index, prefix, route, type RouteConfig } from "@react-router/dev/routes
 export default [
   index("routes/home.tsx"),
   route("songs", "routes/songs.tsx"),
-  ...prefix("proto", [index("routes/proto/index.tsx"), route("mock", "routes/proto/mock.tsx")]),
+  ...prefix("proto", [
+    index("routes/proto/index.tsx"),
+    route("mock", "routes/proto/mock.tsx"),
+    route("video-puzzle", "routes/proto/video-puzzle.tsx"),
+  ]),
   route("rooms/new", "routes/rooms-new.tsx"),
   route("rooms/:roomId", "routes/room.tsx"),
   route("puzzles/new", "routes/puzzles-new.tsx"),
