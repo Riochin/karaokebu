@@ -1,0 +1,33 @@
+import { data } from "react-router";
+import { roomIdSchema } from "room-protocol";
+
+import { createPublisher, StreamPublishPage } from "#/pages/stream/index.ts";
+
+import type { Route } from "./+types/stream-publish";
+
+export const meta = ({ params }: Route.MetaArgs) => [
+  { title: `映像配信 ${params.streamId} | karaokebu` },
+];
+
+export const loader = ({ params }: Route.LoaderArgs) => {
+  const streamId = roomIdSchema.safeParse(params.streamId);
+  if (!streamId.success) {
+    throw data("Stream not found", { status: 404 });
+  }
+  return { streamId: streamId.data };
+};
+
+export const clientLoader = async ({ serverLoader }: Route.ClientLoaderArgs) => {
+  const loaded = await serverLoader();
+  return { ...loaded, publisher: createPublisher(loaded.streamId) };
+};
+
+clientLoader.hydrate = true as const;
+
+export const HydrateFallback = () => <p>配信ページを準備しています…</p>;
+
+const StreamPublish = ({ loaderData }: Route.ComponentProps) => (
+  <StreamPublishPage {...loaderData} />
+);
+
+export default StreamPublish;

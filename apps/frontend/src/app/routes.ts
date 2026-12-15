@@ -9,4 +9,5 @@ export default [
   route("puzzles/new", "routes/puzzles-new.tsx"),
   route("puzzles/:roomId", "routes/puzzle-tile.tsx"),
   route("puzzles/:roomId/admin", "routes/puzzle-admin.tsx"),
+  route("streams/:streamId/publish", "routes/stream-publish.tsx"),
 ] satisfies RouteConfig;
