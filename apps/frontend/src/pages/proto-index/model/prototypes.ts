@@ -11,4 +11,10 @@ export const prototypes: Prototype[] = [
     slug: "mock",
     title: "スマホモック",
   },
+  {
+    description:
+      "Cloudflare MoQ relay から映像を受け取って描くプレイヤー。送信ページの時刻入りテストパターンで、受け取れるかと遅れを確かめる",
+    slug: "moq-player",
+    title: "MoQ プレイヤー",
+  },
 ];
