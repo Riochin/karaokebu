@@ -8,10 +8,10 @@ import type { Placement, RoomTile } from "tiling-puzzle";
 type LayoutPreviewProps = {
   placements: readonly Placement[];
   tiles: readonly RoomTile[];
-  imageUrl: string | null;
+  media: { kind: "image" | "video"; url: string } | null;
 };
 
-export const LayoutPreview = ({ placements, tiles, imageUrl }: LayoutPreviewProps) => {
+export const LayoutPreview = ({ placements, tiles, media }: LayoutPreviewProps) => {
   const clipId = useId();
   const { views, shapes, viewBox } = previewShapes(placements, tiles);
   return (
@@ -45,9 +45,20 @@ export const LayoutPreview = ({ placements, tiles, imageUrl }: LayoutPreviewProp
           rx={6}
         />
       ))}
-      {imageUrl && (
+      {media?.kind === "video" && (
+        <foreignObject
+          x={views.x}
+          y={views.y}
+          width={views.width}
+          height={views.height}
+          clipPath={`url(#${clipId})`}
+        >
+          <video src={media.url} className={styles.video} muted loop autoPlay playsInline />
+        </foreignObject>
+      )}
+      {media?.kind === "image" && (
         <image
-          href={imageUrl}
+          href={media.url}
           x={views.x}
           y={views.y}
           width={views.width}

@@ -42,6 +42,42 @@
   text-align: left;
 }
 
+.modes {
+  display: inline-flex;
+  gap: 0.25rem;
+  justify-self: start;
+  padding: 0.25rem;
+  background: var(--color-well);
+  border-radius: 999px;
+}
+
+.mode {
+  display: inline-flex;
+  gap: 0.375rem;
+  align-items: center;
+  padding: 0.5rem 1rem;
+  font-weight: 700;
+  color: var(--color-ink);
+  text-decoration: none;
+  border-radius: 999px;
+}
+
+.mode[aria-current="page"] {
+  color: var(--color-on-surface);
+  background: var(--color-accent);
+}
+
+.mode:focus-visible {
+  outline: 3px solid var(--color-focus-ring);
+  outline-offset: 2px;
+}
+
+.note {
+  margin: 0;
+  font-size: 0.875rem;
+  color: var(--color-ink-fluid);
+}
+
 .choices {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(8rem, 1fr));

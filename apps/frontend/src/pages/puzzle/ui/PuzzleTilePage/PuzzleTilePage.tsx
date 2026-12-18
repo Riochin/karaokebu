@@ -208,12 +208,12 @@ export const PuzzleTilePage = ({ roomId, client }: PuzzleTilePageProps) => {
           )}
 
           {(tile.status !== "open" ||
-            tile.imageStatus === "error" ||
+            tile.mediaStatus === "error" ||
             (phase === "playing" && !linked)) && (
             <p className={styles.notice}>
               {tile.status === "open" ? (
-                tile.imageStatus === "error" ? (
-                  "Couldn't load the picture"
+                tile.mediaStatus === "error" ? (
+                  "Couldn't load the picture or video"
                 ) : (
                   <>
                     <ClayBadge tone="primary" icon="pinch" size="small" />
