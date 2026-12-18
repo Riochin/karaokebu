@@ -33,35 +33,42 @@
   --color-puzzle-card-edge: #15803d;
   --color-puzzle-top: #ffb547;
   --color-puzzle-solved: #3ddc97;
-  --color-ground: #f7f6f2;
-  --color-fluid-a: #bfe0ff;
-  --color-fluid-b: #ffc9de;
-  --color-fluid-c: #ffeaa6;
-  --color-fluid-d: #bdf0dc;
-  --color-ink: #1d2433;
-  --color-ink-muted: #5b6475;
-  --color-primary: #1d2433;
+  --color-ground: #f2f7fb;
+  --color-fluid-a: #9bd4ff;
+  --color-fluid-b: #7eead0;
+  --color-fluid-c: #ffe680;
+  --color-fluid-d: #5c9cff;
+  --color-ink: #14213d;
+  --color-ink-muted: #56617a;
+  --color-primary: #1d4fe0;
   --color-on-primary: #fff;
   --color-success: #15803d;
-  --color-tint: #eef0f4;
-  --color-focus-ring: #1d2433;
+  --color-tint: #e4eeff;
+  --color-focus-ring: #14213d;
   --color-surface: #fff;
-  --color-card: rgb(255 255 255 / 88%);
-  --texture-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='.33 .33 .33 0 0 .33 .33 .33 0 0 .33 .33 .33 0 0 0 0 0 0 1'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  --color-card: rgb(255 255 255 / 94%);
+  --gradient-fluid: linear-gradient(
+    150deg,
+    var(--color-fluid-a),
+    var(--color-fluid-b) 35%,
+    var(--color-fluid-d) 65%,
+    var(--color-fluid-c)
+  );
+  --texture-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='.7 .7 .7 0 -.55 .7 .7 .7 0 -.55 .7 .7 .7 0 -.55 0 0 0 0 1'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
   --gradient-clay: linear-gradient(180deg, #fff, #eef2f8);
-  --gradient-clay-primary: linear-gradient(180deg, #3a4257, #1d2433);
+  --gradient-clay-primary: linear-gradient(180deg, #2f6bff, #1d4fe0);
   --gradient-clay-success: linear-gradient(180deg, #22a35a, #15803d);
   --gradient-clay-waiting: linear-gradient(180deg, #a3adc4, #7b859e);
   --gradient-clay-danger: linear-gradient(180deg, #e5484d, #c4282d);
-  --gradient-picture: linear-gradient(120deg, #4dabf7, #f783ac 50%, #ffd43b);
-  --shadow-card: 0 1px 2px rgb(29 36 51 / 6%), 0 12px 32px -18px rgb(29 36 51 / 22%);
+  --gradient-picture: linear-gradient(120deg, #2f6bff, #2ec4b6 50%, #ffd166);
+  --shadow-card: 0 1px 2px rgb(20 33 61 / 6%), 0 12px 32px -18px rgb(20 33 61 / 22%);
   --shadow-clay:
-    0 8px 16px -8px rgb(29 36 51 / 20%), inset 0 -3px 6px rgb(29 36 51 / 7%), inset 0 2px 2px #fff;
+    0 8px 16px -8px rgb(20 33 61 / 20%), inset 0 -3px 6px rgb(20 33 61 / 7%), inset 0 2px 2px #fff;
   --shadow-clay-large:
-    0 16px 28px -16px rgb(29 36 51 / 24%), inset 0 -4px 8px rgb(29 36 51 / 6%), inset 0 2px 2px #fff;
+    0 16px 28px -16px rgb(20 33 61 / 24%), inset 0 -4px 8px rgb(20 33 61 / 6%), inset 0 2px 2px #fff;
   --shadow-clay-primary:
-    0 10px 16px -10px rgb(29 36 51 / 45%), inset 0 -4px 8px rgb(10 14 24 / 60%),
-    inset 0 2px 3px rgb(255 255 255 / 25%);
+    0 10px 16px -10px rgb(29 79 224 / 45%), inset 0 -4px 8px rgb(18 56 170 / 60%),
+    inset 0 2px 3px rgb(255 255 255 / 35%);
   --shadow-clay-success:
     0 10px 16px -10px rgb(21 128 61 / 40%), inset 0 -4px 8px rgb(15 95 45 / 60%),
     inset 0 2px 3px rgb(255 255 255 / 35%);
@@ -69,7 +76,7 @@
     0 10px 16px -10px rgb(196 40 45 / 40%), inset 0 -4px 8px rgb(150 24 28 / 60%),
     inset 0 2px 3px rgb(255 255 255 / 35%);
   --shadow-clay-waiting:
-    0 10px 16px -10px rgb(29 36 51 / 30%), inset 0 -4px 8px rgb(84 94 120 / 60%),
+    0 10px 16px -10px rgb(20 33 61 / 30%), inset 0 -4px 8px rgb(84 94 120 / 60%),
     inset 0 2px 3px rgb(255 255 255 / 35%);
   --shadow-focus-gap: 0 0 0 3px #fff;
   --shift-ja-center: 0.07em;

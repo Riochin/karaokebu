@@ -5,23 +5,7 @@
   z-index: -2;
   width: 100vw;
   height: 100lvh;
-  background: var(--color-ground);
-}
-
-.a {
-  fill: var(--color-fluid-a);
-}
-
-.b {
-  fill: var(--color-fluid-b);
-}
-
-.c {
-  fill: var(--color-fluid-c);
-}
-
-.d {
-  fill: var(--color-fluid-d);
+  background: var(--gradient-fluid);
 }
 
 @media (forced-colors: active) {

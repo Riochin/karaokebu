@@ -19,7 +19,8 @@ body::before {
   pointer-events: none;
   content: "";
   background-image: var(--texture-grain);
-  mix-blend-mode: soft-light;
+  mix-blend-mode: overlay;
+  opacity: 0.55;
 }
 
 @media (forced-colors: active) {
