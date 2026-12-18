@@ -1,5 +1,6 @@
 {
   "$schema": "./node_modules/knip/schema.json",
+  "ignore": [".claude/skills/**"],
   "rules": {
     "subpaths": "warn"
   },
