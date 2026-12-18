@@ -1,10 +1,12 @@
 import {
   EDGES,
   fitImage,
+  neighborsOf,
   unionBounds,
   viewRect,
   worldEdge,
   type Edge,
+  type Link,
   type Placement,
   type Rect,
   type TileSpec,
@@ -24,6 +26,7 @@ export type EdgeInsets = Record<Edge, number>;
 export type Scene = {
   self: Placement;
   placements: readonly Placement[];
+  links: readonly Link[];
   specs: ReadonlyMap<string, TileSpec>;
   image: HTMLImageElement | null;
   sinceSolvedMs: number | null;
@@ -99,6 +102,46 @@ const drawBlockedEdges = (
   }
 };
 
+const LINK_BAND_MM = 6;
+
+const drawLinkedEdges = (ctx: CanvasRenderingContext2D, scene: Scene) => {
+  const spec = scene.specs.get(scene.self.id);
+  if (!spec) {
+    return;
+  }
+  const view = viewRect(scene.self, spec);
+  const linked = new Set(
+    scene.links.flatMap(({ a, b }) => (a === scene.self.id ? [b] : b === scene.self.id ? [a] : [])),
+  );
+  ctx.fillStyle = "rgb(34 197 94 / 0.7)";
+  for (const { id, edge, from, to } of neighborsOf(scene.self.id, scene.placements, scene.specs)) {
+    if (linked.has(id)) {
+      const vertical = edge === "left" || edge === "right";
+      const start = Math.max(from, vertical ? view.y : view.x);
+      const end = Math.min(to, vertical ? view.y + view.height : view.x + view.width);
+      const band = {
+        bottom: {
+          height: LINK_BAND_MM,
+          width: end - start,
+          x: start,
+          y: view.y + view.height - LINK_BAND_MM,
+        },
+        left: { height: end - start, width: LINK_BAND_MM, x: view.x, y: start },
+        right: {
+          height: end - start,
+          width: LINK_BAND_MM,
+          x: view.x + view.width - LINK_BAND_MM,
+          y: start,
+        },
+        top: { height: LINK_BAND_MM, width: end - start, x: start, y: view.y },
+      }[edge];
+      if (end > start) {
+        ctx.fillRect(band.x, band.y, band.width, band.height);
+      }
+    }
+  }
+};
+
 const ease = (t: number) => 1 - (1 - Math.min(Math.max(t, 0), 1)) ** 3;
 
 const lerpRect = (a: Rect, b: Rect, t: number): Rect => ({
@@ -163,6 +206,9 @@ export const drawScene = (ctx: CanvasRenderingContext2D, screen: Screen, scene: 
             ease(scene.sinceSolvedMs / EFFECT.zoomMs),
           );
     ctx.drawImage(scene.image, rect.x, rect.y, rect.width, rect.height);
+  }
+  if (scene.sinceSolvedMs === null) {
+    drawLinkedEdges(ctx, scene);
   }
   if (
     scene.sinceSolvedMs !== null &&

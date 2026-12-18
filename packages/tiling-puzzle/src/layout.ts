@@ -94,36 +94,3 @@ export const neighborsOf = (
     return contact ? [{ id: other.id, ...contact }] : [];
   });
 };
-
-const COVER_TOLERANCE_MM = 2;
-
-const coversSpan = (spans: readonly { from: number; to: number }[], from: number, to: number) => {
-  let reached = from;
-  for (const span of spans.toSorted((a, b) => a.from - b.from)) {
-    if (span.from > reached + COVER_TOLERANCE_MM) {
-      return false;
-    }
-    reached = Math.max(reached, span.to);
-  }
-  return reached >= to - COVER_TOLERANCE_MM;
-};
-
-export const isOnPerimeter = (
-  id: string,
-  placements: readonly Placement[],
-  specs: ReadonlyMap<string, TileSpec>,
-) => {
-  const self = placements.find((p) => p.id === id);
-  const spec = specs.get(id);
-  if (!self || !spec) {
-    return false;
-  }
-  const rect = bodyRect(self, spec);
-  const neighbors = neighborsOf(id, placements, specs);
-  return EDGES.some((edge) => {
-    const spans = neighbors.filter((n) => n.edge === edge);
-    return edge === "left" || edge === "right"
-      ? !coversSpan(spans, rect.y, rect.y + rect.height)
-      : !coversSpan(spans, rect.x, rect.x + rect.width);
-  });
-};

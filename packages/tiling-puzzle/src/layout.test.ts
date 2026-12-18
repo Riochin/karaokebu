@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { bodyRect, rectsOverlap, type TileSpec } from "#/geometry.ts";
-import { generateLayout, isOnPerimeter, neighborsOf } from "#/layout.ts";
+import { generateLayout, neighborsOf } from "#/layout.ts";
 
 const phone: TileSpec = {
   bodyHeightMm: 147.6,
@@ -58,28 +58,5 @@ describe("generateLayout", () => {
       expect(reached.size).toBe(count);
       expect(placements.every((p) => Number.isInteger(p.x) && Number.isInteger(p.y))).toBe(true);
     }
-  });
-});
-
-describe("isOnPerimeter", () => {
-  it("excludes a tile that is surrounded on every side", () => {
-    const square: TileSpec = {
-      bodyHeightMm: 100,
-      bodyWidthMm: 100,
-      viewHeightMm: 90,
-      viewWidthMm: 90,
-    };
-    const placements = [-1, 0, 1].flatMap((gy) =>
-      [-1, 0, 1].map((gx) => ({
-        id: `00000000-0000-4000-8000-00000000000${(gy + 1) * 3 + gx + 1}`,
-        rotation: 0 as const,
-        x: 150 + gx * 100,
-        y: 150 + gy * 100,
-      })),
-    );
-    const specs = new Map(placements.map((p) => [p.id, square]));
-    const onPerimeter = placements.filter((p) => isOnPerimeter(p.id, placements, specs));
-    expect(onPerimeter).toHaveLength(8);
-    expect(onPerimeter.map((p) => p.x === 150 && p.y === 150)).not.toContain(true);
   });
 });

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { contactSide, strokeCrossings, worldEdge } from "#/geometry.ts";
+import { contactSide, pinchEdge, worldEdge } from "#/geometry.ts";
 
 describe("worldEdge", () => {
   it("turns local edges clockwise with the device", () => {
@@ -19,28 +19,37 @@ describe("contactSide", () => {
   });
 });
 
-describe("strokeCrossings", () => {
+describe("pinchEdge", () => {
   const size = { height: 140, width: 64 };
 
-  it("reads the edges a stroke came in through and left through", () => {
+  it("reads the edge a stroke starts from and moves away from", () => {
     const points = [
-      { x: 1, y: 20 },
-      { x: 12, y: 21 },
-      { x: 32, y: 22 },
-      { x: 50, y: 40 },
-      { x: 52, y: 120 },
-      { x: 40, y: 132 },
-      { x: 30, y: 139 },
+      { x: 62, y: 70 },
+      { x: 55, y: 71 },
+      { x: 40, y: 72 },
+      { x: 25, y: 74 },
     ];
-    expect(strokeCrossings(points, size)).toEqual({ enter: "left", exit: "bottom" });
+    expect(pinchEdge(points, size)).toBe("right");
   });
 
-  it("ignores ends that start or stop in the middle of the screen", () => {
+  it("ignores a stroke that starts in the middle of the screen", () => {
     const points = [
       { x: 22, y: 70 },
       { x: 30, y: 70 },
       { x: 42, y: 70 },
     ];
-    expect(strokeCrossings(points, size)).toEqual({ enter: null, exit: null });
+    expect(pinchEdge(points, size)).toBeNull();
+  });
+
+  it("ignores a tap that does not move", () => {
+    expect(
+      pinchEdge(
+        [
+          { x: 1, y: 70 },
+          { x: 2, y: 70 },
+        ],
+        size,
+      ),
+    ).toBeNull();
   });
 });

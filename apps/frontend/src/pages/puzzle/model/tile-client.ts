@@ -2,7 +2,7 @@ import { hc } from "hono/client";
 import { CLOSE_CODE } from "room-protocol";
 import {
   parsePuzzleServerMessage,
-  strokeCrossings,
+  pinchEdge,
   type PuzzleClientMessage,
   type PuzzleServerMessage,
   type PuzzleState,
@@ -316,17 +316,19 @@ export const createTileClient = (roomId: string) => {
     const view = physicalViewSize(screenNow);
     const { mmPerPx } = snapshot.detection.size;
     const blocked = physicalInsets(blockedEdgesMm(snapshot, screenNow), screenNow.angle);
-    const { enter, exit } = strokeCrossings(
+    const edge = pinchEdge(
       current.points.map((p) => ({ x: p.x - blocked.left, y: p.y - blocked.top })),
       {
         height: view.height * mmPerPx - blocked.top - blocked.bottom,
         width: view.width * mmPerPx - blocked.left - blocked.right,
       },
     );
-    socket?.send({
-      segment: { endAt: serverNow(), enter, exit, startAt: current.startAt },
-      type: "trace",
-    });
+    if (edge) {
+      socket?.send({
+        stroke: { edge, endAt: serverNow(), startAt: current.startAt },
+        type: "pinch",
+      });
+    }
   };
 
   return {
@@ -350,6 +352,7 @@ export const createTileClient = (roomId: string) => {
         drawScene(ctx, view, {
           blockedMm: blockedEdgesMm(snapshot, view),
           image: image?.element ?? null,
+          links: state.links,
           placements: state.puzzle.placements,
           self,
           sinceSolvedMs: state.solvedAt === null ? null : serverNow() - state.solvedAt,

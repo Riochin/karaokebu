@@ -1,17 +1,20 @@
 import { DurableObject } from "cloudflare:workers";
 import { CLOSE_CODE } from "room-protocol";
 import {
+  addLinks,
+  countGroups,
   EDGES,
   generateLayout,
-  judgeTrace,
+  judgePinch,
+  pairPinches,
   parsePuzzleClientMessage,
   PUZZLE_LIMITS,
   puzzleStateSchema,
   tileDeviceSchema,
   type PuzzleClientMessage,
   type PuzzleServerMessage,
+  type PinchStroke,
   type PuzzleState,
-  type TraceSegment,
 } from "tiling-puzzle";
 import { z } from "zod";
 
@@ -31,6 +34,7 @@ type Roster = z.infer<typeof rosterSchema>;
 
 const gameSchema = puzzleStateSchema.pick({
   judgement: true,
+  links: true,
   phase: true,
   puzzle: true,
   solvedAt: true,
@@ -38,22 +42,27 @@ const gameSchema = puzzleStateSchema.pick({
 
 type Game = z.infer<typeof gameSchema>;
 
-const traceSchema = z.array(
+const pinchesSchema = z.array(
   z.object({
     deviceId: z.uuid(),
+    edge: z.enum(EDGES),
     endAt: z.number(),
-    enter: z.enum(EDGES).nullable(),
-    exit: z.enum(EDGES).nullable(),
     startAt: z.number(),
   }),
 );
 
 const imageMetaSchema = z.object({ type: z.string(), version: z.number().int().positive() });
 
-const LOBBY: Game = { judgement: null, phase: "lobby", puzzle: null, solvedAt: null };
-const JUDGE_DELAY_MS = 1200;
+const LOBBY: Game = {
+  judgement: null,
+  links: [],
+  phase: "lobby",
+  puzzle: null,
+  solvedAt: null,
+};
+const JUDGE_DELAY_MS = 700;
 const EFFECT_LEAD_MS = 800;
-const MAX_SEGMENTS = 64;
+const MAX_STROKES = 64;
 const IMAGE_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
 
 const readAttachment = (ws: WebSocket): Attachment =>
@@ -107,19 +116,35 @@ export class PuzzleRoom extends DurableObject<Env> {
 
   public override alarm() {
     const game = this.game();
-    const segments = traceSchema.safeParse(this.ctx.storage.kv.get("trace")).data ?? [];
-    this.ctx.storage.kv.delete("trace");
-    if (game.phase !== "playing" || !game.puzzle || segments.length === 0) {
+    const strokes = pinchesSchema.safeParse(this.ctx.storage.kv.get("pinches")).data ?? [];
+    this.ctx.storage.kv.delete("pinches");
+    if (game.phase !== "playing" || !game.puzzle || strokes.length === 0) {
       return;
     }
+    const { placements } = game.puzzle;
     const specs = new Map(this.roster().map((t) => [t.id, t.device.spec]));
-    const result = judgeTrace(game.puzzle.placements, specs, segments);
+    const { pairs } = pairPinches(strokes);
+    const outcomes = pairs.map((pair) => ({
+      a: pair[0].deviceId,
+      b: pair[1].deviceId,
+      outcome: judgePinch(placements, specs, pair),
+    }));
+    const links = addLinks(
+      game.links,
+      outcomes.filter((o) => o.outcome === "linked"),
+    );
+    const remaining =
+      countGroups(
+        placements.map((p) => p.id),
+        links,
+      ) - 1;
     const now = Date.now();
     this.saveGame({
       ...game,
-      judgement: { ...result, at: now },
-      phase: result.ok ? "solved" : "playing",
-      solvedAt: result.ok ? now + EFFECT_LEAD_MS : null,
+      judgement: { at: now, outcome: outcomes.at(-1)?.outcome ?? "alone", remaining },
+      links,
+      phase: remaining === 0 ? "solved" : "playing",
+      solvedAt: remaining === 0 ? now + EFFECT_LEAD_MS : null,
     });
     this.broadcast();
   }
@@ -162,9 +187,9 @@ export class PuzzleRoom extends DurableObject<Env> {
         }
         return;
       }
-      case "trace": {
+      case "pinch": {
         if (attachment.role === "tile" && this.game().phase === "playing") {
-          this.recordTrace({ deviceId: attachment.id, ...message.segment });
+          this.recordPinch({ deviceId: attachment.id, ...message.stroke });
         }
         return;
       }
@@ -264,9 +289,10 @@ export class PuzzleRoom extends DurableObject<Env> {
       return;
     }
     this.saveRoster(tiles);
-    this.ctx.storage.kv.delete("trace");
+    this.ctx.storage.kv.delete("pinches");
     this.saveGame({
       judgement: null,
+      links: [],
       phase: "playing",
       puzzle: {
         image,
@@ -284,14 +310,14 @@ export class PuzzleRoom extends DurableObject<Env> {
   private reset() {
     const connected = this.connectedTileIds();
     this.saveRoster(this.roster().filter((t) => connected.has(t.id)));
-    this.ctx.storage.kv.delete("trace");
+    this.ctx.storage.kv.delete("pinches");
     this.saveGame(LOBBY);
     this.broadcast();
   }
 
-  private recordTrace(segment: TraceSegment) {
-    const segments = traceSchema.safeParse(this.ctx.storage.kv.get("trace")).data ?? [];
-    this.ctx.storage.kv.put("trace", [...segments, segment].slice(-MAX_SEGMENTS));
+  private recordPinch(stroke: PinchStroke) {
+    const strokes = pinchesSchema.safeParse(this.ctx.storage.kv.get("pinches")).data ?? [];
+    this.ctx.storage.kv.put("pinches", [...strokes, stroke].slice(-MAX_STROKES));
     this.ctx.storage.setAlarm(Date.now() + JUDGE_DELAY_MS).catch((error: unknown) => {
       console.error("Failed to schedule judging", error);
     });

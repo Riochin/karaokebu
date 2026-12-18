@@ -3,9 +3,9 @@ export {
   EDGES,
   fitImage,
   oppositeEdge,
+  pinchEdge,
   rotateVec,
   ROTATIONS,
-  strokeCrossings,
   unionBounds,
   viewRect,
   worldEdge,
@@ -16,8 +16,16 @@ export {
   type TileSpec,
   type Vec,
 } from "#/geometry.ts";
-export { judgeTrace, JUDGE, type Judgement, type TraceSegment } from "#/judge.ts";
-export { generateLayout, isOnPerimeter, neighborsOf, type LayoutTile } from "#/layout.ts";
+export { generateLayout, neighborsOf, type LayoutTile } from "#/layout.ts";
+export {
+  addLinks,
+  countGroups,
+  judgePinch,
+  pairPinches,
+  type Link,
+  type PinchOutcome,
+  type PinchStroke,
+} from "#/pinch.ts";
 export {
   imageChoiceSchema,
   parsePuzzleClientMessage,
