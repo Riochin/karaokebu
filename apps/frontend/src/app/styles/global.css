@@ -12,6 +12,11 @@ body {
   background: var(--color-ground);
 }
 
+a {
+  text-decoration-thickness: 0.08em;
+  text-underline-offset: 0.3em;
+}
+
 body::before {
   position: fixed;
   inset: 0;
@@ -24,6 +29,11 @@ body::before {
 }
 
 @media (forced-colors: active) {
+  a {
+    text-decoration-thickness: 0.08em;
+    text-underline-offset: 0.3em;
+  }
+
   body::before {
     display: none;
   }

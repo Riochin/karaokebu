@@ -236,4 +236,21 @@ export const detectDevice = (info: ScreenInfo): Detection => {
   };
 };
 
-export const CARD_LONG_SIDE_MM = 85.6;
+export const CARD_SHORT_SIDE_MM = 53.98;
+
+const CARD_WIDTH_MIN_PX = 120;
+
+export const clampCardWidth = (widthPx: number, maxPx: number) =>
+  Math.min(Math.max(widthPx, CARD_WIDTH_MIN_PX), Math.max(maxPx, CARD_WIDTH_MIN_PX));
+
+export const cardWidthForKey = (key: string, widthPx: number, maxPx: number) => {
+  const step = {
+    ArrowDown: -1,
+    ArrowLeft: -1,
+    ArrowRight: 1,
+    ArrowUp: 1,
+    PageDown: -10,
+    PageUp: 10,
+  }[key];
+  return step === undefined ? null : clampCardWidth(widthPx + step, maxPx);
+};

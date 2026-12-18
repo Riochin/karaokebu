@@ -1,32 +1,66 @@
 .root {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 1rem;
+  gap: 1.25rem;
   width: 100%;
-  text-align: left;
 }
 
 .guide {
   margin: 0;
 }
 
+.stage {
+  height: min(22rem, 42dvh);
+  overflow: hidden;
+  touch-action: none;
+  cursor: ew-resize;
+  user-select: none;
+  border-radius: 0.75rem 0 0;
+  mask-image: linear-gradient(to bottom, var(--color-surface) 70%, transparent);
+}
+
+.stage:focus-visible {
+  outline: 3px solid var(--color-focus-ring);
+  outline-offset: 3px;
+}
+
 .card {
+  position: relative;
   max-width: 100%;
-  aspect-ratio: 85.6 / 53.98;
+  height: 130%;
   background: var(--color-glass);
   border: 2px solid var(--color-ink);
-  border-radius: 0.25rem;
+  border-right: 4px solid var(--color-accent);
+  border-radius: 0.75rem;
 }
 
-.field {
+.handle {
+  position: absolute;
+  top: 30%;
+  right: -2px;
   display: grid;
-  gap: 0.25rem;
-  width: 100%;
-  font-weight: 700;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  color: var(--color-on-surface);
+  background: var(--color-accent);
+  border-radius: 50%;
+  translate: 50% 0;
 }
 
-.slider {
-  width: 100%;
-  min-height: 2.75rem;
-  accent-color: var(--color-accent);
+.handle svg {
+  width: 1.5rem;
+  height: 1.5rem;
+}
+
+.controls {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 0.75rem;
+}
+
+@media (forced-colors: active) {
+  .handle {
+    border: 2px solid CanvasText;
+  }
 }

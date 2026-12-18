@@ -1,5 +1,8 @@
 import { useState } from "react";
 
+import { ArrowsHorizontalIcon, MinusIcon, PlusIcon } from "@phosphor-icons/react";
+
+import { cardWidthForKey, clampCardWidth } from "#/pages/puzzle/model/device-catalog.ts";
 import styles from "#/pages/puzzle/ui/CardCalibration/CardCalibration.module.css";
 import { Button } from "#/shared/ui/index.ts";
 
@@ -9,36 +12,79 @@ type CardCalibrationProps = {
 };
 
 export const CardCalibration = ({ initialWidthPx, onConfirm }: CardCalibrationProps) => {
-  const [widthPx, setWidthPx] = useState(initialWidthPx);
+  const [widthPx, setWidthPx] = useState(() => clampCardWidth(initialWidthPx, window.innerWidth));
   return (
     <div className={styles.root}>
       <p className={styles.guide}>
-        Place a card, such as a transit card, sideways against the left edge of the box. Then adjust
-        the width until the right edges line up.
+        Hold a card upright in the corner, then touch the screen at its right edge.
       </p>
-      <div className={styles.card} style={{ width: `${widthPx}px` }} aria-hidden="true" />
-      <label className={styles.field}>
-        Box width
-        <input
-          className={styles.slider}
-          type="range"
-          min={200}
-          max={Math.max(260, Math.floor(window.innerWidth - 16))}
-          step={0.5}
-          value={widthPx}
-          onChange={(event) => {
-            setWidthPx(Number(event.currentTarget.value));
-          }}
-        />
-      </label>
-      <Button
-        variant="primary"
-        onClick={() => {
-          onConfirm(widthPx);
+      <div
+        className={styles.stage}
+        role="slider"
+        tabIndex={0}
+        aria-label="Card width"
+        aria-valuemin={0}
+        aria-valuemax={Math.round(window.innerWidth)}
+        aria-valuenow={Math.round(widthPx)}
+        onPointerDown={(event) => {
+          event.currentTarget.setPointerCapture(event.pointerId);
+          setWidthPx(
+            clampCardWidth(
+              event.clientX - event.currentTarget.getBoundingClientRect().left,
+              event.currentTarget.clientWidth,
+            ),
+          );
+        }}
+        onPointerMove={(event) => {
+          if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+            setWidthPx(
+              clampCardWidth(
+                event.clientX - event.currentTarget.getBoundingClientRect().left,
+                event.currentTarget.clientWidth,
+              ),
+            );
+          }
+        }}
+        onKeyDown={(event) => {
+          const next = cardWidthForKey(event.key, widthPx, event.currentTarget.clientWidth);
+          if (next !== null) {
+            event.preventDefault();
+            setWidthPx(next);
+          }
         }}
       >
-        Use this width
-      </Button>
+        <div className={styles.card} style={{ width: `${widthPx}px` }}>
+          <span className={styles.handle}>
+            <ArrowsHorizontalIcon weight="bold" aria-hidden="true" />
+          </span>
+        </div>
+      </div>
+      <div className={styles.controls}>
+        <Button
+          aria-label="Narrower"
+          onClick={() => {
+            setWidthPx(clampCardWidth(widthPx - 1, window.innerWidth));
+          }}
+        >
+          <MinusIcon weight="bold" aria-hidden="true" />
+        </Button>
+        <Button
+          variant="primary"
+          onClick={() => {
+            onConfirm(widthPx);
+          }}
+        >
+          Done
+        </Button>
+        <Button
+          aria-label="Wider"
+          onClick={() => {
+            setWidthPx(clampCardWidth(widthPx + 1, window.innerWidth));
+          }}
+        >
+          <PlusIcon weight="bold" aria-hidden="true" />
+        </Button>
+      </div>
     </div>
   );
 };

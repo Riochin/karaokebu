@@ -1,6 +1,6 @@
 .root {
   display: grid;
-  gap: 2.5rem;
+  gap: 2rem;
   align-content: center;
   max-width: 26rem;
   min-height: 100dvh;
@@ -9,20 +9,9 @@
   margin: 0 auto;
 }
 
-.intro {
-  display: grid;
-  gap: 1rem;
-  text-align: center;
-}
-
 .title {
-  margin: 0;
-}
-
-.lead {
-  margin: 0;
-  font-size: 1.25rem;
-  line-height: 1.5;
+  margin: 0 0 1rem;
+  text-align: center;
 }
 
 .actions {

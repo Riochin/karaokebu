@@ -3,7 +3,7 @@ import { useSyncExternalStore } from "react";
 import { ArrowsOutIcon } from "@phosphor-icons/react";
 import { PUZZLE_LIMITS } from "tiling-puzzle";
 
-import { CARD_LONG_SIDE_MM } from "#/pages/puzzle/model/device-catalog.ts";
+import { CARD_SHORT_SIDE_MM } from "#/pages/puzzle/model/device-catalog.ts";
 import { CardCalibration } from "#/pages/puzzle/ui/CardCalibration/index.ts";
 import styles from "#/pages/puzzle/ui/PuzzleTilePage/PuzzleTilePage.module.css";
 import { APP_NAME } from "#/shared/config/index.ts";
@@ -140,7 +140,7 @@ export const PuzzleTilePage = ({ roomId, client }: PuzzleTilePageProps) => {
               )}
               {step === "calibrate" && (
                 <CardCalibration
-                  initialWidthPx={CARD_LONG_SIDE_MM / tile.detection.size.mmPerPx}
+                  initialWidthPx={CARD_SHORT_SIDE_MM / tile.detection.size.mmPerPx}
                   onConfirm={(widthPx) => {
                     client.calibrateWithCard(widthPx);
                   }}
