@@ -7,7 +7,7 @@ import { APP_NAME } from "#/shared/config/index.ts";
 import type { Route } from "./+types/stream-publish";
 
 export const meta = ({ params }: Route.MetaArgs) => [
-  { title: `映像配信 ${params.streamId} | ${APP_NAME}` },
+  { title: `Video stream ${params.streamId} | ${APP_NAME}` },
 ];
 
 export const loader = ({ params }: Route.LoaderArgs) => {
@@ -25,7 +25,7 @@ export const clientLoader = async ({ serverLoader }: Route.ClientLoaderArgs) => 
 
 clientLoader.hydrate = true as const;
 
-export const HydrateFallback = () => <p>配信ページを準備しています…</p>;
+export const HydrateFallback = () => <p>Preparing the stream page…</p>;
 
 const StreamPublish = ({ loaderData }: Route.ComponentProps) => (
   <StreamPublishPage {...loaderData} />

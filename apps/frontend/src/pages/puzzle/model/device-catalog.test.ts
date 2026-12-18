@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  cardWidthForKey,
+  clampCardWidth,
   detectDevice,
   displayNameOf,
   sizeFromMmPerPx,
@@ -99,5 +101,26 @@ describe("displayNameOf", () => {
       }),
     );
     expect(detection.size.label).toBe("Pixel 10");
+  });
+});
+
+describe("clampCardWidth", () => {
+  it("画面の幅を超えない", () => {
+    expect(clampCardWidth(500, 390)).toBe(390);
+  });
+
+  it("小さすぎる幅にならない", () => {
+    expect(clampCardWidth(10, 390)).toBe(120);
+  });
+});
+
+describe("cardWidthForKey", () => {
+  it("矢印キーで 1px、PageUp / PageDown で 10px 動く", () => {
+    expect(cardWidthForKey("ArrowRight", 300, 390)).toBe(301);
+    expect(cardWidthForKey("PageDown", 300, 390)).toBe(290);
+  });
+
+  it("関係のないキーでは null を返す", () => {
+    expect(cardWidthForKey("Enter", 300, 390)).toBeNull();
   });
 });

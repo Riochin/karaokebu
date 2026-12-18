@@ -6,7 +6,7 @@ import { APP_NAME } from "#/shared/config/index.ts";
 
 import type { Route } from "./+types/songs";
 
-export const meta = () => [{ title: `曲一覧 | ${APP_NAME}` }];
+export const meta = () => [{ title: `Songs | ${APP_NAME}` }];
 
 export const loader = async ({ context, request }: Route.LoaderArgs) => {
   const q = new URL(request.url).searchParams.get("q") ?? "";

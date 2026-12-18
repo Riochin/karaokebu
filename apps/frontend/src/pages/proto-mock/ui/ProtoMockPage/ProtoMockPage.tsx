@@ -69,15 +69,15 @@ export const ProtoMockPage = () => {
 
   return (
     <main className={styles.root}>
-      <h1 className={styles.title}>スマホモック</h1>
+      <h1 className={styles.title}>Phone mock</h1>
       <p className={styles.lead}>
-        机に並べたスマホを実寸 (mm)
-        で再現する。全体の座標で描いた絵を、各端末が自分の画面の範囲だけ映す。
+        Simulates phones laid on a table at real size (mm). Each device shows only its own part of a
+        picture drawn in shared coordinates.
       </p>
 
       <div className={styles.controls}>
         <label className={styles.field}>
-          並べ方
+          Layout
           <select
             value={presetId}
             onChange={(event) => {
@@ -98,7 +98,7 @@ export const ProtoMockPage = () => {
             setArranging(!arranging);
           }}
         >
-          {arranging ? "並べ替えを終える" : "並べ替える"}
+          {arranging ? "Finish rearranging" : "Rearrange"}
         </button>
         <button
           type="button"
@@ -106,7 +106,7 @@ export const ProtoMockPage = () => {
             addDevice("phone");
           }}
         >
-          スマホを足す
+          Add a phone
         </button>
         <button
           type="button"
@@ -114,7 +114,7 @@ export const ProtoMockPage = () => {
             addDevice("tablet");
           }}
         >
-          タブレットを足す
+          Add a tablet
         </button>
         <button
           type="button"
@@ -123,7 +123,7 @@ export const ProtoMockPage = () => {
             setDevices(devices.slice(0, -1));
           }}
         >
-          1 台減らす
+          Remove one
         </button>
         <button
           type="button"
@@ -131,14 +131,14 @@ export const ProtoMockPage = () => {
             strokesRef.current = [];
           }}
         >
-          線を消す
+          Clear lines
         </button>
       </div>
 
       <p className={styles.hint}>
         {arranging
-          ? "端末をドラッグで動かす。ダブルクリックで縦横を切り替える"
-          : "画面をなぞると線が引ける。端末の境目では指が離れたことになる"}
+          ? "Drag a device to move it. Double-click to switch between portrait and landscape"
+          : "Draw on the screens to make lines. Crossing between devices counts as lifting your finger"}
       </p>
 
       <TileWall
@@ -151,7 +151,7 @@ export const ProtoMockPage = () => {
         onPointer={handlePointer}
       />
 
-      <Link to="/dev/proto">プロトタイプ一覧へ</Link>
+      <Link to="/dev/proto">Back to prototypes</Link>
     </main>
   );
 };

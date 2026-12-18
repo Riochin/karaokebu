@@ -4,7 +4,6 @@ import {
   broadcastPath,
   decodeStreamFrame,
   RELAY_VERSIONS,
-  VIDEO_TRACK,
   type StreamFrame,
 } from "#/shared/lib/moq/index.ts";
 
@@ -15,6 +14,7 @@ const LIVE_SUBSCRIPTION: Moq.Track.Subscription = {
 type StreamSubscriberOptions = {
   url: URL;
   streamId: string;
+  track: string;
   onFrame: (frame: StreamFrame) => void;
   onClosed: (error: unknown) => void;
 };
@@ -24,6 +24,7 @@ export type StreamSubscriber = { close: () => void };
 export const openStreamSubscriber = async ({
   url,
   streamId,
+  track: trackName,
   onFrame,
   onClosed,
 }: StreamSubscriberOptions): Promise<StreamSubscriber> => {
@@ -100,7 +101,7 @@ export const openStreamSubscriber = async ({
     });
     const stopWatching = following.active.watch((broadcast) => {
       current.track?.close();
-      current.track = broadcast?.track(VIDEO_TRACK).subscribe(LIVE_SUBSCRIPTION);
+      current.track = broadcast?.track(trackName).subscribe(LIVE_SUBSCRIPTION);
       if (current.track) {
         readGroups(current.track);
       }

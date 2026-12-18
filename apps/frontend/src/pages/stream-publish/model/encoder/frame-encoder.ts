@@ -1,10 +1,13 @@
-import { fitOutput } from "#/pages/stream-publish/model/encoder/output-size.ts";
-
-import type { EncodedFrame, FrameEncoder, Size } from "#/pages/stream-publish/model/contracts.ts";
+import type {
+  EncodedFrame,
+  FrameEncoder,
+  Size,
+  TrackPlan,
+} from "#/pages/stream-publish/model/contracts.ts";
 import type { DecoderSetup } from "#/shared/lib/moq/index.ts";
 
 type FrameEncoderOptions = {
-  source: Size;
+  plan: TrackPlan;
   frameRate: number;
   onFrame: (frame: EncodedFrame) => void;
   onError: (error: unknown) => void;
@@ -24,20 +27,19 @@ const encoderConfig = (output: Size, frameRate: number): VideoEncoderConfig => (
 });
 
 export const openFrameEncoder = async ({
-  source,
+  plan: { source, output },
   frameRate,
   onFrame,
   onError,
 }: FrameEncoderOptions): Promise<FrameEncoder> => {
-  const output = fitOutput(source);
   const config = encoderConfig(output, frameRate);
   const support = await VideoEncoder.isConfigSupported(config);
   if (support.supported !== true) {
-    throw new Error("この大きさでは H.264 のエンコーダーを作れません");
+    throw new Error("Cannot create an H.264 encoder at this size");
   }
   const ctx = new OffscreenCanvas(output.width, output.height).getContext("2d");
   if (!ctx) {
-    throw new Error("canvas を用意できませんでした");
+    throw new Error("Could not set up the canvas");
   }
   let setup: DecoderSetup | null = null;
   const encoder = new VideoEncoder({
@@ -69,12 +71,21 @@ export const openFrameEncoder = async ({
       if (!keyFrame && encoder.encodeQueueSize > MAX_ENCODE_QUEUE) {
         return false;
       }
-      ctx.drawImage(image, 0, 0, output.width, output.height);
+      ctx.drawImage(
+        image,
+        source.x,
+        source.y,
+        source.width,
+        source.height,
+        0,
+        0,
+        output.width,
+        output.height,
+      );
       const frame = new VideoFrame(ctx.canvas, { timestamp: Math.round(capturedAt * 1000) });
       encoder.encode(frame, { keyFrame });
       frame.close();
       return true;
     },
-    output,
   };
 };
