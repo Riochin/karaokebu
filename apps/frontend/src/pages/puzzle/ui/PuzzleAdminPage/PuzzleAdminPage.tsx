@@ -219,7 +219,7 @@ export const PuzzleAdminPage = ({ roomId, joinUrl, client }: PuzzleAdminPageProp
               Video
             </Link>
           </nav>
-          <form key={mode} id={startFormId} action={startAction} className={styles.form}>
+          <form key={`start-${mode}`} id={startFormId} action={startAction} className={styles.form}>
             <fieldset className={styles.choices}>
               <legend>
                 <VisuallyHidden>{mode === "video" ? "Video" : "Picture"}</VisuallyHidden>
@@ -284,7 +284,7 @@ export const PuzzleAdminPage = ({ roomId, joinUrl, client }: PuzzleAdminPageProp
             )}
           </form>
           <Disclosure
-            key={mode}
+            key={`upload-${mode}`}
             summary={mode === "video" ? "Upload a video" : "Use your own image"}
             icon={<UploadSimpleIcon weight="bold" aria-hidden="true" />}
             defaultOpen={mode === "video" && admin.uploads.video === null}
