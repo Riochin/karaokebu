@@ -1,8 +1,10 @@
-import { z } from "zod";
+import { hc } from "hono/client";
 
 import { openStreamSubscriber } from "#/pages/stream-watch/model/stream-subscriber.ts";
 
 import type { DecoderSetup, StreamFrame } from "#/shared/lib/moq/index.ts";
+
+import type { AppType } from "backend";
 
 type WatchStats = { fps: number; delayMs: number | null; dropped: number };
 
@@ -14,10 +16,6 @@ export type WatchSnapshot = {
 };
 
 const MAX_DECODE_QUEUE = 4;
-
-const startFormSchema = z.object({
-  relayUrl: z.url({ protocol: /^https$/ }).max(2048),
-});
 
 const describeError = (error: unknown) =>
   error instanceof Error ? `${error.name}: ${error.message}` : String(error);
@@ -102,13 +100,22 @@ export const createWatchController = (streamId: string) => {
     update({ message, resolution: null, stats: null, status });
   };
 
-  const start = async (form: FormData) => {
-    const input = startFormSchema.safeParse(Object.fromEntries(form));
-    if (!input.success) {
-      return "relay の URL (https) を確かめてください";
-    }
+  const start = async () => {
     stop();
     update({ status: "connecting" });
+    const relay = await hc<AppType>(window.location.origin)
+      .api.streams[":streamId"].relay.subscribe.$get({ param: { streamId } })
+      .catch((error: unknown) => {
+        console.error("Failed to ask for the relay", error);
+        return null;
+      });
+    if (!relay?.ok) {
+      update({ status: "failed" });
+      return relay?.status === 404
+        ? "まだ配信が始まっていません。配信が始まってから、もう一度押してください"
+        : `relay の場所を受け取れませんでした${relay ? ` (HTTP ${relay.status})` : ""}`;
+    }
+    const { url } = await relay.json();
     const cleanups: (() => void)[] = [];
     const close = () => {
       for (const cleanup of cleanups.splice(0).toReversed()) {
@@ -144,7 +151,7 @@ export const createWatchController = (streamId: string) => {
           }
         },
         streamId,
-        url: new URL(input.data.relayUrl),
+        url: new URL(url),
       });
       cleanups.push(subscriber.close);
       if (!isCurrent()) {

@@ -1,3 +1,4 @@
+import { hc } from "hono/client";
 import { z } from "zod";
 
 import { openVideoCapture } from "#/pages/stream-publish/model/capture/index.ts";
@@ -5,6 +6,8 @@ import { openFrameEncoder } from "#/pages/stream-publish/model/encoder/index.ts"
 import { openStreamPublisher } from "#/pages/stream-publish/model/stream-publisher/index.ts";
 
 import type { Size, VideoCapture } from "#/pages/stream-publish/model/contracts.ts";
+
+import type { AppType } from "backend";
 
 type EncodeStats = { frames: number; dropped: number; kbps: number };
 
@@ -20,7 +23,7 @@ const FRAME_RATE = 30;
 const GROUP_MS = 1000;
 
 const startFormSchema = z.object({
-  relayUrl: z.url({ protocol: /^https$/ }).max(2048),
+  publishKey: z.string().min(1).max(256),
   source: z.enum(["pattern", "screen"]),
 });
 
@@ -56,7 +59,7 @@ export const createPublishController = (streamId: string) => {
   const start = async (form: FormData) => {
     const input = startFormSchema.safeParse(Object.fromEntries(form));
     if (!input.success) {
-      return "relay の URL (https) を確かめてください";
+      return "合言葉を入れてください";
     }
     stop();
     update({ message: "", status: "starting" });
@@ -72,6 +75,20 @@ export const createPublishController = (streamId: string) => {
     };
     const isCurrent = () => session?.stop === close;
     try {
+      const relay = await hc<AppType>(window.location.origin).api.streams[
+        ":streamId"
+      ].relay.publish.$post({
+        json: { publishKey: input.data.publishKey },
+        param: { streamId },
+      });
+      if (!relay.ok) {
+        update({ status: "failed" });
+        return relay.status === 403
+          ? "合言葉が違います"
+          : `relay を用意できませんでした (HTTP ${relay.status})`;
+      }
+      const { url } = await relay.json();
+
       const capture = await openVideoCapture(input.data.source, FRAME_RATE);
       cleanups.push(capture.stop);
 
@@ -85,7 +102,7 @@ export const createPublishController = (streamId: string) => {
           }
         },
         streamId,
-        url: new URL(input.data.relayUrl),
+        url: new URL(url),
       });
       cleanups.push(publisher.close);
 

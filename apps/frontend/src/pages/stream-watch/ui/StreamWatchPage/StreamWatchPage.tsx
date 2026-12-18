@@ -13,13 +13,10 @@ type StreamWatchPageProps = {
 
 export const StreamWatchPage = ({ streamId, controller }: StreamWatchPageProps) => {
   const state = useSyncExternalStore(controller.subscribe, controller.getSnapshot);
-  const [startMessage, startAction, starting] = useActionState(
-    async (_previous: string, form: FormData) => {
-      const message = await controller.start(form);
-      return message;
-    },
-    "",
-  );
+  const [startMessage, startAction, starting] = useActionState(async () => {
+    const message = await controller.start();
+    return message;
+  }, "");
   const active = state.status === "live" || state.status === "waiting";
 
   return (
@@ -39,19 +36,7 @@ export const StreamWatchPage = ({ streamId, controller }: StreamWatchPageProps) 
 
       <Section title="受信の設定" align="start">
         <form action={startAction} className={styles.form}>
-          <label className={styles.field}>
-            relay の URL (subscribe 用トークン付き)
-            <input
-              type="password"
-              name="relayUrl"
-              required
-              autoComplete="off"
-              placeholder="https://draft-18.cloudflare.mediaoverquic.com/<token>"
-              aria-describedby="relay-hint"
-              className={styles.input}
-            />
-          </label>
-          <Hint id="relay-hint">subscribe 用のトークンを貼ります。保存はしません。</Hint>
+          <Hint>この配信の relay に、受信用のトークンでつなぎます。</Hint>
           <div className={styles.actions}>
             <Button type="submit" disabled={starting}>
               {active ? "つなぎ直す" : "受信を始める"}

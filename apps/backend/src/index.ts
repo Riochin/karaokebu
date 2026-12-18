@@ -5,6 +5,7 @@ import { validator } from "#/lib/validator.ts";
 import { puzzlesRoute } from "#/routes/puzzles.ts";
 import { roomsRoute } from "#/routes/rooms.ts";
 import { songsRoute } from "#/routes/songs.ts";
+import { streamsRoute } from "#/routes/streams.ts";
 
 import type { AppBindings } from "#/lib/bindings.ts";
 
@@ -18,7 +19,8 @@ const app = new Hono<{ Bindings: AppBindings }>()
   })
   .route("/puzzles", puzzlesRoute)
   .route("/rooms", roomsRoute)
-  .route("/songs", songsRoute);
+  .route("/songs", songsRoute)
+  .route("/streams", streamsRoute);
 
 export type AppType = typeof app;
 export type { AppBindings, RoomGateway } from "#/lib/bindings.ts";

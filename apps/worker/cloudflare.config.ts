@@ -1,4 +1,4 @@
-import { defineConfig, exports } from "cf/config";
+import { bindings, defineConfig, exports } from "cf/config";
 
 import * as entrypoint from "#/worker.ts" with { type: "cf-worker" };
 
@@ -9,10 +9,15 @@ export default defineConfig(() => ({
     compatibilityDate: "2026-12-07",
     compatibilityFlags: ["nodejs_compat"],
     entrypoint,
-    env: {},
+    env: {
+      CLOUDFLARE_ACCOUNT_ID: bindings.secret(),
+      CLOUDFLARE_MOQ_API_TOKEN: bindings.secret(),
+      STREAM_PUBLISH_KEY: bindings.secret(),
+    },
     exports: {
       PuzzleRoom: exports.durableObject({ storage: "sqlite" }),
       Room: exports.durableObject({ storage: "sqlite" }),
+      StreamRelay: exports.durableObject({ storage: "sqlite" }),
     },
     name: isProduction ? "karaokebu" : "karaokebu-dev",
   },

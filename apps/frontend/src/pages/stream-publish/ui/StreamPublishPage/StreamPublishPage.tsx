@@ -40,19 +40,19 @@ export const StreamPublishPage = ({ streamId, controller }: StreamPublishPagePro
         <Section title="配信の設定" align="start">
           <form action={startAction} className={styles.form}>
             <label className={styles.field}>
-              relay の URL (publish 用トークン付き)
+              配信の合言葉
               <input
                 type="password"
-                name="relayUrl"
+                name="publishKey"
                 required
+                maxLength={256}
                 autoComplete="off"
-                placeholder="https://draft-18.cloudflare.mediaoverquic.com/<token>"
-                aria-describedby="relay-hint"
+                aria-describedby="publish-key-hint"
                 className={styles.input}
               />
             </label>
-            <Hint id="relay-hint">
-              publish できるトークンはこの画面にだけ貼ります。保存はしません。
+            <Hint id="publish-key-hint">
+              合言葉が合うと、この配信用の relay を用意して (初回だけ作ります) つなぎます。
             </Hint>
             <fieldset className={styles.fieldset}>
               <legend>元の映像</legend>

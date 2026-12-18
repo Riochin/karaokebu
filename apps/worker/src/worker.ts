@@ -4,6 +4,7 @@ import { createRequestHandler, RouterContextProvider } from "react-router";
 
 export { PuzzleRoom } from "#/puzzle/puzzle-room.ts";
 export { Room } from "#/room/room.ts";
+export { StreamRelay } from "#/stream/stream-relay.ts";
 
 const handleRequest = createRequestHandler(
   async () => {
@@ -13,7 +14,7 @@ const handleRequest = createRequestHandler(
   import.meta.env.MODE,
 );
 
-const apiBindings = (ctx: ExecutionContext): AppBindings => ({
+const apiBindings = (env: Env, ctx: ExecutionContext): AppBindings => ({
   PUZZLES: {
     forward: async (roomId, request) => {
       const res = await ctx.exports.PuzzleRoom.getByName(roomId).fetch(request);
@@ -26,11 +27,22 @@ const apiBindings = (ctx: ExecutionContext): AppBindings => ({
       return res;
     },
   },
+  STREAM_PUBLISH_KEY: env.STREAM_PUBLISH_KEY,
+  STREAM_RELAYS: {
+    publishUrl: async (streamId) => {
+      const url = await ctx.exports.StreamRelay.getByName(streamId).publishUrl(streamId);
+      return url;
+    },
+    subscribeUrl: async (streamId) => {
+      const url = await ctx.exports.StreamRelay.getByName(streamId).subscribeUrl();
+      return url;
+    },
+  },
 });
 
 export default {
-  async fetch(request, _env, ctx) {
-    const bindings = apiBindings(ctx);
+  async fetch(request, env, ctx) {
+    const bindings = apiBindings(env, ctx);
     if (new URL(request.url).pathname.startsWith("/api/")) {
       const res = await api.fetch(request, bindings, ctx);
       return res;
