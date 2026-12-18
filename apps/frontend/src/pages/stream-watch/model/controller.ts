@@ -1,8 +1,10 @@
-import { z } from "zod";
-
 import { openStreamSubscriber } from "#/pages/stream-watch/model/stream-subscriber.ts";
-
-import type { DecoderSetup, StreamFrame } from "#/shared/lib/moq/index.ts";
+import {
+  relayEndpoint,
+  relayFormSchema,
+  type DecoderSetup,
+  type StreamFrame,
+} from "#/shared/lib/moq/index.ts";
 
 type WatchStats = { fps: number; delayMs: number | null; dropped: number };
 
@@ -14,10 +16,6 @@ export type WatchSnapshot = {
 };
 
 const MAX_DECODE_QUEUE = 4;
-
-const startFormSchema = z.object({
-  relayUrl: z.url({ protocol: /^https$/ }).max(2048),
-});
 
 const describeError = (error: unknown) =>
   error instanceof Error ? `${error.name}: ${error.message}` : String(error);
@@ -103,7 +101,7 @@ export const createWatchController = (streamId: string) => {
   };
 
   const start = async (form: FormData) => {
-    const input = startFormSchema.safeParse(Object.fromEntries(form));
+    const input = relayFormSchema.safeParse(Object.fromEntries(form));
     if (!input.success) {
       return "relay の URL (https) を確かめてください";
     }
@@ -144,7 +142,7 @@ export const createWatchController = (streamId: string) => {
           }
         },
         streamId,
-        url: new URL(input.data.relayUrl),
+        url: relayEndpoint(input.data),
       });
       cleanups.push(subscriber.close);
       if (!isCurrent()) {
