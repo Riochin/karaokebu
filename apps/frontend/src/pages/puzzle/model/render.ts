@@ -7,6 +7,7 @@ import {
   worldEdge,
   type Edge,
   type Link,
+  type PinchOutcome,
   type Placement,
   type Rect,
   type TileSpec,
@@ -31,9 +32,13 @@ export type Scene = {
   image: HTMLImageElement | null;
   sinceSolvedMs: number | null;
   blockedMm: EdgeInsets;
+  pinch: { edge: Edge; outcome: PinchOutcome; sinceMs: number } | null;
+  reducedMotion: boolean;
 };
 
 const EFFECT = { confetti: 160, durationMs: 5000, zoomMs: 1400 } as const;
+
+const PINCH_EFFECT = { blinks: 3, durationMs: 800, iconPx: 44 } as const;
 
 const radians = (degrees: number) => (degrees * Math.PI) / 180;
 
@@ -144,6 +149,84 @@ const drawLinkedEdges = (ctx: CanvasRenderingContext2D, scene: Scene) => {
 
 const ease = (t: number) => 1 - (1 - Math.min(Math.max(t, 0), 1)) ** 3;
 
+const drawPinchWave = (ctx: CanvasRenderingContext2D, scene: Scene, t: number) => {
+  const spec = scene.specs.get(scene.self.id);
+  if (!spec || !scene.pinch) {
+    return;
+  }
+  const linked = scene.pinch.outcome === "linked";
+  const view = viewRect(scene.self, spec);
+  const edge = worldEdge(scene.pinch.edge, scene.self.rotation);
+  const depth = edge === "left" || edge === "right" ? view.width : view.height;
+  const reach = depth * (linked && !scene.reducedMotion ? 0.15 + 0.7 * ease(t) : 0.4);
+  const blink =
+    linked || scene.reducedMotion ? 1 : 0.5 + 0.5 * Math.cos(t * PINCH_EFFECT.blinks * 2 * Math.PI);
+  const right = view.x + view.width;
+  const bottom = view.y + view.height;
+  const { band, from, to } = {
+    bottom: {
+      band: { height: reach, width: view.width, x: view.x, y: bottom - reach },
+      from: { x: view.x, y: bottom },
+      to: { x: view.x, y: bottom - reach },
+    },
+    left: {
+      band: { height: view.height, width: reach, x: view.x, y: view.y },
+      from: { x: view.x, y: view.y },
+      to: { x: view.x + reach, y: view.y },
+    },
+    right: {
+      band: { height: view.height, width: reach, x: right - reach, y: view.y },
+      from: { x: right, y: view.y },
+      to: { x: right - reach, y: view.y },
+    },
+    top: {
+      band: { height: reach, width: view.width, x: view.x, y: view.y },
+      from: { x: view.x, y: view.y },
+      to: { x: view.x, y: view.y + reach },
+    },
+  }[edge];
+  const color = linked ? "34 197 94" : "239 68 68";
+  const gradient = ctx.createLinearGradient(from.x, from.y, to.x, to.y);
+  gradient.addColorStop(0, `rgb(${color} / ${0.85 * (1 - t) * blink})`);
+  gradient.addColorStop(1, `rgb(${color} / 0)`);
+  ctx.fillStyle = gradient;
+  ctx.fillRect(band.x, band.y, band.width, band.height);
+};
+
+const drawPinchIcon = (
+  ctx: CanvasRenderingContext2D,
+  { cssWidth, visibleHeight }: Screen,
+  { t, linked, reducedMotion }: { t: number; linked: boolean; reducedMotion: boolean },
+) => {
+  const scale = reducedMotion ? 1 : ease(t * 4);
+  const r = PINCH_EFFECT.iconPx * scale;
+  const fade = Math.min(1, (1 - t) * 3);
+  ctx.save();
+  ctx.translate(cssWidth / 2, visibleHeight / 2);
+  ctx.globalAlpha = fade;
+  ctx.fillStyle = linked ? "rgb(22 163 74)" : "rgb(220 38 38)";
+  ctx.beginPath();
+  ctx.arc(0, 0, r, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = "#fff";
+  ctx.lineWidth = r * 0.18;
+  ctx.lineCap = "round";
+  ctx.lineJoin = "round";
+  ctx.beginPath();
+  if (linked) {
+    ctx.moveTo(-r * 0.45, 0);
+    ctx.lineTo(-r * 0.1, r * 0.35);
+    ctx.lineTo(r * 0.5, -r * 0.35);
+  } else {
+    ctx.moveTo(-r * 0.35, -r * 0.35);
+    ctx.lineTo(r * 0.35, r * 0.35);
+    ctx.moveTo(r * 0.35, -r * 0.35);
+    ctx.lineTo(-r * 0.35, r * 0.35);
+  }
+  ctx.stroke();
+  ctx.restore();
+};
+
 const lerpRect = (a: Rect, b: Rect, t: number): Rect => ({
   height: a.height + (b.height - a.height) * t,
   width: a.width + (b.width - a.width) * t,
@@ -210,6 +293,12 @@ export const drawScene = (ctx: CanvasRenderingContext2D, screen: Screen, scene: 
   if (scene.sinceSolvedMs === null) {
     drawLinkedEdges(ctx, scene);
   }
+  const pinchT = scene.pinch ? scene.pinch.sinceMs / PINCH_EFFECT.durationMs : -1;
+  const showPinch =
+    pinchT >= 0 && pinchT < 1 && (scene.sinceSolvedMs === null || scene.sinceSolvedMs < 0);
+  if (showPinch) {
+    drawPinchWave(ctx, scene, pinchT);
+  }
   if (
     scene.sinceSolvedMs !== null &&
     scene.sinceSolvedMs >= 0 &&
@@ -219,4 +308,11 @@ export const drawScene = (ctx: CanvasRenderingContext2D, screen: Screen, scene: 
   }
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   drawBlockedEdges(ctx, screen, scene.blockedMm);
+  if (showPinch) {
+    drawPinchIcon(ctx, screen, {
+      linked: scene.pinch?.outcome === "linked",
+      reducedMotion: scene.reducedMotion,
+      t: pinchT,
+    });
+  }
 };

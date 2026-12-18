@@ -18,6 +18,9 @@ export const PuzzleTilePage = ({ roomId, client }: PuzzleTilePageProps) => {
   const inPuzzle = tile.state?.puzzle?.placements.some((p) => p.id === client.deviceId) ?? false;
   const { size, candidates } = tile.detection;
   const judgement = tile.state?.judgement;
+  const ownResult = judgement?.results.findLast((r) =>
+    r.strokes.some((stroke) => stroke.deviceId === client.deviceId),
+  );
 
   return (
     <main
@@ -156,13 +159,14 @@ export const PuzzleTilePage = ({ roomId, client }: PuzzleTilePageProps) => {
         {tile.imageStatus === "error" && "画像を読み込めませんでした"}
         {phase === "playing" &&
           judgement &&
+          ownResult &&
           {
             alone:
               "もう 1 台の指を受け取れませんでした。2 台同時に、境目から外側へ指を広げてください",
             apart: "その 2 台は隣どうしではないみたい。並べ方を見直してください",
             flipped: "向きが違う端末があります。並べ方を見直してください",
             linked: `つながりました。あと ${judgement.remaining} か所です`,
-          }[judgement.outcome]}
+          }[ownResult.outcome]}
         {phase === "solved" && "正解！"}
       </LiveStatus>
     </main>

@@ -9,9 +9,14 @@ export const PINCH_OUTCOMES = ["linked", "flipped", "apart", "alone"] as const;
 
 export type PinchOutcome = (typeof PINCH_OUTCOMES)[number];
 
+export type PinchResult = {
+  outcome: PinchOutcome;
+  strokes: { deviceId: string; edge: Edge }[];
+};
+
 const PINCH_MAX_START_GAP_MS = 500;
 
-export const pairPinches = (strokes: readonly PinchStroke[]) => {
+const pairPinches = (strokes: readonly PinchStroke[]) => {
   const sorted = strokes.toSorted((a, b) => a.startAt - b.startAt);
   const pairs: [PinchStroke, PinchStroke][] = [];
   const alone: PinchStroke[] = [];
@@ -32,7 +37,7 @@ export const pairPinches = (strokes: readonly PinchStroke[]) => {
   return { alone, pairs };
 };
 
-export const judgePinch = (
+const judgePinch = (
   placements: readonly Placement[],
   specs: ReadonlyMap<string, TileSpec>,
   [a, b]: readonly [PinchStroke, PinchStroke],
@@ -46,6 +51,27 @@ export const judgePinch = (
   const outward = worldEdge(a.edge, rotationA);
   const facing = contacts.some((n) => n.edge === outward);
   return facing && worldEdge(b.edge, rotationB) === oppositeEdge(outward) ? "linked" : "flipped";
+};
+
+export const resolvePinches = (
+  placements: readonly Placement[],
+  specs: ReadonlyMap<string, TileSpec>,
+  strokes: readonly PinchStroke[],
+): PinchResult[] => {
+  const { pairs, alone } = pairPinches(strokes);
+  return [
+    ...pairs.map(([a, b]) => ({
+      outcome: judgePinch(placements, specs, [a, b]),
+      strokes: [
+        { deviceId: a.deviceId, edge: a.edge },
+        { deviceId: b.deviceId, edge: b.edge },
+      ],
+    })),
+    ...alone.map(({ deviceId, edge }) => ({
+      outcome: "alone" as const,
+      strokes: [{ deviceId, edge }],
+    })),
+  ];
 };
 
 export const addLinks = (links: readonly Link[], added: readonly Link[]): Link[] => {

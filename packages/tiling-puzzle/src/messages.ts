@@ -8,6 +8,7 @@ export const PUZZLE_LIMITS = {
   maxTiles: 10,
   messageBytes: 8192,
   minTiles: 2,
+  pinchesPerJudgement: 64,
   sockets: 24,
 } as const;
 
@@ -65,10 +66,17 @@ const placementSchema = z.object({
 
 const roomTileSchema = tileDeviceSchema.extend({ connected: z.boolean(), id: z.uuid() });
 
+const pinchedEdgeSchema = z.object({ deviceId: z.uuid(), edge: z.enum(EDGES) });
+
+const pinchResultSchema = z.object({
+  outcome: z.enum(PINCH_OUTCOMES),
+  strokes: z.array(pinchedEdgeSchema).min(1).max(2),
+});
+
 const judgementSchema = z.object({
   at: time,
-  outcome: z.enum(PINCH_OUTCOMES),
   remaining: z.number().int().nonnegative(),
+  results: z.array(pinchResultSchema).max(PUZZLE_LIMITS.pinchesPerJudgement),
 });
 
 const linkSchema = z.object({ a: z.uuid(), b: z.uuid() });

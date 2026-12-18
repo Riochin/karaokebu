@@ -334,6 +334,7 @@ export const createTileClient = (roomId: string) => {
   return {
     attachCanvas: (canvas: HTMLCanvasElement) => {
       const ctx = canvas.getContext("2d");
+      const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
       let frame = 0;
       const loop = () => {
         frame = requestAnimationFrame(loop);
@@ -349,11 +350,21 @@ export const createTileClient = (roomId: string) => {
           canvas.width = width;
           canvas.height = height;
         }
+        const { judgement } = state;
+        const own = judgement?.results.findLast((r) =>
+          r.strokes.some((pinched) => pinched.deviceId === identity.id),
+        );
+        const ownEdge = own?.strokes.find((pinched) => pinched.deviceId === identity.id)?.edge;
         drawScene(ctx, view, {
           blockedMm: blockedEdgesMm(snapshot, view),
           image: image?.element ?? null,
           links: state.links,
+          pinch:
+            judgement && own && ownEdge
+              ? { edge: ownEdge, outcome: own.outcome, sinceMs: serverNow() - judgement.at }
+              : null,
           placements: state.puzzle.placements,
+          reducedMotion: reducedMotion.matches,
           self,
           sinceSolvedMs: state.solvedAt === null ? null : serverNow() - state.solvedAt,
           specs: new Map(state.tiles.map((t) => [t.id, t.spec])),

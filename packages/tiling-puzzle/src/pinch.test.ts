@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { addLinks, countGroups, judgePinch, pairPinches, type PinchStroke } from "#/pinch.ts";
+import { addLinks, countGroups, resolvePinches, type PinchStroke } from "#/pinch.ts";
 
 import type { Edge, Placement, TileSpec } from "#/geometry.ts";
 
@@ -23,35 +23,40 @@ const row: Placement[] = [
 ];
 const specs = new Map([A, B, C].map((id) => [id, spec]));
 
-describe("pairPinches", () => {
-  it("pairs strokes on two devices that start together", () => {
-    const { pairs, alone } = pairPinches([
-      stroke(B, "left", 1100),
-      stroke(A, "right", 1000),
-      stroke(C, "left", 5000),
+const outcomesOf = (strokes: PinchStroke[], placements = row) =>
+  resolvePinches(placements, specs, strokes).map((r) => [
+    r.outcome,
+    r.strokes.map((s) => s.deviceId),
+  ]);
+
+describe("resolvePinches", () => {
+  it("links two devices pinched apart across their shared border", () => {
+    expect(
+      outcomesOf([stroke(B, "left", 1100), stroke(A, "right", 1000), stroke(C, "left", 5000)]),
+    ).toEqual([
+      ["linked", [A, B]],
+      ["alone", [C]],
     ]);
-    expect(pairs.map(([a, b]) => [a.deviceId, b.deviceId])).toEqual([[A, B]]);
-    expect(alone.map((s) => s.deviceId)).toEqual([C]);
+    expect(outcomesOf([stroke(C, "left", 0), stroke(B, "right", 100)])).toEqual([
+      ["linked", [C, B]],
+    ]);
   });
 
   it("does not pair two strokes on the same device", () => {
-    const { pairs } = pairPinches([stroke(A, "right", 1000), stroke(A, "left", 1100)]);
-    expect(pairs).toHaveLength(0);
-  });
-});
-
-describe("judgePinch", () => {
-  it("links two devices pinched apart across their shared border", () => {
-    expect(judgePinch(row, specs, [stroke(A, "right", 0), stroke(B, "left", 0)])).toBe("linked");
-    expect(judgePinch(row, specs, [stroke(C, "left", 0), stroke(B, "right", 0)])).toBe("linked");
+    expect(outcomesOf([stroke(A, "right", 1000), stroke(A, "left", 1100)])).toEqual([
+      ["alone", [A]],
+      ["alone", [A]],
+    ]);
   });
 
   it("reports a device that is upside down", () => {
-    expect(judgePinch(row, specs, [stroke(A, "right", 0), stroke(B, "right", 0)])).toBe("flipped");
+    expect(outcomesOf([stroke(A, "right", 0), stroke(B, "right", 0)])).toEqual([
+      ["flipped", [A, B]],
+    ]);
   });
 
   it("reports devices that are not next to each other", () => {
-    expect(judgePinch(row, specs, [stroke(A, "right", 0), stroke(C, "left", 0)])).toBe("apart");
+    expect(outcomesOf([stroke(A, "right", 0), stroke(C, "left", 0)])).toEqual([["apart", [A, C]]]);
   });
 
   it("reads edges through each device's expected rotation", () => {
@@ -59,9 +64,9 @@ describe("judgePinch", () => {
       { id: A, rotation: 0, x: 35, y: 75 },
       { id: B, rotation: 90, x: 145, y: 75 },
     ];
-    expect(judgePinch(turned, specs, [stroke(A, "right", 0), stroke(B, "bottom", 0)])).toBe(
-      "linked",
-    );
+    expect(outcomesOf([stroke(A, "right", 0), stroke(B, "bottom", 0)], turned)).toEqual([
+      ["linked", [A, B]],
+    ]);
   });
 });
 

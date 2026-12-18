@@ -5,10 +5,9 @@ import {
   countGroups,
   EDGES,
   generateLayout,
-  judgePinch,
-  pairPinches,
   parsePuzzleClientMessage,
   PUZZLE_LIMITS,
+  resolvePinches,
   puzzleStateSchema,
   tileDeviceSchema,
   type PuzzleClientMessage,
@@ -62,7 +61,6 @@ const LOBBY: Game = {
 };
 const JUDGE_DELAY_MS = 700;
 const EFFECT_LEAD_MS = 800;
-const MAX_STROKES = 64;
 const IMAGE_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
 
 const readAttachment = (ws: WebSocket): Attachment =>
@@ -123,15 +121,12 @@ export class PuzzleRoom extends DurableObject<Env> {
     }
     const { placements } = game.puzzle;
     const specs = new Map(this.roster().map((t) => [t.id, t.device.spec]));
-    const { pairs } = pairPinches(strokes);
-    const outcomes = pairs.map((pair) => ({
-      a: pair[0].deviceId,
-      b: pair[1].deviceId,
-      outcome: judgePinch(placements, specs, pair),
-    }));
+    const results = resolvePinches(placements, specs, strokes);
     const links = addLinks(
       game.links,
-      outcomes.filter((o) => o.outcome === "linked"),
+      results.flatMap(({ outcome, strokes: [a, b] }) =>
+        outcome === "linked" ? [{ a: a.deviceId, b: b.deviceId }] : [],
+      ),
     );
     const remaining =
       countGroups(
@@ -141,7 +136,7 @@ export class PuzzleRoom extends DurableObject<Env> {
     const now = Date.now();
     this.saveGame({
       ...game,
-      judgement: { at: now, outcome: outcomes.at(-1)?.outcome ?? "alone", remaining },
+      judgement: { at: now, remaining, results },
       links,
       phase: remaining === 0 ? "solved" : "playing",
       solvedAt: remaining === 0 ? now + EFFECT_LEAD_MS : null,
@@ -317,7 +312,10 @@ export class PuzzleRoom extends DurableObject<Env> {
 
   private recordPinch(stroke: PinchStroke) {
     const strokes = pinchesSchema.safeParse(this.ctx.storage.kv.get("pinches")).data ?? [];
-    this.ctx.storage.kv.put("pinches", [...strokes, stroke].slice(-MAX_STROKES));
+    this.ctx.storage.kv.put(
+      "pinches",
+      [...strokes, stroke].slice(-PUZZLE_LIMITS.pinchesPerJudgement),
+    );
     this.ctx.storage.setAlarm(Date.now() + JUDGE_DELAY_MS).catch((error: unknown) => {
       console.error("Failed to schedule judging", error);
     });

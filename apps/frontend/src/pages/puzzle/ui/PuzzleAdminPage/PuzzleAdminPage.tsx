@@ -146,7 +146,7 @@ export const PuzzleAdminPage = ({ roomId, joinUrl, client }: PuzzleAdminPageProp
         <Section title={state.phase === "solved" ? "正解しました！" : "正解の配置"}>
           <LiveStatus className={state.phase === "solved" ? styles.solved : undefined}>
             {judgement
-              ? `判定: ${judgement.remaining === 0 ? "正解" : `あと ${judgement.remaining} か所`} (直前のピンチ: ${{ alone: "相手の端末なし", apart: "隣どうしではない", flipped: "向きが違う", linked: "つながった" }[judgement.outcome]})`
+              ? `判定: ${judgement.remaining === 0 ? "正解" : `あと ${judgement.remaining} か所`} (直前のピンチ: ${judgement.results.map((r) => ({ alone: "相手の端末なし", apart: "隣どうしではない", flipped: "向きが違う", linked: "つながった" })[r.outcome]).join("、")})`
               : "参加者が端末を並べ、隣り合う端末の境目をピンチアウトすると 2 台ずつつながります"}
           </LiveStatus>
           <LayoutPreview

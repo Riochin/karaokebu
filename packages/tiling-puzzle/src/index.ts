@@ -20,10 +20,10 @@ export { generateLayout, neighborsOf, type LayoutTile } from "#/layout.ts";
 export {
   addLinks,
   countGroups,
-  judgePinch,
-  pairPinches,
+  resolvePinches,
   type Link,
   type PinchOutcome,
+  type PinchResult,
   type PinchStroke,
 } from "#/pinch.ts";
 export {
