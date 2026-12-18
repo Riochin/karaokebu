@@ -2,7 +2,7 @@ import { Link } from "react-router";
 
 import styles from "#/pages/home/ui/HomePage/HomePage.module.css";
 import { APP_NAME } from "#/shared/config/index.ts";
-import { Disclosure, LinkButton } from "#/shared/ui/index.ts";
+import { LinkButton } from "#/shared/ui/index.ts";
 
 export const HomePage = () => (
   <main className={styles.root}>
@@ -34,10 +34,8 @@ export const HomePage = () => (
       </LinkButton>
       <LinkButton to="/puzzles/join">参加する</LinkButton>
     </div>
-    <Disclosure summary="開発用のページ" panelClassName={styles.devLinks}>
-      <Link to="/songs">曲一覧</Link>
-      <Link to="/proto">マルチタイル配信のプロトタイプ一覧</Link>
-      <Link to="/rooms/new">端末の間でボールを転がす部屋を作る</Link>
-    </Disclosure>
+    <Link to="/dev" className={styles.devLink}>
+      開発用のページ
+    </Link>
   </main>
 );

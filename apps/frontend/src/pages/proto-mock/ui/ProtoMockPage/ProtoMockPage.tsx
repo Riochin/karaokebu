@@ -151,7 +151,7 @@ export const ProtoMockPage = () => {
         onPointer={handlePointer}
       />
 
-      <Link to="/proto">プロトタイプ一覧へ</Link>
+      <Link to="/dev/proto">プロトタイプ一覧へ</Link>
     </main>
   );
 };
