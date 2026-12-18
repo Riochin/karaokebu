@@ -319,13 +319,13 @@ export class PuzzleRoom extends DurableObject<Env> {
     const connected = this.connectedTileIds();
     const tiles = this.roster().filter((t) => connected.has(t.id));
     const uploaded =
-      image.kind === "sample"
-        ? null
-        : readMediaMeta(this.ctx.storage.kv, image.kind === "upload" ? "image" : "video");
+      image.kind === "upload" || image.kind === "video"
+        ? readMediaMeta(this.ctx.storage.kv, image.kind === "upload" ? "image" : "video")
+        : null;
     if (
       tiles.length < PUZZLE_LIMITS.minTiles ||
       tiles.length > PUZZLE_LIMITS.maxTiles ||
-      (image.kind !== "sample" && uploaded?.version !== image.version)
+      ((image.kind === "upload" || image.kind === "video") && uploaded?.version !== image.version)
     ) {
       return;
     }

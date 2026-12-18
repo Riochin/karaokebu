@@ -1,6 +1,7 @@
 import { useActionState, useId, useDeferredValue, useSyncExternalStore } from "react";
 
 import {
+  BroadcastIcon,
   EyeIcon,
   FilmStripIcon,
   ImageIcon,
@@ -18,6 +19,7 @@ import { DeviceList } from "#/pages/puzzle/ui/DeviceList/index.ts";
 import { LayoutPreview } from "#/pages/puzzle/ui/LayoutPreview/index.ts";
 import styles from "#/pages/puzzle/ui/PuzzleAdminPage/PuzzleAdminPage.module.css";
 import { RoomCode } from "#/pages/puzzle/ui/RoomCode/index.ts";
+import { DEFAULT_RELAY_URL } from "#/shared/lib/moq/index.ts";
 import {
   BackButton,
   Button,
@@ -40,12 +42,13 @@ type PuzzleAdminPageProps = {
 export const PuzzleAdminPage = ({ roomId, joinUrl, client }: PuzzleAdminPageProps) => {
   const admin = useDeferredValue(useSyncExternalStore(client.subscribe, client.getSnapshot));
   const [searchParams] = useSearchParams();
-  const mode = searchParams.get("mode") === "video" ? "video" : "image";
+  const modeParam = searchParams.get("mode");
+  const mode = modeParam === "video" || modeParam === "live" ? modeParam : "image";
   const startFormId = useId();
   const addPhoneId = useId();
   const [uploadMessage, uploadAction, uploading] = useActionState(
     async (_previous: string, form: FormData) => {
-      const message = await client.upload(mode, form);
+      const message = await client.upload(mode === "video" ? "video" : "image", form);
       return message;
     },
     "",
@@ -69,6 +72,14 @@ export const PuzzleAdminPage = ({ roomId, joinUrl, client }: PuzzleAdminPageProp
       : phase;
   const placedIds = state?.puzzle?.placements.map((p) => p.id) ?? [];
   const remaining = countGroups(placedIds, state?.links ?? []) - 1;
+  const previewUrl = state?.puzzle ? mediaUrl(roomId, state.puzzle.image) : null;
+  const previewMedia =
+    state?.puzzle && previewUrl
+      ? ({
+          kind: state.puzzle.image.kind === "video" ? "video" : "image",
+          url: previewUrl,
+        } as const)
+      : null;
   const solvedSeconds =
     state?.puzzle && state.solvedAt !== null
       ? Math.max(Math.round((state.solvedAt - state.puzzle.startedAt) / 1000), 0)
@@ -111,7 +122,11 @@ export const PuzzleAdminPage = ({ roomId, joinUrl, client }: PuzzleAdminPageProp
           <h1>
             {
               {
-                picture: mode === "video" ? "Choose a video" : "Choose a picture",
+                picture: {
+                  image: "Choose a picture",
+                  live: "Go live",
+                  video: "Choose a video",
+                }[mode],
                 playing: "Line up & connect",
                 solved: "Solved!",
               }[view]
@@ -169,6 +184,12 @@ export const PuzzleAdminPage = ({ roomId, joinUrl, client }: PuzzleAdminPageProp
                     : state.puzzle.image.kind
                 }
               />
+              {state.puzzle.image.kind === "live" && (
+                <>
+                  <input type="hidden" name="relayUrl" value={state.puzzle.image.relayUrl} />
+                  <input type="hidden" name="relayToken" value={state.puzzle.image.relayToken} />
+                </>
+              )}
               <Button
                 type="submit"
                 variant={view === "solved" ? "primary" : "secondary"}
@@ -218,104 +239,154 @@ export const PuzzleAdminPage = ({ roomId, joinUrl, client }: PuzzleAdminPageProp
               <FilmStripIcon weight="bold" aria-hidden="true" />
               Video
             </Link>
+            <Link
+              to="?step=picture&mode=live"
+              replace
+              className={styles.mode}
+              aria-current={mode === "live" ? "page" : undefined}
+            >
+              <BroadcastIcon weight="bold" aria-hidden="true" />
+              Live
+            </Link>
           </nav>
-          <form key={mode} id={startFormId} action={startAction} className={styles.form}>
-            <fieldset className={styles.choices}>
-              <legend>
-                <VisuallyHidden>{mode === "video" ? "Video" : "Picture"}</VisuallyHidden>
-              </legend>
-              {mode === "image" &&
-                SAMPLE_IMAGES.map((sample, i) => (
-                  <label key={sample.id} className={styles.choice}>
+          {mode === "live" && (
+            <form key={mode} id={startFormId} action={startAction} className={styles.form}>
+              <input type="hidden" name="image" value="live" />
+              <ol className={styles.steps}>
+                <li>
+                  Open the{" "}
+                  <a href={`/dev/streams/${roomId}/publish`} target="_blank" rel="noreferrer">
+                    stream page
+                  </a>{" "}
+                  on the streaming PC and start streaming to the same relay.
+                </li>
+                <li>Start here. Each phone plays the part cut out for it.</li>
+              </ol>
+              <label className={styles.field}>
+                Relay URL
+                <input
+                  type="url"
+                  name="relayUrl"
+                  required
+                  defaultValue={DEFAULT_RELAY_URL}
+                  className={styles.input}
+                />
+              </label>
+              <label className={styles.field}>
+                Watch token (optional)
+                <input type="text" name="relayToken" autoComplete="off" className={styles.input} />
+              </label>
+              <p className={styles.note}>
+                Phones in this room receive the watch token. Never paste the publish token here.
+              </p>
+            </form>
+          )}
+          {mode !== "live" && (
+            <form key={mode} id={startFormId} action={startAction} className={styles.form}>
+              <fieldset className={styles.choices}>
+                <legend>
+                  <VisuallyHidden>{mode === "video" ? "Video" : "Picture"}</VisuallyHidden>
+                </legend>
+                {mode === "image" &&
+                  SAMPLE_IMAGES.map((sample, i) => (
+                    <label key={sample.id} className={styles.choice}>
+                      <input
+                        className={styles.choiceInput}
+                        type="radio"
+                        name="image"
+                        value={sample.id}
+                        defaultChecked={i === 0}
+                      />
+                      <img src={sample.thumb} alt="" className={styles.thumb} />
+                      <span className={styles.choiceLabel}>{sample.label}</span>
+                      <span className={styles.choiceCheck}>
+                        <ClayBadge tone="primary" icon="check" size="small" />
+                      </span>
+                    </label>
+                  ))}
+                {mode === "image" && admin.uploads.image !== null && (
+                  <label className={styles.choice}>
                     <input
                       className={styles.choiceInput}
                       type="radio"
                       name="image"
-                      value={sample.id}
-                      defaultChecked={i === 0}
+                      value="upload"
                     />
-                    <img src={sample.thumb} alt="" className={styles.thumb} />
-                    <span className={styles.choiceLabel}>{sample.label}</span>
+                    <img
+                      src={mediaUrl(roomId, { kind: "upload", version: admin.uploads.image }) ?? ""}
+                      alt=""
+                      className={styles.thumb}
+                    />
+                    <span className={styles.choiceLabel}>Your upload</span>
                     <span className={styles.choiceCheck}>
                       <ClayBadge tone="primary" icon="check" size="small" />
                     </span>
                   </label>
-                ))}
-              {mode === "image" && admin.uploads.image !== null && (
-                <label className={styles.choice}>
-                  <input className={styles.choiceInput} type="radio" name="image" value="upload" />
-                  <img
-                    src={mediaUrl(roomId, { kind: "upload", version: admin.uploads.image })}
-                    alt=""
-                    className={styles.thumb}
-                  />
-                  <span className={styles.choiceLabel}>Your upload</span>
-                  <span className={styles.choiceCheck}>
-                    <ClayBadge tone="primary" icon="check" size="small" />
-                  </span>
-                </label>
+                )}
+                {mode === "video" && admin.uploads.video !== null && (
+                  <label className={styles.choice}>
+                    <input
+                      className={styles.choiceInput}
+                      type="radio"
+                      name="image"
+                      value="video"
+                      defaultChecked
+                    />
+                    <video
+                      src={mediaUrl(roomId, { kind: "video", version: admin.uploads.video }) ?? ""}
+                      className={styles.thumb}
+                      muted
+                      loop
+                      autoPlay
+                      playsInline
+                    />
+                    <span className={styles.choiceLabel}>Your video</span>
+                    <span className={styles.choiceCheck}>
+                      <ClayBadge tone="primary" icon="check" size="small" />
+                    </span>
+                  </label>
+                )}
+              </fieldset>
+              {mode === "video" && admin.uploads.video === null && (
+                <p className={styles.note}>Upload a video to start.</p>
               )}
-              {mode === "video" && admin.uploads.video !== null && (
-                <label className={styles.choice}>
-                  <input
-                    className={styles.choiceInput}
-                    type="radio"
-                    name="image"
-                    value="video"
-                    defaultChecked
-                  />
-                  <video
-                    src={mediaUrl(roomId, { kind: "video", version: admin.uploads.video })}
-                    className={styles.thumb}
-                    muted
-                    loop
-                    autoPlay
-                    playsInline
-                  />
-                  <span className={styles.choiceLabel}>Your video</span>
-                  <span className={styles.choiceCheck}>
-                    <ClayBadge tone="primary" icon="check" size="small" />
-                  </span>
-                </label>
-              )}
-            </fieldset>
-            {mode === "video" && admin.uploads.video === null && (
-              <p className={styles.note}>Upload a video to start.</p>
-            )}
-          </form>
-          <Disclosure
-            key={mode}
-            summary={mode === "video" ? "Upload a video" : "Use your own image"}
-            icon={<UploadSimpleIcon weight="bold" aria-hidden="true" />}
-            defaultOpen={mode === "video" && admin.uploads.video === null}
-            panelClassName={styles.uploadPanel}
-          >
-            <form action={uploadAction} className={styles.form}>
-              <label className={styles.field}>
-                {mode === "video" ? "Video to upload" : "Image to upload"}
-                <input
-                  type="file"
-                  name="file"
-                  accept={mode === "video" ? "video/mp4,video/webm,video/quicktime" : "image/*"}
-                  required
-                />
-              </label>
-              {mode === "video" && (
-                <p className={styles.note}>
-                  Up to {PUZZLE_LIMITS.videoBytes / 1_000_000} MB. MP4 (H.264) plays on every phone.
-                  It loops without sound.
-                </p>
-              )}
-              <Button
-                type="submit"
-                pending={uploading}
-                icon={<UploadSimpleIcon weight="bold" aria-hidden="true" />}
-              >
-                Upload
-              </Button>
-              <LiveStatus>{uploadMessage}</LiveStatus>
             </form>
-          </Disclosure>
+          )}
+          {mode !== "live" && (
+            <Disclosure
+              key={mode}
+              summary={mode === "video" ? "Upload a video" : "Use your own image"}
+              icon={<UploadSimpleIcon weight="bold" aria-hidden="true" />}
+              defaultOpen={mode === "video" && admin.uploads.video === null}
+              panelClassName={styles.uploadPanel}
+            >
+              <form action={uploadAction} className={styles.form}>
+                <label className={styles.field}>
+                  {mode === "video" ? "Video to upload" : "Image to upload"}
+                  <input
+                    type="file"
+                    name="file"
+                    accept={mode === "video" ? "video/mp4,video/webm,video/quicktime" : "image/*"}
+                    required
+                  />
+                </label>
+                {mode === "video" && (
+                  <p className={styles.note}>
+                    Up to {PUZZLE_LIMITS.videoBytes / 1_000_000} MB. MP4 (H.264) plays on every
+                    phone. It loops without sound.
+                  </p>
+                )}
+                <Button
+                  type="submit"
+                  pending={uploading}
+                  icon={<UploadSimpleIcon weight="bold" aria-hidden="true" />}
+                >
+                  Upload
+                </Button>
+                <LiveStatus>{uploadMessage}</LiveStatus>
+              </form>
+            </Disclosure>
+          )}
         </>
       )}
 
@@ -333,10 +404,7 @@ export const PuzzleAdminPage = ({ roomId, joinUrl, client }: PuzzleAdminPageProp
               <LayoutPreview
                 placements={state.puzzle.placements}
                 tiles={state.tiles}
-                media={{
-                  kind: state.puzzle.image.kind === "video" ? "video" : "image",
-                  url: mediaUrl(roomId, state.puzzle.image),
-                }}
+                media={previewMedia}
               />
             </div>
           ) : (
@@ -354,10 +422,7 @@ export const PuzzleAdminPage = ({ roomId, joinUrl, client }: PuzzleAdminPageProp
                 <LayoutPreview
                   placements={state.puzzle.placements}
                   tiles={state.tiles}
-                  media={{
-                    kind: state.puzzle.image.kind === "video" ? "video" : "image",
-                    url: mediaUrl(roomId, state.puzzle.image),
-                  }}
+                  media={previewMedia}
                 />
               </span>
             </label>

@@ -72,6 +72,27 @@
   outline-offset: 2px;
 }
 
+.steps {
+  display: grid;
+  gap: 0.5rem;
+  padding-left: 1.25rem;
+  margin: 0;
+  text-align: left;
+}
+
+.steps a {
+  color: var(--color-accent);
+}
+
+.input {
+  padding: 0.5rem 0.75rem;
+  font: inherit;
+  color: var(--color-on-surface);
+  background: var(--color-surface);
+  border: 0;
+  border-radius: var(--radius-m);
+}
+
 .note {
   margin: 0;
   font-size: 0.875rem;

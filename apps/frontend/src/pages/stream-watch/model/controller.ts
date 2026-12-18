@@ -1,9 +1,9 @@
-import { openStreamSubscriber } from "#/pages/stream-watch/model/stream-subscriber.ts";
 import {
+  openFrameDecoder,
+  openStreamSubscriber,
   relayEndpoint,
   relayFormSchema,
-  type DecoderSetup,
-  type StreamFrame,
+  type FrameDecoder,
 } from "#/shared/lib/moq/index.ts";
 
 type WatchStats = { fps: number; delayMs: number | null; dropped: number };
@@ -15,72 +15,10 @@ export type WatchSnapshot = {
   stats: WatchStats | null;
 };
 
-const MAX_DECODE_QUEUE = 4;
-
 const describeError = (error: unknown) =>
   error instanceof Error ? `${error.name}: ${error.message}` : String(error);
 
-const sameSetup = (a: DecoderSetup | null, b: DecoderSetup) =>
-  a?.codec === b.codec && a.codedWidth === b.codedWidth && a.codedHeight === b.codedHeight;
-
-const openFrameDecoder = (onError: (error: unknown) => void) => {
-  let latest: VideoFrame | null = null;
-  let setup: DecoderSetup | null = null;
-  let waitingForKey = true;
-  const counts = { decoded: 0, delaySum: 0, dropped: 0 };
-  const decoder = new VideoDecoder({
-    error: onError,
-    output: (frame) => {
-      latest?.close();
-      latest = frame;
-      counts.decoded++;
-      counts.delaySum += Date.now() - frame.timestamp / 1000;
-    },
-  });
-
-  return {
-    close: () => {
-      latest?.close();
-      latest = null;
-      if (decoder.state !== "closed") {
-        decoder.close();
-      }
-    },
-    decode: ({ capturedAt, data, setup: frameSetup }: StreamFrame) => {
-      if (frameSetup && !sameSetup(setup, frameSetup)) {
-        decoder.configure({
-          ...frameSetup,
-          hardwareAcceleration: "prefer-hardware",
-          optimizeForLatency: true,
-        });
-        setup = frameSetup;
-      }
-      const key = frameSetup !== null;
-      if (!setup || (!key && (waitingForKey || decoder.decodeQueueSize > MAX_DECODE_QUEUE))) {
-        waitingForKey = true;
-        counts.dropped++;
-        return;
-      }
-      waitingForKey = false;
-      decoder.decode(
-        new EncodedVideoChunk({
-          data,
-          timestamp: Math.round(capturedAt * 1000),
-          type: key ? "key" : "delta",
-        }),
-      );
-    },
-    latest: () => latest,
-    takeCounts: () => {
-      const taken = { ...counts };
-      counts.decoded = 0;
-      counts.delaySum = 0;
-      return taken;
-    },
-  };
-};
-
-type Session = { decoder: ReturnType<typeof openFrameDecoder>; stop: () => void };
+type Session = { decoder: FrameDecoder; stop: () => void };
 
 export const createWatchController = (streamId: string, track: string) => {
   const listeners = new Set<() => void>();

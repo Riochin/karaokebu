@@ -13,6 +13,8 @@ import {
   type TileSpec,
 } from "tiling-puzzle";
 
+import type { MediaFrame } from "#/pages/puzzle/model/media.ts";
+
 export type Screen = {
   cssWidth: number;
   cssHeight: number;
@@ -29,7 +31,7 @@ export type Scene = {
   placements: readonly Placement[];
   links: readonly Link[];
   specs: ReadonlyMap<string, TileSpec>;
-  media: { source: CanvasImageSource; width: number; height: number } | null;
+  media: MediaFrame | null;
   sinceSolvedMs: number | null;
   pinch: { edge: Edge; outcome: PinchOutcome; sinceMs: number } | null;
   reducedMotion: boolean;
@@ -229,9 +231,13 @@ export const drawScene = (ctx: CanvasRenderingContext2D, screen: Screen, scene: 
       return spec ? [viewRect(p, spec)] : [];
     }),
   );
-  if (scene.media) {
-    const rect = fitImage(bounds, scene.media, "cover");
-    ctx.drawImage(scene.media.source, rect.x, rect.y, rect.width, rect.height);
+  const selfSpec = scene.specs.get(scene.self.id);
+  const mediaRect =
+    scene.media?.fit === "self"
+      ? selfSpec && viewRect(scene.self, selfSpec)
+      : scene.media && fitImage(bounds, scene.media, "cover");
+  if (scene.media && mediaRect) {
+    ctx.drawImage(scene.media.source, mediaRect.x, mediaRect.y, mediaRect.width, mediaRect.height);
   }
   if (scene.sinceSolvedMs === null) {
     drawLinkedEdges(ctx, scene);

@@ -40,4 +40,13 @@ describe("parsePuzzleClientMessage", () => {
     const start = { image: { kind: "video", version: 2 }, type: "start" };
     expect(parsePuzzleClientMessage(JSON.stringify(start))).toEqual(start);
   });
+
+  it("accepts starting with a live stream on an https relay only", () => {
+    const live = { kind: "live", relayToken: "", relayUrl: "https://relay.example.com" };
+    expect(parsePuzzleClientMessage(JSON.stringify({ image: live, type: "start" }))).toBeDefined();
+    const insecure = { ...live, relayUrl: "http://relay.example.com" };
+    expect(
+      parsePuzzleClientMessage(JSON.stringify({ image: insecure, type: "start" })),
+    ).toBeUndefined();
+  });
 });

@@ -39,6 +39,11 @@ export const imageChoiceSchema = z.discriminatedUnion("kind", [
   z.object({ id: z.string().regex(/^[a-z0-9-]{1,32}$/), kind: z.literal("sample") }),
   z.object({ kind: z.literal("upload"), version: z.number().int().positive() }),
   z.object({ kind: z.literal("video"), version: z.number().int().positive() }),
+  z.object({
+    kind: z.literal("live"),
+    relayToken: z.string().trim().max(2048),
+    relayUrl: z.url({ protocol: /^https$/ }).max(2048),
+  }),
 ]);
 
 const secretSchema = z.string().min(16).max(128);

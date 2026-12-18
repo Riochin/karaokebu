@@ -5,7 +5,7 @@ import {
   decodeStreamFrame,
   RELAY_VERSIONS,
   type StreamFrame,
-} from "#/shared/lib/moq/index.ts";
+} from "#/shared/lib/moq/stream-frame.ts";
 
 type StreamSubscriberOptions = {
   url: URL;
