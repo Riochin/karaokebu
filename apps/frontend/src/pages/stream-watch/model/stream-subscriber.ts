@@ -54,15 +54,11 @@ export const openStreamSubscriber = async ({
     });
     connection.closed.then(fail, fail);
 
-    const request = origin.consume().request(Moq.Path.from(broadcastPath(streamId)));
+    const following = origin.consume().follow(Moq.Path.from(broadcastPath(streamId)));
     closers.push(() => {
-      request.close();
+      following.close();
     });
-    const broadcast = await request.broadcast();
-    const track = broadcast.track(VIDEO_TRACK).subscribe();
-    closers.push(() => {
-      track.close();
-    });
+    following.closed.then(fail, fail);
 
     const readFrames = async (group: Moq.Group.Consumer): Promise<void> => {
       const frame = await group.readFrame();
@@ -76,20 +72,33 @@ export const openStreamSubscriber = async ({
       }
       await readFrames(group);
     };
-    const readGroups = () => {
+    const current: { track?: Moq.Track.Subscriber } = {};
+    const readGroups = (track: Moq.Track.Subscriber) => {
       track
         .recvGroup()
         .then(async (group) => {
-          if (!group) {
-            fail(null);
-            return;
+          if (group) {
+            await readFrames(group);
+            readGroups(track);
           }
-          await readFrames(group);
-          readGroups();
         })
-        .catch(fail);
+        .catch((error: unknown) => {
+          if (current.track === track) {
+            fail(error);
+          }
+        });
     };
-    readGroups();
+    closers.push(() => {
+      current.track?.close();
+    });
+    const stopWatching = following.active.watch((broadcast) => {
+      current.track?.close();
+      current.track = broadcast?.track(VIDEO_TRACK).subscribe();
+      if (current.track) {
+        readGroups(current.track);
+      }
+    });
+    closers.push(stopWatching);
 
     return { close };
   } catch (error) {
