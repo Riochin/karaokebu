@@ -20,7 +20,7 @@ body::before {
   content: "";
   background-image: var(--texture-grain);
   mix-blend-mode: overlay;
-  opacity: 0.55;
+  opacity: 0.4;
 }
 
 @media (forced-colors: active) {

@@ -7,7 +7,7 @@ import { APP_NAME } from "#/shared/config/index.ts";
 import type { Route } from "./+types/room";
 
 export const meta = ({ params }: Route.MetaArgs) => [
-  { title: `ボールを転がす部屋 ${params.roomId} | ${APP_NAME}` },
+  { title: `Ball room ${params.roomId} | ${APP_NAME}` },
 ];
 
 export const loader = ({ params, request }: Route.LoaderArgs) => {
@@ -28,7 +28,7 @@ export const clientLoader = async ({ serverLoader }: Route.ClientLoaderArgs) => 
 
 clientLoader.hydrate = true as const;
 
-export const HydrateFallback = () => <p>部屋を準備しています…</p>;
+export const HydrateFallback = () => <p>Preparing the room…</p>;
 
 const Room = ({ loaderData }: Route.ComponentProps) => <RoomPage {...loaderData} />;
 

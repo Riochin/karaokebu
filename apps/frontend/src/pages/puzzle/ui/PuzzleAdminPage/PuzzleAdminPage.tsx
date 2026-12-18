@@ -14,14 +14,13 @@ import { imageUrl, SAMPLE_IMAGES } from "#/pages/puzzle/model/images.ts";
 import { DeviceList } from "#/pages/puzzle/ui/DeviceList/index.ts";
 import { LayoutPreview } from "#/pages/puzzle/ui/LayoutPreview/index.ts";
 import styles from "#/pages/puzzle/ui/PuzzleAdminPage/PuzzleAdminPage.module.css";
-import { APP_NAME } from "#/shared/config/index.ts";
 import {
   Button,
-  Card,
   ClayBadge,
   Disclosure,
   LinkButton,
   LiveStatus,
+  Logo,
   QrCode,
   VisuallyHidden,
 } from "#/shared/ui/index.ts";
@@ -44,7 +43,7 @@ export const PuzzleAdminPage = ({ roomId, joinUrl, client }: PuzzleAdminPageProp
     },
     "",
   );
-  const [startMessage, startAction] = useActionState(
+  const [startMessage, startAction, starting] = useActionState(
     (_previous: string, form: FormData) => client.start(form),
     "",
   );
@@ -71,31 +70,34 @@ export const PuzzleAdminPage = ({ roomId, joinUrl, client }: PuzzleAdminPageProp
   return (
     <main className={styles.root}>
       <header className={styles.header}>
-        <p className={styles.brand}>{APP_NAME}</p>
+        <p className={styles.brand}>
+          <Logo />
+        </p>
         <LiveStatus className={styles.connection}>
           {
             {
-              connecting: "接続しています…",
+              connecting: "Connecting…",
               open: "",
-              reconnecting: "接続が切れました。つなぎ直しています…",
-              rejected: "この部屋はほかの人がひらいています",
-              replaced: "別のタブで開いています",
+              reconnecting: "Connection lost. Reconnecting…",
+              rejected: "Someone else is hosting this room",
+              replaced: "Open in another tab",
             }[admin.status]
           }
         </LiveStatus>
       </header>
 
       {view === "gather" && (
-        <Card as="section" className={styles.panel}>
-          <h1 className={styles.title}>スマホでQRコードを読み取る</h1>
+        <section className={styles.panel}>
+          <h1 className={styles.title}>Scan to join</h1>
           <div className={styles.qr}>
-            <QrCode value={joinUrl} label={`参加用のURLのQRコード: ${joinUrl}`} />
+            <QrCode value={joinUrl} label={`QR code for the join URL: ${joinUrl}`} />
           </div>
           <p className={styles.code}>
-            コード <strong className={styles.codeValue}>{roomId}</strong>
+            Code <strong className={styles.codeValue}>{roomId}</strong>
           </p>
           <p className={styles.count}>
-            <span className={styles.countNumber}>{connected.length}</span>台が参加中
+            <span className={styles.countNumber}>{connected.length}</span>
+            {connected.length === 1 ? "phone" : "phones"} joined
           </p>
           <DeviceList
             tiles={connected}
@@ -107,22 +109,22 @@ export const PuzzleAdminPage = ({ roomId, joinUrl, client }: PuzzleAdminPageProp
             {canStart ? (
               <LinkButton to="?step=picture" variant="primary">
                 <ImageIcon weight="bold" aria-hidden="true" />
-                絵を選ぶ
+                Choose a picture
               </LinkButton>
             ) : (
-              <p className={styles.note}>{PUZZLE_LIMITS.minTiles}台集まると、次へ進めます。</p>
+              <p className={styles.note}>Need {PUZZLE_LIMITS.minTiles} phones to continue.</p>
             )}
           </div>
-        </Card>
+        </section>
       )}
 
       {view === "picture" && (
-        <Card as="section" className={styles.panel}>
-          <h1 className={styles.title}>絵を選ぶ</h1>
+        <section className={styles.panel}>
+          <h1 className={styles.title}>Choose a picture</h1>
           <form action={startAction} className={styles.form}>
             <fieldset className={styles.choices}>
               <legend>
-                <VisuallyHidden>映す絵</VisuallyHidden>
+                <VisuallyHidden>Picture</VisuallyHidden>
               </legend>
               {SAMPLE_IMAGES.map((sample, i) => (
                 <label key={sample.id} className={styles.choice}>
@@ -148,52 +150,54 @@ export const PuzzleAdminPage = ({ roomId, joinUrl, client }: PuzzleAdminPageProp
                     alt=""
                     className={styles.thumb}
                   />
-                  <span className={styles.choiceLabel}>アップロードした画像</span>
+                  <span className={styles.choiceLabel}>Your upload</span>
                   <span className={styles.choiceCheck}>
                     <ClayBadge tone="primary" icon="check" size="small" />
                   </span>
                 </label>
               )}
             </fieldset>
-            <Button type="submit" variant="primary">
-              {connected.length}台ではじめる
+            <Button type="submit" variant="primary" pending={starting}>
+              Start with {connected.length} phones
             </Button>
             <LiveStatus>{startMessage}</LiveStatus>
           </form>
           <div className={styles.secondary}>
             <Disclosure
-              summary="自分の画像を使う"
+              summary="Use your own image"
               icon={<UploadSimpleIcon weight="bold" aria-hidden="true" />}
               panelClassName={styles.uploadPanel}
             >
               <form action={uploadAction} className={styles.form}>
                 <label className={styles.field}>
-                  アップロードする画像
+                  Image to upload
                   <input type="file" name="file" accept="image/*" required />
                 </label>
-                <Button type="submit" disabled={uploading}>
-                  {uploading ? "アップロード中…" : "アップロード"}
+                <Button type="submit" pending={uploading}>
+                  Upload
                 </Button>
                 <LiveStatus>{uploadMessage}</LiveStatus>
               </form>
             </Disclosure>
             <LinkButton to="?">
               <QrCodeIcon weight="bold" aria-hidden="true" />
-              スマホを追加する
+              Add a phone
             </LinkButton>
           </div>
-        </Card>
+        </section>
       )}
 
       {(view === "playing" || view === "solved") && state?.puzzle && (
-        <Card as="section" className={styles.panel}>
+        <section className={styles.panel}>
           {view === "solved" && <ClayBadge tone="success" icon="check" />}
-          <h1 className={styles.title}>{view === "solved" ? "完成！" : "ならべて、つなげよう"}</h1>
+          <h1 className={styles.title}>
+            {view === "solved" ? "Solved!" : "Line them up and connect"}
+          </h1>
           <LiveStatus className={styles.progress}>
             {view === "solved"
               ? solvedSeconds !== null &&
-                `かかった時間 ${Math.floor(solvedSeconds / 60)}分${solvedSeconds % 60}秒`
-              : `あと${remaining}か所`}
+                `Time: ${Math.floor(solvedSeconds / 60)}m ${solvedSeconds % 60}s`
+              : `${remaining} to go`}
           </LiveStatus>
           {view === "solved" ? (
             <LayoutPreview
@@ -203,7 +207,7 @@ export const PuzzleAdminPage = ({ roomId, joinUrl, client }: PuzzleAdminPageProp
             />
           ) : (
             <Disclosure
-              summary="正解の配置を見る"
+              summary="Show the solution"
               icon={<EyeIcon weight="bold" aria-hidden="true" />}
               panelClassName={styles.uploadPanel}
             >
@@ -217,22 +221,22 @@ export const PuzzleAdminPage = ({ roomId, joinUrl, client }: PuzzleAdminPageProp
           <DeviceList
             tiles={state.tiles}
             statusOf={(tile) =>
-              placedIds.includes(tile.id) ? (tile.connected ? "" : "接続なし") : "参加待ち"
+              placedIds.includes(tile.id) ? (tile.connected ? "" : "Offline") : "Waiting"
             }
             onRemove={(id) => {
               client.remove(id);
             }}
           />
           <Disclosure
-            summary="スマホを追加する"
+            summary="Add a phone"
             icon={<QrCodeIcon weight="bold" aria-hidden="true" />}
             panelClassName={styles.addPanel}
           >
             <div className={styles.qr}>
-              <QrCode value={joinUrl} label={`参加用のURLのQRコード: ${joinUrl}`} />
+              <QrCode value={joinUrl} label={`QR code for the join URL: ${joinUrl}`} />
             </div>
             <p className={styles.code}>
-              コード <strong className={styles.codeValue}>{roomId}</strong>
+              Code <strong className={styles.codeValue}>{roomId}</strong>
             </p>
           </Disclosure>
           <form action={startAction} className={styles.secondary}>
@@ -241,9 +245,13 @@ export const PuzzleAdminPage = ({ roomId, joinUrl, client }: PuzzleAdminPageProp
               name="image"
               value={state.puzzle.image.kind === "sample" ? state.puzzle.image.id : "upload"}
             />
-            <Button type="submit" variant={view === "solved" ? "primary" : "secondary"}>
+            <Button
+              type="submit"
+              variant={view === "solved" ? "primary" : "secondary"}
+              pending={starting}
+            >
               <ShuffleIcon weight="bold" aria-hidden="true" />
-              {view === "solved" ? "もう一度" : "配置を変えてやり直す"}
+              {view === "solved" ? "Play again" : "Shuffle and restart"}
             </Button>
             <Button
               onClick={() => {
@@ -251,10 +259,10 @@ export const PuzzleAdminPage = ({ roomId, joinUrl, client }: PuzzleAdminPageProp
               }}
             >
               <ImageIcon weight="bold" aria-hidden="true" />
-              絵を選び直す
+              Change picture
             </Button>
           </form>
-        </Card>
+        </section>
       )}
     </main>
   );

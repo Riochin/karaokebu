@@ -20,12 +20,13 @@ export const CalibrationForm = ({ client, mmPerPx, viewportWidthPx }: Calibratio
   );
 
   return (
-    <Section title="画面の大きさを合わせる">
+    <Section title="Calibrate the screen size">
       <form className={styles.form} action={calibrateAction}>
-        <label htmlFor={inputId}>画面の横幅 (mm)</label>
+        <label htmlFor={inputId}>Screen width (mm)</label>
         <Hint id={hintId}>
-          定規を画面に当てて、表示されている部分の左端から右端までの長さを mm
-          で測って入力してください。端末ごとに画面の細かさが違うため、ボールが端末の間を同じ速さで動くように合わせます。
+          Hold a ruler against the screen and enter the width of the visible area in mm, from the
+          left edge to the right edge. Pixel density differs between devices, so this keeps the ball
+          moving at the same speed across them.
         </Hint>
         <div className={styles.row}>
           <input
@@ -42,13 +43,13 @@ export const CalibrationForm = ({ client, mmPerPx, viewportWidthPx }: Calibratio
             aria-describedby={hintId}
             required
           />
-          <Button type="submit">反映</Button>
+          <Button type="submit">Apply</Button>
         </div>
       </form>
       <LiveStatus>{message}</LiveStatus>
       <figure className={styles.reference}>
         <div className={styles.bar} style={{ width: `${50 / mmPerPx}px` }} />
-        <figcaption>この線が 50 mm になっていれば合っています (確認用)</figcaption>
+        <figcaption>If this line measures 50 mm, the calibration is correct</figcaption>
       </figure>
     </Section>
   );

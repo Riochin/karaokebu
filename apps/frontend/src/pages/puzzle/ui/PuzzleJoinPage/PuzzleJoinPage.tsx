@@ -1,10 +1,10 @@
 import { useId, useSyncExternalStore } from "react";
 
 import { ArrowLeftIcon, QrCodeIcon } from "@phosphor-icons/react";
-import { Form, Navigate } from "react-router";
+import { Form, Navigate, useNavigation } from "react-router";
 
 import styles from "#/pages/puzzle/ui/PuzzleJoinPage/PuzzleJoinPage.module.css";
-import { Button, Card, ClayBadge, LinkButton, LiveStatus } from "#/shared/ui/index.ts";
+import { Button, ClayBadge, LinkButton, LiveStatus } from "#/shared/ui/index.ts";
 
 import type { JoinScanner } from "#/pages/puzzle/model/join.ts";
 
@@ -17,19 +17,20 @@ export const PuzzleJoinPage = ({ scanner, rejected }: PuzzleJoinPageProps) => {
   const scan = useSyncExternalStore(scanner.subscribe, scanner.getSnapshot);
   const codeId = useId();
   const errorId = useId();
+  const navigation = useNavigation();
 
   return (
     <main className={styles.root}>
       {scan.roomId !== null && <Navigate to={`/puzzles/${scan.roomId}`} replace />}
-      <Card as="section" className={styles.panel}>
-        <h1 className={styles.title}>部屋に参加する</h1>
+      <section className={styles.panel}>
+        <h1 className={styles.title}>Join a room</h1>
         <div className={styles.finder}>
           <video
             ref={scanner.attachVideo}
             className={styles.video}
             muted
             playsInline
-            aria-label="QRコードを写すカメラの映像"
+            aria-label="Camera view for scanning the QR code"
           />
           {scan.camera === "idle" && (
             <div className={styles.finderAction}>
@@ -40,7 +41,7 @@ export const PuzzleJoinPage = ({ scanner, rejected }: PuzzleJoinPageProps) => {
                 }}
               >
                 <QrCodeIcon weight="bold" aria-hidden="true" />
-                QRコードを読み取る
+                Scan QR code
               </Button>
             </div>
           )}
@@ -59,15 +60,15 @@ export const PuzzleJoinPage = ({ scanner, rejected }: PuzzleJoinPageProps) => {
           {
             {
               idle: "",
-              scanning: "QRコードを写してください",
-              starting: "カメラを準備しています…",
-              unavailable: "カメラを使えません",
+              scanning: "Point the camera at the QR code",
+              starting: "Starting the camera…",
+              unavailable: "Camera unavailable",
             }[scan.camera]
           }
         </LiveStatus>
         <Form method="post" className={styles.form}>
           <label htmlFor={codeId} className={styles.label}>
-            部屋のコード
+            Room code
           </label>
           <div className={styles.field}>
             <input
@@ -83,17 +84,19 @@ export const PuzzleJoinPage = ({ scanner, rejected }: PuzzleJoinPageProps) => {
               aria-invalid={rejected}
               aria-describedby={errorId}
             />
-            <Button type="submit">参加する</Button>
+            <Button type="submit" pending={navigation.state !== "idle"}>
+              Join
+            </Button>
           </div>
           <p id={errorId} className={styles.error} role="alert">
-            {rejected && "コードが正しくありません"}
+            {rejected && "That code isn't valid"}
           </p>
         </Form>
-      </Card>
+      </section>
       <div className={styles.back}>
         <LinkButton to="/">
           <ArrowLeftIcon weight="bold" aria-hidden="true" />
-          もどる
+          Back
         </LinkButton>
       </div>
     </main>

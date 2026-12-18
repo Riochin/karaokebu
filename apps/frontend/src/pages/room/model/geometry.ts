@@ -105,9 +105,9 @@ export const KEYBOARD_STEP_MM = { fine: 1, normal: 5 };
 export const poseForKey = (
   pose: Pose,
   { key, shiftKey }: { key: string; shiftKey: boolean },
-): { pose: Pose; action: "移動しました" | "回転しました" } | null => {
+): { pose: Pose; action: "Moved" | "Rotated" } | null => {
   if (key.toLowerCase() === "r") {
-    return { action: "回転しました", pose: rotateQuarter(pose, shiftKey ? -1 : 1) };
+    return { action: "Rotated", pose: rotateQuarter(pose, shiftKey ? -1 : 1) };
   }
   const step = shiftKey ? KEYBOARD_STEP_MM.fine : KEYBOARD_STEP_MM.normal;
   const deltas: Partial<Record<string, [number, number]>> = {
@@ -119,7 +119,7 @@ export const poseForKey = (
   const delta = deltas[key];
   return delta
     ? {
-        action: "移動しました",
+        action: "Moved",
         pose: { ...pose, x: pose.x + delta[0] * step, y: pose.y + delta[1] * step },
       }
     : null;
@@ -128,4 +128,4 @@ export const poseForKey = (
 export const rotationDegrees = (pose: Pose) => Math.round((pose.rotation * 180) / Math.PI);
 
 export const describePose = (pose: Pose) =>
-  `x ${Math.round(pose.x)} mm、y ${Math.round(pose.y)} mm、回転 ${rotationDegrees(pose)} 度`;
+  `x ${Math.round(pose.x)} mm, y ${Math.round(pose.y)} mm, rotated ${rotationDegrees(pose)}°`;

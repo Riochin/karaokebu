@@ -9,12 +9,12 @@ type PushControlsProps = {
 };
 
 export const PushControls = ({ client, disabled }: PushControlsProps) => (
-  <div className={styles.root} role="group" aria-label="ボールを押すボタン">
+  <div className={styles.root} role="group" aria-label="Push the ball">
     {[
-      { area: styles.up, label: "ボールを上に押す", symbol: "↑", x: 0, y: -250 },
-      { area: styles.left, label: "ボールを左に押す", symbol: "←", x: -250, y: 0 },
-      { area: styles.right, label: "ボールを右に押す", symbol: "→", x: 250, y: 0 },
-      { area: styles.down, label: "ボールを下に押す", symbol: "↓", x: 0, y: 250 },
+      { area: styles.up, label: "Push the ball up", symbol: "↑", x: 0, y: -250 },
+      { area: styles.left, label: "Push the ball left", symbol: "←", x: -250, y: 0 },
+      { area: styles.right, label: "Push the ball right", symbol: "→", x: 250, y: 0 },
+      { area: styles.down, label: "Push the ball down", symbol: "↓", x: 0, y: 250 },
     ].map(({ area, label, symbol, x, y }) => (
       <Button
         key={label}

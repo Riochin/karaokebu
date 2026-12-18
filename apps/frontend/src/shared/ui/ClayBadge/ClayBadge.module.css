@@ -2,7 +2,7 @@
   display: inline-grid;
   flex: none;
   place-items: center;
-  color: var(--color-on-primary);
+  color: var(--color-ink);
   border-radius: 50%;
 }
 
@@ -26,8 +26,9 @@
 
 .primary {
   composes: badge;
-  background: var(--gradient-clay-primary);
-  box-shadow: var(--shadow-clay-primary);
+  color: var(--color-on-surface);
+  background: var(--gradient-clay);
+  box-shadow: var(--shadow-clay);
 }
 
 .small {

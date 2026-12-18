@@ -42,14 +42,9 @@
 .panel {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 1rem;
+  gap: 1.25rem;
   justify-items: center;
   text-align: center;
-}
-
-.stageWide .panel {
-  padding-right: 0.75rem;
-  padding-left: 0.75rem;
 }
 
 .panel p {
@@ -57,7 +52,7 @@
 }
 
 .title {
-  font-size: 1.5rem;
+  font-size: 1.75rem;
   font-weight: 700;
   line-height: 1.4;
 }
@@ -139,7 +134,7 @@
   font-size: 0.875rem;
   font-weight: 700;
   line-height: 1.5;
-  color: var(--color-ink);
+  color: var(--color-on-surface);
   pointer-events: none;
   background: var(--gradient-clay);
   border-radius: 1.25rem;

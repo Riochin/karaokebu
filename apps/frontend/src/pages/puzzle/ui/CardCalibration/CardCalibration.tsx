@@ -13,11 +13,12 @@ export const CardCalibration = ({ initialWidthPx, onConfirm }: CardCalibrationPr
   return (
     <div className={styles.root}>
       <p className={styles.guide}>
-        ICカードを横向きで枠の左端にそろえて置き、枠の右端がカードの右端に重なるように幅を合わせてください。
+        Place a card, such as a transit card, sideways against the left edge of the box. Then adjust
+        the width until the right edges line up.
       </p>
       <div className={styles.card} style={{ width: `${widthPx}px` }} aria-hidden="true" />
       <label className={styles.field}>
-        枠の幅
+        Box width
         <input
           className={styles.slider}
           type="range"
@@ -36,7 +37,7 @@ export const CardCalibration = ({ initialWidthPx, onConfirm }: CardCalibrationPr
           onConfirm(widthPx);
         }}
       >
-        この幅で決める
+        Use this width
       </Button>
     </div>
   );

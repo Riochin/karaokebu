@@ -13,22 +13,22 @@ export const RoomInvite = ({ roomId, roomUrl, deviceCount }: RoomInviteProps) =>
   const [copyMessage, copyAction] = useActionState(async () => {
     try {
       await navigator.clipboard.writeText(roomUrl);
-      return "URL をコピーしました";
+      return "URL copied";
     } catch {
-      return "コピーできませんでした。URL を選択してコピーしてください";
+      return "Could not copy. Select the URL and copy it manually";
     }
   }, "");
 
   return (
-    <Section title="部屋に参加する" align="start">
+    <Section title="Join the room" align="start">
       <p>
-        ほかの端末のカメラで QR コードを読み取るか、URL を開いてください。部屋 <code>{roomId}</code>{" "}
-        には今 {deviceCount} 台が接続しています。
+        Scan the QR code with the camera on another device, or open the URL. Devices connected to
+        room <code>{roomId}</code>: {deviceCount}.
       </p>
-      <QrCode value={roomUrl} label={`部屋の URL の QR コード: ${roomUrl}`} />
+      <QrCode value={roomUrl} label={`QR code for the room URL: ${roomUrl}`} />
       <p className={styles.url}>{roomUrl}</p>
       <form action={copyAction}>
-        <Button type="submit">URL をコピー</Button>
+        <Button type="submit">Copy URL</Button>
       </form>
       <LiveStatus>{copyMessage}</LiveStatus>
     </Section>

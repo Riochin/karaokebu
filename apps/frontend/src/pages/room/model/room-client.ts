@@ -399,15 +399,15 @@ export const createRoomClient = (roomId: string) => {
     calibrate: (widthMm: number) => {
       const { min, max } = SCREEN_WIDTH_RANGE_MM;
       if (!Number.isFinite(widthMm) || widthMm < min || widthMm > max) {
-        return `${min} から ${max} までの数値を入力してください`;
+        return `Enter a number from ${min} to ${max}`;
       }
       updateSettings({ mmPerPx: widthMm / window.innerWidth });
-      return `画面の横幅を ${widthMm} mm にしました`;
+      return `Screen width set to ${widthMm} mm`;
     },
     deviceId: self.id,
     getSnapshot: () => snapshot,
-    placeDevice: (device: Device, pose: Pose, action: "移動しました" | "回転しました") => {
-      setLayout([{ id: device.id, pose }], `${device.label} を${action}: ${describePose(pose)}`);
+    placeDevice: (device: Device, pose: Pose, action: "Moved" | "Rotated") => {
+      setLayout([{ id: device.id, pose }], `${action} ${device.label}: ${describePose(pose)}`);
     },
     push,
     requestMotionPermission: () => {

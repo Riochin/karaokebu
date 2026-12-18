@@ -3,11 +3,12 @@ import { roomIdSchema } from "room-protocol";
 
 import { createAdminClient, PuzzleAdminPage } from "#/pages/puzzle/index.ts";
 import { APP_NAME } from "#/shared/config/index.ts";
+import { LoadingScreen } from "#/shared/ui/index.ts";
 
 import type { Route } from "./+types/puzzle-admin";
 
 export const meta = ({ params }: Route.MetaArgs) => [
-  { title: `部屋 ${params.roomId} をひらく | ${APP_NAME}` },
+  { title: `Host room ${params.roomId} | ${APP_NAME}` },
 ];
 
 export const loader = ({ params, request }: Route.LoaderArgs) => {
@@ -25,7 +26,7 @@ export const clientLoader = async ({ serverLoader }: Route.ClientLoaderArgs) => 
 
 clientLoader.hydrate = true as const;
 
-export const HydrateFallback = () => <p>管理画面を準備しています…</p>;
+export const HydrateFallback = () => <LoadingScreen message="Getting the host screen ready…" />;
 
 const PuzzleAdmin = ({ loaderData }: Route.ComponentProps) => <PuzzleAdminPage {...loaderData} />;
 

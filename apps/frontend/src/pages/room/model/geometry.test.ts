@@ -124,7 +124,7 @@ describe("poseForKey", () => {
 
   it("矢印キーで動かし、Shift を押すと細かく動かす", () => {
     expect(poseForKey(pose, { key: "ArrowRight", shiftKey: false })).toEqual({
-      action: "移動しました",
+      action: "Moved",
       pose: { rotation: 0, x: 10 + KEYBOARD_STEP_MM.normal, y: 20 },
     });
     expect(poseForKey(pose, { key: "ArrowUp", shiftKey: true })?.pose.y).toBe(

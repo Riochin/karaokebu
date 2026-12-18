@@ -7,13 +7,13 @@
 .svg {
   width: 100%;
   max-height: 50vh;
-  background: var(--color-tint);
+  background: var(--color-well);
   border-radius: 1.25rem;
 }
 
 .body {
   fill: var(--color-surface);
-  stroke: var(--color-ink-muted);
+  stroke: var(--color-on-surface);
   stroke-width: 1;
 }
 

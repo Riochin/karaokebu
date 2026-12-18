@@ -3,11 +3,12 @@ import { roomIdSchema } from "room-protocol";
 
 import { createTileClient, PuzzleTilePage } from "#/pages/puzzle/index.ts";
 import { APP_NAME } from "#/shared/config/index.ts";
+import { LoadingScreen } from "#/shared/ui/index.ts";
 
 import type { Route } from "./+types/puzzle-tile";
 
 export const meta = ({ params }: Route.MetaArgs) => [
-  { title: `部屋 ${params.roomId} | ${APP_NAME}` },
+  { title: `Room ${params.roomId} | ${APP_NAME}` },
   { content: "width=device-width, initial-scale=1, viewport-fit=cover", name: "viewport" },
   { content: "yes", name: "mobile-web-app-capable" },
   { content: "yes", name: "apple-mobile-web-app-capable" },
@@ -30,7 +31,7 @@ export const clientLoader = async ({ serverLoader }: Route.ClientLoaderArgs) => 
 
 clientLoader.hydrate = true as const;
 
-export const HydrateFallback = () => <p>部屋に入る準備をしています…</p>;
+export const HydrateFallback = () => <LoadingScreen message="Getting ready to join…" />;
 
 const PuzzleTile = ({ loaderData }: Route.ComponentProps) => <PuzzleTilePage {...loaderData} />;
 

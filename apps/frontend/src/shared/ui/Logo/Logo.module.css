@@ -1,0 +1,15 @@
+.logo {
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.06em;
+}
+
+.small {
+  composes: logo;
+  font-size: 1.5rem;
+}
+
+.large {
+  composes: logo;
+  font-size: 6rem;
+}

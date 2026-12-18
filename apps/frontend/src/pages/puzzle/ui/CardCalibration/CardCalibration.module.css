@@ -13,8 +13,8 @@
 .card {
   max-width: 100%;
   aspect-ratio: 85.6 / 53.98;
-  background: var(--color-puzzle-card);
-  border: 2px solid var(--color-puzzle-card-edge);
+  background: var(--color-glass);
+  border: 2px solid var(--color-ink);
   border-radius: 0.25rem;
 }
 
@@ -28,5 +28,5 @@
 .slider {
   width: 100%;
   min-height: 2.75rem;
-  accent-color: var(--color-primary);
+  accent-color: var(--color-accent);
 }

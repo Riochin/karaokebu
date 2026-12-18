@@ -11,12 +11,12 @@
 
 .panel {
   display: grid;
-  gap: 1rem;
+  gap: 1.25rem;
 }
 
 .title {
   margin: 0;
-  font-size: 1.5rem;
+  font-size: 1.75rem;
   font-weight: 700;
   line-height: 1.4;
   text-align: center;
@@ -26,7 +26,7 @@
   position: relative;
   aspect-ratio: 4 / 3;
   overflow: hidden;
-  background: var(--color-tint);
+  background: var(--color-well);
   border-radius: 1.25rem;
 }
 
@@ -71,10 +71,10 @@
   padding: 0 1rem;
   font: inherit;
   font-size: 1.125rem;
-  color: var(--color-ink);
+  color: var(--color-on-surface);
   letter-spacing: 0.1em;
   background: var(--color-surface);
-  border: 1px solid var(--color-ink-muted);
+  border: 2px solid var(--color-surface);
   border-radius: 1rem;
 }
 
@@ -88,11 +88,18 @@
 }
 
 .error {
-  min-height: 1.5rem;
+  justify-self: start;
+  padding: 0.125rem 0.75rem;
   margin: 0;
   font-size: 0.875rem;
   font-weight: 700;
-  color: var(--color-danger);
+  background: var(--color-danger);
+  border-radius: 0.75rem;
+}
+
+.error:empty {
+  visibility: hidden;
+  min-height: 1.75rem;
 }
 
 .back {

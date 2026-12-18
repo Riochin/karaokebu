@@ -20,7 +20,7 @@ export const LayoutPreview = ({ placements, tiles, imageUrl }: LayoutPreviewProp
         className={styles.svg}
         viewBox={viewBox}
         role="img"
-        aria-label={`正解の配置 (${shapes.length} 台)`}
+        aria-label={`Solution layout (${shapes.length} phones)`}
       >
         <defs>
           <clipPath id={clipId}>
@@ -61,7 +61,9 @@ export const LayoutPreview = ({ placements, tiles, imageUrl }: LayoutPreviewProp
           <line key={s.id} className={styles.marker} {...s.marker} />
         ))}
       </svg>
-      <figcaption className={styles.caption}>オレンジの線がスマホの上端です。</figcaption>
+      <figcaption className={styles.caption}>
+        The orange line marks the top of each phone.
+      </figcaption>
     </figure>
   );
 };

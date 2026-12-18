@@ -21,9 +21,11 @@ export const RoomPage = ({ roomId, roomUrl, client }: RoomPageProps) => {
 
   return (
     <main className={styles.root}>
-      <VisuallyHidden as="h1">ボールを転がす部屋 {roomId}</VisuallyHidden>
+      <VisuallyHidden as="h1">Ball room {roomId}</VisuallyHidden>
       <VisuallyHidden as="p">
-        端末を傾けるか、画面を指ではじくとボールが転がります。画面右下の矢印ボタンでも押せます。画面の端の緑の線の部分を通ると、隣の端末へボールが移ります。
+        Tilt the device or flick the screen to roll the ball. You can also push it with the arrow
+        buttons at the bottom right. When the ball passes through a green line at the edge of the
+        screen, it moves to the neighboring device.
       </VisuallyHidden>
       <canvas
         ref={client.attachCanvas}
@@ -48,7 +50,7 @@ export const RoomPage = ({ roomId, roomUrl, client }: RoomPageProps) => {
       <PushControls client={client} disabled={!room.holding} />
 
       <div className={styles.toolbar}>
-        <Disclosure summary="メニュー" defaultOpen panelClassName={styles.panel}>
+        <Disclosure summary="Menu" defaultOpen panelClassName={styles.panel}>
           <RoomInvite roomId={roomId} roomUrl={roomUrl} deviceCount={room.devices.length} />
           <MotionSettings
             client={client}
@@ -63,7 +65,7 @@ export const RoomPage = ({ roomId, roomUrl, client }: RoomPageProps) => {
           <LayoutEditor client={client} devices={room.devices} message={room.layoutMessage} />
           {room.wakeLock === "unsupported" && (
             <Hint>
-              このブラウザは画面の消灯を止められません。端末の自動ロックの設定を長くしてください。
+              This browser cannot keep the screen awake. Set a longer auto-lock time on the device.
             </Hint>
           )}
         </Disclosure>
@@ -73,22 +75,24 @@ export const RoomPage = ({ roomId, roomUrl, client }: RoomPageProps) => {
             client.spawnBall();
           }}
         >
-          この端末にボールを出す
+          Drop a ball on this device
         </Button>
       </div>
 
       <LiveStatus className={styles.status}>
         {
           {
-            connecting: "接続しています…",
-            open: "接続しました",
-            reconnecting: "接続が切れました。再接続しています…",
-            rejected: "部屋に入れませんでした (満員か、この端末の ID がほかの接続で使われています)",
-            replaced: "同じ端末が別のタブで接続したため、このタブは切断しました",
+            connecting: "Connecting…",
+            open: "Connected",
+            reconnecting: "Connection lost. Reconnecting…",
+            rejected:
+              "Could not join the room (it is full, or this device's ID is in use by another connection)",
+            replaced:
+              "This tab was disconnected because the same device connected from another tab",
           }[room.status]
         }
-        {room.status === "open" && ` (${room.devices.length} 台)`}
-        {room.holding && "・ボールはこの端末にあります"}
+        {room.status === "open" && ` (${room.devices.length} devices)`}
+        {room.holding && " · The ball is on this device"}
       </LiveStatus>
     </main>
   );

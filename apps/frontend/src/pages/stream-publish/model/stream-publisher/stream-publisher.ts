@@ -82,7 +82,7 @@ export const openStreamPublisher = async ({
       timescale: Moq.Time.Timescale.MILLI,
     });
     if (!track) {
-      throw new Error("映像の track を用意できませんでした");
+      throw new Error("Could not set up the video track");
     }
     const writer = createGroupWriter(track);
     closers.push(() => {

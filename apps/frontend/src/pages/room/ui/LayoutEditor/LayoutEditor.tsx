@@ -44,16 +44,17 @@ export const LayoutEditor = ({ client, devices, message }: LayoutEditorProps) =>
   const viewHeight = bounds.maxY - bounds.minY;
 
   return (
-    <Section title="端末の配置">
+    <Section title="Device layout">
       <Hint id={helpId}>
-        実際に机に並べた位置に合わせて、四角をドラッグしてください。緑の線の部分をボールが通り抜けます。キーボードでは四角を選んで矢印キーで
-        {KEYBOARD_STEP_MM.normal} mm (Shift を押しながらで {KEYBOARD_STEP_MM.fine} mm) 動かし、R
-        キーで 90 度回転できます。
+        Drag the rectangles to match how the devices are placed on the table. The ball passes
+        through the green lines. With the keyboard, select a rectangle, move it{" "}
+        {KEYBOARD_STEP_MM.normal} mm with the arrow keys ({KEYBOARD_STEP_MM.fine} mm with Shift),
+        and rotate it 90° with the R key.
       </Hint>
       <svg
         className={styles.canvas}
         viewBox={`${bounds.minX} ${bounds.minY} ${viewWidth} ${viewHeight}`}
-        aria-label="端末の配置図"
+        aria-label="Device layout diagram"
         role="group"
       >
         {shown.map((device) => {
@@ -65,8 +66,8 @@ export const LayoutEditor = ({ client, devices, message }: LayoutEditorProps) =>
               transform={`translate(${device.pose.x} ${device.pose.y}) rotate(${rotationDegrees(device.pose)})`}
               tabIndex={0}
               role="button"
-              aria-roledescription="移動できる端末"
-              aria-label={`${device.label}${isSelf ? " (この端末)" : ""}、${describePose(device.pose)}`}
+              aria-roledescription="movable device"
+              aria-label={`${device.label}${isSelf ? " (this device)" : ""}, ${describePose(device.pose)}`}
               aria-describedby={helpId}
               onPointerDown={(event) => {
                 const rect = event.currentTarget.ownerSVGElement?.getBoundingClientRect();
@@ -98,7 +99,7 @@ export const LayoutEditor = ({ client, devices, message }: LayoutEditorProps) =>
               }}
               onPointerUp={() => {
                 if (drag?.id === device.id) {
-                  client.placeDevice(device, drag.current, "移動しました");
+                  client.placeDevice(device, drag.current, "Moved");
                   setDrag(null);
                 }
               }}
@@ -138,33 +139,33 @@ export const LayoutEditor = ({ client, devices, message }: LayoutEditorProps) =>
       <div className={styles.actions}>
         <Button
           onClick={() => {
-            client.setLayout(arrangeInRow(devices), "すべての端末を横一列に並べました");
+            client.setLayout(arrangeInRow(devices), "Arranged all devices in a row");
           }}
         >
-          横一列に並べる
+          Arrange in a row
         </Button>
       </div>
-      <ul className={styles.list} aria-label="端末の一覧">
+      <ul className={styles.list} aria-label="Devices">
         {devices.map((device) => (
           <li key={device.id} className={styles.item}>
             <span>
               {device.label}
-              {device.id === client.deviceId ? " (この端末)" : ""}
-              {device.holdsBall ? " ・ボールあり" : ""}
+              {device.id === client.deviceId ? " (this device)" : ""}
+              {device.holdsBall ? " · has the ball" : ""}
             </span>
             <span className={styles.itemActions}>
               <Button
-                aria-label={`${device.label} を左に 90 度回転`}
+                aria-label={`Rotate ${device.label} 90° left`}
                 onClick={() => {
-                  client.placeDevice(device, rotateQuarter(device.pose, -1), "回転しました");
+                  client.placeDevice(device, rotateQuarter(device.pose, -1), "Rotated");
                 }}
               >
                 ⟲ 90°
               </Button>
               <Button
-                aria-label={`${device.label} を右に 90 度回転`}
+                aria-label={`Rotate ${device.label} 90° right`}
                 onClick={() => {
-                  client.placeDevice(device, rotateQuarter(device.pose, 1), "回転しました");
+                  client.placeDevice(device, rotateQuarter(device.pose, 1), "Rotated");
                 }}
               >
                 ⟳ 90°

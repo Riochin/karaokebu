@@ -9,15 +9,18 @@ type MotionSettingsProps = {
 };
 
 export const MotionSettings = ({ client, settings, permission }: MotionSettingsProps) => (
-  <Section title="操作" align="start">
-    <Hint>画面を指ではじくか、画面右下の矢印ボタンでもボールを動かせます。</Hint>
+  <Section title="Controls" align="start">
+    <Hint>
+      You can also move the ball by flicking the screen or using the arrow buttons at the bottom
+      right.
+    </Hint>
     <Checkbox
       checked={settings.motionEnabled}
       onChange={(motionEnabled) => {
         client.updateSettings({ motionEnabled });
       }}
     >
-      端末を傾けてボールを動かす
+      Tilt the device to move the ball
     </Checkbox>
     {settings.motionEnabled && permission === "prompt" && (
       <Button
@@ -25,16 +28,16 @@ export const MotionSettings = ({ client, settings, permission }: MotionSettingsP
           client.requestMotionPermission();
         }}
       >
-        傾きセンサーの使用を許可する
+        Allow the tilt sensor
       </Button>
     )}
     {settings.motionEnabled && permission === "denied" && (
-      <Hint>傾きセンサーが許可されませんでした。画面を指ではじいて遊べます。</Hint>
+      <Hint>The tilt sensor was not allowed. Flick the screen to play.</Hint>
     )}
     {settings.motionEnabled && permission === "unsupported" && (
       <Hint>
-        この端末やブラウザでは傾きセンサーを使えません (HTTPS
-        で開く必要があります)。画面を指ではじいて遊べます。
+        The tilt sensor is not available on this device or browser (the page must be opened over
+        HTTPS). Flick the screen to play.
       </Hint>
     )}
     <Checkbox
@@ -44,7 +47,7 @@ export const MotionSettings = ({ client, settings, permission }: MotionSettingsP
         client.updateSettings({ motionInvert });
       }}
     >
-      傾きの向きを反転する (傾けた向きと逆に転がるとき)
+      Invert the tilt direction (if the ball rolls the wrong way)
     </Checkbox>
   </Section>
 );
