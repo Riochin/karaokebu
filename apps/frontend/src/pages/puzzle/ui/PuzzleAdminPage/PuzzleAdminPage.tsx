@@ -5,7 +5,8 @@ import { PUZZLE_LIMITS } from "tiling-puzzle";
 import { imageUrl, SAMPLE_IMAGES } from "#/pages/puzzle/model/images.ts";
 import { LayoutPreview } from "#/pages/puzzle/ui/LayoutPreview/index.ts";
 import styles from "#/pages/puzzle/ui/PuzzleAdminPage/PuzzleAdminPage.module.css";
-import { Button, LiveStatus, QrCode, Section } from "#/shared/ui/index.ts";
+import { APP_NAME } from "#/shared/config/index.ts";
+import { Button, Disclosure, LiveStatus, QrCode, Section } from "#/shared/ui/index.ts";
 
 import type { AdminClient } from "#/pages/puzzle/model/admin-client.ts";
 
@@ -39,97 +40,106 @@ export const PuzzleAdminPage = ({ roomId, joinUrl, client }: PuzzleAdminPageProp
 
   return (
     <main className={styles.root}>
-      <h1 className={styles.title}>敷き詰めパズル 管理画面</h1>
-      <LiveStatus>
-        {
+      <header className={styles.header}>
+        <p className={styles.brand}>{APP_NAME}</p>
+        <h1 className={styles.title}>部屋 {roomId}</h1>
+        <LiveStatus className={admin.status === "open" ? styles.connectionOpen : styles.connection}>
           {
-            connecting: "接続しています…",
-            open: `部屋 ${roomId} に接続しました`,
-            reconnecting: "接続が切れました。再接続しています…",
-            rejected: "この部屋にはほかの管理者がいます",
-            replaced: "別のタブで接続し直しました",
-          }[admin.status]
-        }
-      </LiveStatus>
+            {
+              connecting: "接続しています…",
+              open: "接続しました",
+              reconnecting: "接続が切れました。再接続しています…",
+              rejected: "この部屋はほかの人がひらいています",
+              replaced: "別のタブで接続し直しました",
+            }[admin.status]
+          }
+        </LiveStatus>
+      </header>
 
       <div className={styles.columns}>
-        <Section title="表示用の端末を集める" align="start">
+        <Section title="1. スマホを集める" surface="card">
           <p>
-            {PUZZLE_LIMITS.minTiles}〜{PUZZLE_LIMITS.maxTiles} 台の端末で QR
-            コードを読み取ってください。この管理画面の端末は並べません。
+            {PUZZLE_LIMITS.minTiles}〜{PUZZLE_LIMITS.maxTiles}
+            台のスマホでQRコードを読み取ってください。この画面をひらいている端末は並べません。
           </p>
-          <QrCode value={joinUrl} label={`参加用の URL の QR コード: ${joinUrl}`} />
+          <div className={styles.qr}>
+            <QrCode value={joinUrl} label={`参加用のURLのQRコード: ${joinUrl}`} />
+          </div>
           <p className={styles.url}>{joinUrl}</p>
-          <table className={styles.table}>
-            <caption className={styles.caption}>参加中の端末 ({connected.length} 台)</caption>
-            <thead>
-              <tr>
-                <th scope="col">端末</th>
-                <th scope="col">本体 (mm)</th>
-                <th scope="col">大きさの決め方</th>
-              </tr>
-            </thead>
-            <tbody>
-              {state?.tiles.map((t) => (
-                <tr key={t.id} className={t.connected ? undefined : styles.offline}>
-                  <td>
-                    {t.label}
-                    {!t.connected && " (切断中)"}
-                  </td>
-                  <td>
-                    {t.spec.bodyWidthMm.toFixed(1)} × {t.spec.bodyHeightMm.toFixed(1)}
-                  </td>
-                  <td>{{ card: "カード", catalog: "機種表", estimate: "推定" }[t.sizeSource]}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          <h3 className={styles.count}>
+            <span className={styles.countNumber}>{connected.length}</span>台が参加中
+          </h3>
+          <ul className={styles.devices}>
+            {state?.tiles.map((t) => (
+              <li key={t.id} className={t.connected ? styles.device : styles.deviceOffline}>
+                <span className={styles.deviceLabel}>
+                  {t.label}
+                  {!t.connected && "、切断中"}
+                </span>
+                <span className={styles.deviceMeta}>
+                  本体 {t.spec.bodyWidthMm.toFixed(1)} × {t.spec.bodyHeightMm.toFixed(1)} mm、
+                  {
+                    { card: "カードで合わせた", catalog: "機種表から決めた", estimate: "推定した" }[
+                      t.sizeSource
+                    ]
+                  }
+                  大きさ
+                </span>
+              </li>
+            ))}
+          </ul>
         </Section>
 
-        <Section title="画像を選んで始める" align="start">
-          <form action={uploadAction} className={styles.form}>
-            <label className={styles.field}>
-              手元の画像をアップロード
-              <input type="file" name="file" accept="image/*" required />
-            </label>
-            <Button type="submit" disabled={uploading || admin.status !== "open"}>
-              {uploading ? "アップロード中…" : "アップロード"}
-            </Button>
-            <LiveStatus>{uploadMessage}</LiveStatus>
-          </form>
+        <Section title="2. 絵を選んではじめる" surface="card">
           <form action={startAction} className={styles.form}>
             <fieldset className={styles.choices}>
-              <legend>映す画像</legend>
+              <legend className={styles.legend}>映す絵</legend>
               {SAMPLE_IMAGES.map((sample, i) => (
                 <label key={sample.id} className={styles.choice}>
-                  <input type="radio" name="image" value={sample.id} defaultChecked={i === 0} />
                   <img src={sample.url} alt="" className={styles.thumb} />
-                  {sample.label}
+                  <span className={styles.choiceLabel}>
+                    <input type="radio" name="image" value={sample.id} defaultChecked={i === 0} />
+                    {sample.label}
+                  </span>
                 </label>
               ))}
               {admin.uploadVersion !== null && (
                 <label className={styles.choice}>
-                  <input type="radio" name="image" value="upload" />
                   <img
                     src={imageUrl(roomId, { kind: "upload", version: admin.uploadVersion })}
                     alt=""
                     className={styles.thumb}
                   />
-                  アップロードした画像
+                  <span className={styles.choiceLabel}>
+                    <input type="radio" name="image" value="upload" />
+                    アップロードした画像
+                  </span>
                 </label>
               )}
             </fieldset>
-            <Button type="submit" disabled={!canStart}>
-              {phase === "lobby" ? "開始する (配置を決める)" : "新しい配置でやり直す"}
+            <Button type="submit" variant="primary" disabled={!canStart}>
+              {phase === "lobby" ? "はじめる" : "新しい配置でやり直す"}
             </Button>
             {!canStart && (
               <p className={styles.note}>
-                開始するには {PUZZLE_LIMITS.minTiles}〜{PUZZLE_LIMITS.maxTiles}{" "}
-                台の端末が接続している必要があります。
+                はじめるには、{PUZZLE_LIMITS.minTiles}〜{PUZZLE_LIMITS.maxTiles}
+                台のスマホが参加している必要があります。
               </p>
             )}
             <LiveStatus>{startMessage}</LiveStatus>
           </form>
+          <Disclosure summary="自分の画像を使う" panelClassName={styles.uploadPanel}>
+            <form action={uploadAction} className={styles.form}>
+              <label className={styles.field}>
+                アップロードする画像
+                <input type="file" name="file" accept="image/*" required />
+              </label>
+              <Button type="submit" disabled={uploading || admin.status !== "open"}>
+                {uploading ? "アップロード中…" : "アップロード"}
+              </Button>
+              <LiveStatus>{uploadMessage}</LiveStatus>
+            </form>
+          </Disclosure>
           {phase !== "lobby" && (
             <Button
               onClick={() => {
@@ -143,11 +153,11 @@ export const PuzzleAdminPage = ({ roomId, joinUrl, client }: PuzzleAdminPageProp
       </div>
 
       {state?.puzzle && (
-        <Section title={state.phase === "solved" ? "正解しました！" : "正解の配置"}>
+        <Section title={state.phase === "solved" ? "完成しました！" : "正解の配置"} surface="card">
           <LiveStatus className={state.phase === "solved" ? styles.solved : undefined}>
             {judgement
-              ? `判定: ${judgement.remaining === 0 ? "正解" : `あと ${judgement.remaining} か所`} (直前の操作: ${judgement.results.map((r) => ({ alone: "相手の端末なし", apart: "隣どうしではない", flipped: "向きが違う", linked: "つながった" })[r.outcome]).join("、")})`
-              : "参加者が端末を並べ、隣り合う 2 台の画面の内側から境目へ指を寄せてつまむと 2 台ずつつながります"}
+              ? `判定: ${judgement.remaining === 0 ? "完成" : `あと ${judgement.remaining} か所`}。直前の操作: ${judgement.results.map((r) => ({ alone: "相手の端末なし", apart: "隣どうしではない", flipped: "向きが違う", linked: "つながった" })[r.outcome]).join("、")}`
+              : "参加者が端末を並べ、隣り合う2台の画面の内側から境目へ指を寄せてつまむと、2台ずつつながります"}
           </LiveStatus>
           <LayoutPreview
             placements={state.puzzle.placements}

@@ -15,4 +15,5 @@
 .slider {
   width: 100%;
   min-height: 2.75rem;
+  accent-color: var(--color-primary);
 }

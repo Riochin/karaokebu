@@ -237,6 +237,9 @@ importers:
 
   apps/frontend:
     dependencies:
+      '@fontsource/ibm-plex-sans-jp':
+        specifier: 5.3.2
+        version: 5.3.2
       '@moq/net':
         specifier: 0.22.1
         version: 0.22.1
@@ -697,6 +700,9 @@ packages:
     engines: {node: '>=18'}
     cpu: [x64]
     os: [win32]
+
+  '@fontsource/ibm-plex-sans-jp@5.3.2':
+    resolution: {integrity: sha512-ddUbEhQwY1Bnve3eOKWnHxYciVPytD2SWlO37PahSdm7kcgdA/PGnBeXOWyLRNpTEOHuBthDOfNAyO/nDqUEhw==}
 
   '@hono/cli@1.0.0':
     resolution: {integrity: sha512-jmUhgD2PY5xQVhwd/EA9evfT51VmNX/PBpkNXtd4Z7bH/H4jsA6O3QPna2wOwgDyDH6sPz2qHrX8ozo07IIh6A==}
@@ -2938,6 +2944,8 @@ snapshots:
 
   '@esbuild/win32-x64@0.25.12':
     optional: true
+
+  '@fontsource/ibm-plex-sans-jp@5.3.2': {}
 
   '@hono/cli@1.0.0(@types/node@26.6.11)':
     dependencies:

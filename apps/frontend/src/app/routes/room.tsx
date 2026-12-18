@@ -2,11 +2,12 @@ import { data } from "react-router";
 import { roomIdSchema } from "room-protocol";
 
 import { createRoomClient, RoomPage } from "#/pages/room/index.ts";
+import { APP_NAME } from "#/shared/config/index.ts";
 
 import type { Route } from "./+types/room";
 
 export const meta = ({ params }: Route.MetaArgs) => [
-  { title: `ボールを転がす部屋 ${params.roomId} | karaokebu` },
+  { title: `ボールを転がす部屋 ${params.roomId} | ${APP_NAME}` },
 ];
 
 export const loader = ({ params, request }: Route.LoaderArgs) => {
