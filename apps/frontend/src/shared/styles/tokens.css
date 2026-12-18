@@ -21,6 +21,7 @@
   --color-on-surface: #0b1730;
   --color-glass: rgb(255 255 255 / 14%);
   --color-well: rgb(0 0 0 / 26%);
+  --color-scrim: rgb(0 0 0 / 65%);
   --color-focus-ring: #fff;
   --gradient-fluid: linear-gradient(
     150deg,

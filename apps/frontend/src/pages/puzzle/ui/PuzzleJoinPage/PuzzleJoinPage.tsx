@@ -1,6 +1,6 @@
 import { useId, useSyncExternalStore } from "react";
 
-import { QrCodeIcon } from "@phosphor-icons/react";
+import { QrCodeIcon, SignInIcon } from "@phosphor-icons/react";
 import { Form, Navigate, useNavigation } from "react-router";
 
 import styles from "#/pages/puzzle/ui/PuzzleJoinPage/PuzzleJoinPage.module.css";
@@ -32,6 +32,7 @@ export const PuzzleJoinPage = ({ scanner, rejected }: PuzzleJoinPageProps) => {
             form={formId}
             variant="primary"
             pending={navigation.state !== "idle"}
+            icon={<SignInIcon weight="bold" aria-hidden="true" />}
           >
             Join
           </Button>
@@ -49,11 +50,11 @@ export const PuzzleJoinPage = ({ scanner, rejected }: PuzzleJoinPageProps) => {
             <div className={styles.finderAction}>
               <Button
                 variant="primary"
+                icon={<QrCodeIcon weight="bold" aria-hidden="true" />}
                 onClick={() => {
                   scanner.start();
                 }}
               >
-                <QrCodeIcon weight="bold" aria-hidden="true" />
                 Scan QR code
               </Button>
             </div>

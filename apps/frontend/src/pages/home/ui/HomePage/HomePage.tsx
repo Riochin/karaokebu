@@ -7,12 +7,14 @@ export const HomePage = () => (
     brand={false}
     actions={
       <>
-        <Button to="/puzzles/join">
-          <QrCodeIcon weight="bold" aria-hidden="true" />
+        <Button to="/puzzles/join" icon={<QrCodeIcon weight="bold" aria-hidden="true" />}>
           Join a room
         </Button>
-        <Button to="/puzzles/new" variant="primary">
-          <PlusIcon weight="bold" aria-hidden="true" />
+        <Button
+          to="/puzzles/new"
+          variant="primary"
+          icon={<PlusIcon weight="bold" aria-hidden="true" />}
+        >
           Create a room
         </Button>
       </>
