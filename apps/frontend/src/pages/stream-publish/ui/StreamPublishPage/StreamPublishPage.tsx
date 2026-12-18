@@ -1,7 +1,10 @@
 import { useActionState, useSyncExternalStore } from "react";
 
+import { Link } from "react-router";
+
+import { cropLayouts } from "#/pages/stream-publish/model/track-plans.ts";
 import styles from "#/pages/stream-publish/ui/StreamPublishPage/StreamPublishPage.module.css";
-import { broadcastPath, DEFAULT_RELAY_URL, VIDEO_TRACK } from "#/shared/lib/moq/index.ts";
+import { broadcastPath, DEFAULT_RELAY_URL } from "#/shared/lib/moq/index.ts";
 import { Button, Hint, LiveStatus, Section } from "#/shared/ui/index.ts";
 
 import type { PublishController } from "#/pages/stream-publish/model/controller.ts";
@@ -73,6 +76,15 @@ export const StreamPublishPage = ({ streamId, controller }: StreamPublishPagePro
                 <input type="radio" name="source" value="screen" /> Share a screen, window, or tab
               </label>
             </fieldset>
+            <fieldset className={styles.fieldset}>
+              <legend>Crop</legend>
+              {cropLayouts.map(({ id, label }) => (
+                <label key={id}>
+                  <input type="radio" name="layout" value={id} defaultChecked={id === "l-shape"} />{" "}
+                  {label}
+                </label>
+              ))}
+            </fieldset>
             <div className={styles.actions}>
               <Button type="submit" disabled={starting}>
                 {live ? "Restart with new settings" : "Start streaming"}
@@ -103,16 +115,59 @@ export const StreamPublishPage = ({ streamId, controller }: StreamPublishPagePro
           ) : (
             <p>The video appears here once you start streaming.</p>
           )}
-          {state.source && state.output && state.stats && (
+          {state.source && (
             <p className={styles.mono}>
-              broadcast: {broadcastPath(streamId)} · track: {VIDEO_TRACK}
+              broadcast: {broadcastPath(streamId)}
               <br />
-              Source {state.source.width} × {state.source.height} → output {state.output.width} ×{" "}
-              {state.output.height}
-              <br />
-              {Math.round(state.stats.kbps)} kbps · {state.stats.frames} frames · dropped{" "}
-              {state.stats.dropped}
+              Source {state.source.width} × {state.source.height} · {state.tracks.length} tracks
+              {state.work && (
+                <>
+                  <br />
+                  Crop and submit per frame: avg {state.work.avgMs.toFixed(1)} ms · max{" "}
+                  {state.work.maxMs.toFixed(1)} ms
+                  <br />
+                  {Math.round(state.work.kbps)} kbps in total · dropped {state.work.dropped}
+                </>
+              )}
             </p>
+          )}
+          {state.tracks.length > 0 && (
+            <table className={styles.tracks}>
+              <thead>
+                <tr>
+                  <th scope="col">Track</th>
+                  <th scope="col">Crop (source px)</th>
+                  <th scope="col">Output</th>
+                  <th scope="col">Rotation</th>
+                  <th scope="col">fps</th>
+                  <th scope="col">kbps</th>
+                </tr>
+              </thead>
+              <tbody>
+                {state.tracks.map(({ plan: { track, source, output, rotation }, fps, kbps }) => (
+                  <tr key={track}>
+                    <td>
+                      <Link
+                        to={`/dev/streams/${streamId}/watch?${new URLSearchParams({ track }).toString()}`}
+                        target="_blank"
+                      >
+                        {track}
+                      </Link>
+                    </td>
+                    <td>
+                      {Math.round(source.width)} × {Math.round(source.height)} at{" "}
+                      {Math.round(source.x)}, {Math.round(source.y)}
+                    </td>
+                    <td>
+                      {output.width} × {output.height}
+                    </td>
+                    <td>{rotation}°</td>
+                    <td>{fps}</td>
+                    <td>{Math.round(kbps)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           )}
         </Section>
       </div>

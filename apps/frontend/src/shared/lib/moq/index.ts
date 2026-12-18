@@ -3,6 +3,8 @@ export {
   decodeStreamFrame,
   encodeStreamFrame,
   RELAY_VERSIONS,
+  tileTrack,
+  trackNameSchema,
   VIDEO_TRACK,
   type DecoderSetup,
   type StreamFrame,

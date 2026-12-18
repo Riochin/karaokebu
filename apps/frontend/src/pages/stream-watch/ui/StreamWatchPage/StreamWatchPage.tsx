@@ -1,17 +1,20 @@
 import { useActionState, useSyncExternalStore } from "react";
 
+import { Form } from "react-router";
+
 import styles from "#/pages/stream-watch/ui/StreamWatchPage/StreamWatchPage.module.css";
-import { broadcastPath, DEFAULT_RELAY_URL, VIDEO_TRACK } from "#/shared/lib/moq/index.ts";
+import { broadcastPath, DEFAULT_RELAY_URL } from "#/shared/lib/moq/index.ts";
 import { Button, Hint, LiveStatus, Section } from "#/shared/ui/index.ts";
 
 import type { WatchController } from "#/pages/stream-watch/model/controller.ts";
 
 type StreamWatchPageProps = {
   streamId: string;
+  track: string;
   controller: WatchController;
 };
 
-export const StreamWatchPage = ({ streamId, controller }: StreamWatchPageProps) => {
+export const StreamWatchPage = ({ streamId, track, controller }: StreamWatchPageProps) => {
   const state = useSyncExternalStore(controller.subscribe, controller.getSnapshot);
   const [startMessage, startAction, starting] = useActionState(
     async (_previous: string, form: FormData) => {
@@ -36,6 +39,29 @@ export const StreamWatchPage = ({ streamId, controller }: StreamWatchPageProps) 
           }[state.status]
         }
       </LiveStatus>
+
+      <Section title="Track" align="start">
+        <Form method="get" className={styles.form}>
+          <label className={styles.field}>
+            Track name
+            <input
+              name="track"
+              required
+              autoComplete="off"
+              defaultValue={track}
+              aria-describedby="track-hint"
+              className={styles.input}
+            />
+          </label>
+          <Hint id="track-hint">
+            Use video for the whole picture, or tile/&lt;device ID&gt; (for example tile/p1) for one
+            device.
+          </Hint>
+          <div className={styles.actions}>
+            <Button type="submit">Switch track</Button>
+          </div>
+        </Form>
+      </Section>
 
       <Section title="Watch settings" align="start">
         <form action={startAction} className={styles.form}>
@@ -94,7 +120,7 @@ export const StreamWatchPage = ({ streamId, controller }: StreamWatchPageProps) 
           <p>The video appears here once you start watching.</p>
         )}
         <p className={styles.mono}>
-          broadcast: {broadcastPath(streamId)} · track: {VIDEO_TRACK}
+          broadcast: {broadcastPath(streamId)} · track: {track}
           {state.resolution && (
             <>
               <br />

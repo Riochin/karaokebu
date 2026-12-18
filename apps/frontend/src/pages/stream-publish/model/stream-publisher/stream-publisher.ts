@@ -1,11 +1,6 @@
 import * as Moq from "@moq/net";
 
-import {
-  broadcastPath,
-  encodeStreamFrame,
-  RELAY_VERSIONS,
-  VIDEO_TRACK,
-} from "#/shared/lib/moq/index.ts";
+import { broadcastPath, encodeStreamFrame, RELAY_VERSIONS } from "#/shared/lib/moq/index.ts";
 
 import type { StreamPublisher } from "#/pages/stream-publish/model/contracts.ts";
 
@@ -20,6 +15,7 @@ type WriteInput = { payload: Uint8Array; capturedAt: number; key: boolean };
 type StreamPublisherOptions = {
   url: URL;
   streamId: string;
+  tracks: readonly string[];
   onClosed: (error: unknown) => void;
 };
 
@@ -55,6 +51,7 @@ const closeAll = (closers: (() => void)[]) => {
 export const openStreamPublisher = async ({
   url,
   streamId,
+  tracks,
   onClosed,
 }: StreamPublisherOptions): Promise<StreamPublisher> => {
   const closers: (() => void)[] = [];
@@ -78,17 +75,20 @@ export const openStreamPublisher = async ({
     closers.push(() => {
       route.close();
     });
-    const track = route.broadcast.createTrack(VIDEO_TRACK, {
-      timescale: Moq.Time.Timescale.MILLI,
-    });
-    if (!track) {
-      throw new Error("Could not set up the video track");
-    }
-    const writer = createGroupWriter(track);
-    closers.push(() => {
-      writer.finish();
-      track.close();
-    });
+    const writers = new Map(
+      tracks.map((name) => {
+        const track = route.broadcast.createTrack(name, { timescale: Moq.Time.Timescale.MILLI });
+        if (!track) {
+          throw new Error(`Could not set up the video track ${name}`);
+        }
+        const writer = createGroupWriter(track);
+        closers.push(() => {
+          writer.finish();
+          track.close();
+        });
+        return [name, writer] as const;
+      }),
+    );
     connection.closed.then(
       (error) => {
         if (closers.length > 0) {
@@ -99,8 +99,8 @@ export const openStreamPublisher = async ({
     );
     return {
       close,
-      publish: (frame) => {
-        writer.write({
+      publish: (track, frame) => {
+        writers.get(track)?.write({
           capturedAt: frame.capturedAt,
           key: frame.key,
           payload: encodeStreamFrame(frame),
