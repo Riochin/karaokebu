@@ -1,4 +1,4 @@
-import type { DecoderSetup } from "#/pages/stream-publish/model/contracts.ts";
+export type DecoderSetup = { codec: string; codedWidth: number; codedHeight: number };
 
 export type StreamFrame = {
   capturedAt: number;

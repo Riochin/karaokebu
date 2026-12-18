@@ -1,0 +1,105 @@
+import { useActionState, useSyncExternalStore } from "react";
+
+import styles from "#/pages/stream-watch/ui/StreamWatchPage/StreamWatchPage.module.css";
+import { broadcastPath, VIDEO_TRACK } from "#/shared/lib/moq/index.ts";
+import { Button, Hint, LiveStatus, Section } from "#/shared/ui/index.ts";
+
+import type { WatchController } from "#/pages/stream-watch/model/controller.ts";
+
+type StreamWatchPageProps = {
+  streamId: string;
+  controller: WatchController;
+};
+
+export const StreamWatchPage = ({ streamId, controller }: StreamWatchPageProps) => {
+  const state = useSyncExternalStore(controller.subscribe, controller.getSnapshot);
+  const [startMessage, startAction, starting] = useActionState(
+    async (_previous: string, form: FormData) => {
+      const message = await controller.start(form);
+      return message;
+    },
+    "",
+  );
+  const active = state.status === "live" || state.status === "waiting";
+
+  return (
+    <main className={styles.root}>
+      <h1 className={styles.title}>映像受信 {streamId}</h1>
+      <LiveStatus>
+        {
+          {
+            connecting: "relay につないでいます…",
+            failed: state.message || "受信していません",
+            idle: "受信していません",
+            live: "受信中",
+            waiting: "配信を待っています…",
+          }[state.status]
+        }
+      </LiveStatus>
+
+      <Section title="受信の設定" align="start">
+        <form action={startAction} className={styles.form}>
+          <label className={styles.field}>
+            relay の URL (subscribe 用トークン付き)
+            <input
+              type="password"
+              name="relayUrl"
+              required
+              autoComplete="off"
+              placeholder="https://draft-18.cloudflare.mediaoverquic.com/<token>"
+              aria-describedby="relay-hint"
+              className={styles.input}
+            />
+          </label>
+          <Hint id="relay-hint">subscribe 用のトークンを貼ります。保存はしません。</Hint>
+          <div className={styles.actions}>
+            <Button type="submit" disabled={starting}>
+              {active ? "つなぎ直す" : "受信を始める"}
+            </Button>
+            {active && (
+              <Button
+                onClick={() => {
+                  controller.stop();
+                }}
+              >
+                止める
+              </Button>
+            )}
+          </div>
+          <LiveStatus>{startMessage}</LiveStatus>
+        </form>
+      </Section>
+
+      <Section title="受信した映像" align="start">
+        {active ? (
+          <canvas
+            ref={controller.attachCanvas}
+            width={1280}
+            height={720}
+            className={styles.screen}
+            aria-label="受信した映像"
+          />
+        ) : (
+          <p>受信を始めると、ここに映像が出ます。</p>
+        )}
+        <p className={styles.mono}>
+          broadcast: {broadcastPath(streamId)} ・ track: {VIDEO_TRACK}
+          {state.resolution && (
+            <>
+              <br />
+              {state.resolution.width} × {state.resolution.height}
+            </>
+          )}
+          {state.stats && (
+            <>
+              <br />
+              {state.stats.fps} fps ・ 遅れ{" "}
+              {state.stats.delayMs === null ? "-" : `${Math.round(state.stats.delayMs)} ms`}{" "}
+              (端末の時計の差を含む) ・ 捨てたフレーム {state.stats.dropped}
+            </>
+          )}
+        </p>
+      </Section>
+    </main>
+  );
+};

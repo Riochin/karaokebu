@@ -1,9 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import {
-  decodeStreamFrame,
-  encodeStreamFrame,
-} from "#/pages/stream-publish/model/stream-publisher/stream-frame.ts";
+import { decodeStreamFrame, encodeStreamFrame } from "#/shared/lib/moq/stream-frame.ts";
 
 const data = new Uint8Array([0, 0, 0, 1, 0x65, 0x88]);
 
