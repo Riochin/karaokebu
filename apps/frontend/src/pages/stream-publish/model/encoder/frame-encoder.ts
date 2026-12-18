@@ -1,13 +1,10 @@
-import type {
-  EncodedFrame,
-  FrameEncoder,
-  Size,
-  TrackPlan,
-} from "#/pages/stream-publish/model/contracts.ts";
+import type { EncodedFrame, FrameEncoder, Size } from "#/pages/stream-publish/model/contracts.ts";
 import type { DecoderSetup } from "#/shared/lib/moq/index.ts";
 
+import type { TileCrop } from "tiling-puzzle";
+
 type FrameEncoderOptions = {
-  plan: TrackPlan;
+  plan: TileCrop;
   frameRate: number;
   onFrame: (frame: EncodedFrame) => void;
   onError: (error: unknown) => void;

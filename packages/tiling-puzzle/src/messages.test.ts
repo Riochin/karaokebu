@@ -3,11 +3,14 @@ import { describe, expect, it } from "vitest";
 import { parsePuzzleClientMessage } from "#/messages.ts";
 
 describe("parsePuzzleClientMessage", () => {
-  it("accepts hello from both roles", () => {
+  it("accepts hello from every role", () => {
     const secret = "0123456789abcdef0123";
     expect(
       parsePuzzleClientMessage(JSON.stringify({ role: "admin", secret, type: "hello" })),
     ).toMatchObject({ role: "admin" });
+    expect(
+      parsePuzzleClientMessage(JSON.stringify({ role: "publisher", secret, type: "hello" })),
+    ).toMatchObject({ role: "publisher" });
     const tile = {
       device: {
         label: "iPhone",

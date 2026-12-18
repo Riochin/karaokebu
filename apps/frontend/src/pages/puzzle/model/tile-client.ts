@@ -37,9 +37,12 @@ import {
 
 import type { AppType } from "backend";
 
+type TileStream = Omit<Extract<PuzzleServerMessage, { type: "track" }>, "type">;
+
 export type TileSnapshot = {
   status: ConnectionStatus;
   state: PuzzleState | null;
+  stream: TileStream | null;
   detection: Detection;
   device: TileDevice;
   imageStatus: "none" | "loading" | "ready" | "error";
@@ -171,6 +174,7 @@ export const createTileClient = (roomId: string) => {
     imageStatus: "none",
     state: null,
     status: "connecting",
+    stream: null,
   };
 
   const canEnter = () =>
@@ -244,9 +248,16 @@ export const createTileClient = (roomId: string) => {
       clock.receive(message);
       return;
     }
-    const { type: _type, ...state } = message;
-    syncImage(state);
-    update({ state });
+    if (message.type === "track") {
+      const { type: _type, ...stream } = message;
+      update({ stream });
+      return;
+    }
+    if (message.type === "state") {
+      const { type: _type, ...state } = message;
+      syncImage(state);
+      update({ state });
+    }
   };
 
   const start = () => {
@@ -279,7 +290,7 @@ export const createTileClient = (roomId: string) => {
         acquireWakeLock();
       },
       onStatus: (status) => {
-        update(status === "rejected" ? { state: null, status } : { status });
+        update(status === "rejected" ? { state: null, status, stream: null } : { status });
       },
       parse: parsePuzzleServerMessage,
       url: () =>

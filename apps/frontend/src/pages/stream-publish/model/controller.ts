@@ -1,48 +1,73 @@
+import { hc } from "hono/client";
+import { CLOSE_CODE } from "room-protocol";
+import {
+  EMPTY_STREAM_PLAN,
+  parsePuzzleServerMessage,
+  STREAM_TIMING,
+  type PuzzleClientMessage,
+  type PuzzleServerMessage,
+  type StreamPlan,
+  type TileCrop,
+} from "tiling-puzzle";
 import { z } from "zod";
 
 import { openVideoCapture } from "#/pages/stream-publish/model/capture/index.ts";
-import { openFrameEncoder } from "#/pages/stream-publish/model/encoder/index.ts";
 import { openStreamPublisher } from "#/pages/stream-publish/model/stream-publisher/index.ts";
-import { planTracks } from "#/pages/stream-publish/model/track-plans.ts";
+import {
+  createTileEncoders,
+  type TileEncoders,
+} from "#/pages/stream-publish/model/tile-encoders.ts";
 import { relayEndpoint, relayFormSchema } from "#/shared/lib/moq/index.ts";
+import {
+  createRealtimeSocket,
+  createServerClock,
+  type ConnectionStatus,
+} from "#/shared/lib/realtime/index.ts";
 
-import type { Size, TrackPlan, VideoCapture } from "#/pages/stream-publish/model/contracts.ts";
+import type { Size, VideoCapture } from "#/pages/stream-publish/model/contracts.ts";
 
-type TrackStatus = { plan: TrackPlan; fps: number; kbps: number };
+import type { AppType } from "backend";
+
+type TrackStatus = { plan: TileCrop; fps: number; kbps: number };
 
 type WorkStats = { kbps: number; dropped: number; avgMs: number; maxMs: number };
 
 export type PublishSnapshot = {
   status: "idle" | "starting" | "live" | "failed";
   message: string;
+  room: ConnectionStatus;
+  plan: StreamPlan | null;
   source: Size | null;
   tracks: TrackStatus[];
   work: WorkStats | null;
 };
 
 const FRAME_RATE = 30;
-const GROUP_MS = 1000;
 
-const startFormSchema = relayFormSchema.extend({
-  layout: z.string().max(32),
-  source: z.enum(["pattern", "screen"]),
-});
+const startFormSchema = relayFormSchema.extend({ source: z.enum(["pattern", "screen"]) });
 
-type Session = { capture: VideoCapture; plans: TrackPlan[]; stop: () => void };
+type Session = { capture: VideoCapture; encoders: TileEncoders; stop: () => void };
 
 const describeError = (error: unknown) =>
   error instanceof Error ? `${error.name}: ${error.message}` : String(error);
 
-export const createPublishController = (streamId: string) => {
+export const createPublishController = (roomId: string) => {
+  const secretKey = `karaokebu:puzzle-publisher:${roomId}`;
+  const secret = localStorage.getItem(secretKey) ?? crypto.randomUUID();
+  localStorage.setItem(secretKey, secret);
   const listeners = new Set<() => void>();
+  const clock = createServerClock();
   let snapshot: PublishSnapshot = {
     message: "",
+    plan: null,
+    room: "connecting",
     source: null,
     status: "idle",
     tracks: [],
     work: null,
   };
   let session: Session | null = null;
+  let disconnect: (() => void) | null = null;
 
   const update = (patch: Partial<PublishSnapshot>) => {
     snapshot = { ...snapshot, ...patch };
@@ -54,7 +79,59 @@ export const createPublishController = (streamId: string) => {
   const stop = (status: PublishSnapshot["status"] = "idle", message = "") => {
     session?.stop();
     session = null;
-    update({ message, status });
+    update({ message, status, tracks: [], work: null });
+  };
+
+  const follow = (current: Session, plan: StreamPlan) => {
+    current.encoders.prepare(plan).catch((error: unknown) => {
+      console.error("Failed to prepare the new crop plan", error);
+      if (session === current) {
+        stop(
+          "failed",
+          `Could not switch to layout ${plan.layoutVersion} (${describeError(error)})`,
+        );
+      }
+    });
+  };
+
+  const handleMessage = (message: PuzzleServerMessage) => {
+    if (message.type === "pong") {
+      clock.receive(message);
+      return;
+    }
+    if (message.type !== "plan" || message.layoutVersion === snapshot.plan?.layoutVersion) {
+      return;
+    }
+    const { type: _type, ...plan } = message;
+    update({ plan });
+    if (session) {
+      follow(session, plan);
+    }
+  };
+
+  const connect = () => {
+    const puzzleSocket = createRealtimeSocket<PuzzleServerMessage, PuzzleClientMessage>({
+      closeCodes: CLOSE_CODE,
+      onMessage: handleMessage,
+      onOpen: () => {
+        puzzleSocket.send({ role: "publisher", secret, type: "hello" });
+        clock.burst();
+      },
+      onStatus: (room) => {
+        update({ room });
+      },
+      parse: parsePuzzleServerMessage,
+      url: () =>
+        hc<AppType>(window.location.origin).api.puzzles[":roomId"].ws.$url({ param: { roomId } }),
+    });
+    const stopClock = clock.start((t0) => {
+      puzzleSocket.send({ t0, type: "ping" });
+    });
+    disconnect = () => {
+      disconnect = null;
+      stopClock();
+      puzzleSocket.dispose();
+    };
   };
 
   const start = async (form: FormData) => {
@@ -79,13 +156,6 @@ export const createPublishController = (streamId: string) => {
       const capture = await openVideoCapture(input.data.source, FRAME_RATE);
       cleanups.push(capture.stop);
 
-      const plans = planTracks(input.data.layout, capture.size);
-      if (!plans) {
-        close();
-        update({ status: "idle" });
-        return "Pick a crop layout again";
-      }
-
       const publisher = await openStreamPublisher({
         onClosed: (error) => {
           if (isCurrent()) {
@@ -95,49 +165,50 @@ export const createPublishController = (streamId: string) => {
             );
           }
         },
-        streamId,
-        tracks: plans.map((plan) => plan.track),
+        streamId: roomId,
         url: relayEndpoint(input.data),
       });
       cleanups.push(publisher.close);
 
-      const counts = plans.map(() => ({ bytes: 0, frames: 0 }));
+      const counts = new Map<string, { bytes: number; frames: number }>();
       const work = { dropped: 0, maxMs: 0, ticks: 0, totalMs: 0 };
-      const encoders = await Promise.all(
-        plans.map(async (plan, index) => {
-          const encoder = await openFrameEncoder({
-            frameRate: FRAME_RATE,
-            onError: (error) => {
-              console.error(`Publishing ${plan.track} failed`, error);
-              stop("failed", `${plan.track} stopped (${describeError(error)})`);
-            },
-            onFrame: (frame) => {
-              publisher.publish(plan.track, frame);
-              counts[index].frames++;
-              counts[index].bytes += frame.data.byteLength;
-            },
-            plan,
-          });
-          return encoder;
-        }),
-      );
-      for (const encoder of encoders) {
-        cleanups.push(encoder.close);
-      }
+      const encoders = createTileEncoders({
+        frameRate: FRAME_RATE,
+        onError: (track, error) => {
+          console.error(`Publishing ${track} failed`, error);
+          stop("failed", `${track} stopped (${describeError(error)})`);
+        },
+        onFrame: (track, frame) => {
+          publisher.publish(track, frame);
+          const count = counts.get(track);
+          if (count) {
+            count.frames++;
+            count.bytes += frame.data.byteLength;
+          }
+        },
+        onSwitch: (crops) => {
+          publisher.setTracks(crops.map((crop) => crop.track));
+          counts.clear();
+          for (const crop of crops) {
+            counts.set(crop.track, { bytes: 0, frames: 0 });
+          }
+          update({ tracks: crops.map((plan) => ({ fps: 0, kbps: 0, plan })) });
+        },
+        source: capture.size,
+      });
+      cleanups.push(encoders.close);
 
       let lastGroup = -1;
+      let lastCapturedAt = 0;
       const ticker = setInterval(() => {
         const startedAt = performance.now();
-        const capturedAt = performance.timeOrigin + startedAt;
+        const capturedAt = Math.max(clock.now(), lastCapturedAt + 1);
+        lastCapturedAt = capturedAt;
         capture.draw(capturedAt);
-        const group = Math.floor(capturedAt / GROUP_MS);
+        const group = Math.floor(capturedAt / STREAM_TIMING.groupMs);
         const keyFrame = group !== lastGroup;
         lastGroup = group;
-        for (const encoder of encoders) {
-          if (!encoder.encode({ capturedAt, image: capture.image, keyFrame })) {
-            work.dropped++;
-          }
-        }
+        work.dropped += encoders.encode({ capturedAt, image: capture.image, keyFrame });
         const spentMs = performance.now() - startedAt;
         work.ticks++;
         work.totalMs += spentMs;
@@ -148,11 +219,10 @@ export const createPublishController = (streamId: string) => {
       });
 
       const reporter = setInterval(() => {
-        const tracks = plans.map((plan, index) => ({
-          fps: counts[index].frames,
-          kbps: (counts[index].bytes * 8) / 1000,
-          plan,
-        }));
+        const tracks = encoders.activeCrops().map((plan) => {
+          const count = counts.get(plan.track) ?? { bytes: 0, frames: 0 };
+          return { fps: count.frames, kbps: (count.bytes * 8) / 1000, plan };
+        });
         update({
           tracks,
           work: {
@@ -162,7 +232,7 @@ export const createPublishController = (streamId: string) => {
             maxMs: work.maxMs,
           },
         });
-        for (const count of counts) {
+        for (const count of counts.values()) {
           count.bytes = 0;
           count.frames = 0;
         }
@@ -172,13 +242,9 @@ export const createPublishController = (streamId: string) => {
         clearInterval(reporter);
       });
 
-      session = { capture, plans, stop: close };
-      update({
-        source: capture.size,
-        status: "live",
-        tracks: plans.map((plan) => ({ fps: 0, kbps: 0, plan })),
-        work: null,
-      });
+      session = { capture, encoders, stop: close };
+      update({ source: capture.size, status: "live", tracks: [], work: null });
+      follow(session, snapshot.plan ?? EMPTY_STREAM_PLAN);
       return "";
     } catch (error) {
       console.error("Failed to start publishing", error);
@@ -196,7 +262,7 @@ export const createPublishController = (streamId: string) => {
         if (!ctx || !session) {
           return;
         }
-        const { capture, plans } = session;
+        const { capture, encoders } = session;
         const scale = canvas.width / capture.size.width;
         const height = Math.round(capture.size.height * scale);
         if (canvas.height !== height) {
@@ -208,7 +274,7 @@ export const createPublishController = (streamId: string) => {
         ctx.fillStyle = "#ffb547";
         ctx.font = "700 14px ui-monospace, monospace";
         ctx.textBaseline = "top";
-        for (const { source, track } of plans) {
+        for (const { source, track } of encoders.activeCrops()) {
           ctx.strokeRect(
             source.x * scale,
             source.y * scale,
@@ -229,10 +295,14 @@ export const createPublishController = (streamId: string) => {
     },
     subscribe: (listener: () => void) => {
       listeners.add(listener);
+      if (!disconnect) {
+        connect();
+      }
       return () => {
         listeners.delete(listener);
         if (listeners.size === 0) {
           stop();
+          disconnect?.();
         }
       };
     },
