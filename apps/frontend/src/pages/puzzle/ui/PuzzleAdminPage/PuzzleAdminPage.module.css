@@ -18,6 +18,7 @@
 }
 
 .qr {
+  flex-shrink: 0;
   width: 100%;
   max-width: 16rem;
   padding: 1rem;
@@ -107,14 +108,104 @@
   gap: 0.75rem;
 }
 
-.uploadPanel {
-  padding-top: 1rem;
+.solution {
+  position: relative;
+  flex: 1 1 0;
+  align-self: stretch;
+  min-height: 8rem;
+  padding: 0.5rem;
+  background: var(--color-well);
+  border-radius: var(--radius-l);
 }
 
-.addPanel {
+.solutionToggle {
+  composes: solution;
   display: grid;
-  gap: 0.75rem;
+}
+
+.solutionToggle:has(input:focus-visible) {
+  outline: 3px solid var(--color-focus-ring);
+  outline-offset: 3px;
+}
+
+.solutionInput {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.solutionCover {
+  display: flex;
+  grid-area: 1 / 1;
+  gap: 0.5rem;
+  place-self: center;
+  align-items: center;
+  font-weight: 700;
+}
+
+.solutionCover svg {
+  width: 1.25em;
+  height: 1.25em;
+}
+
+.solutionPreview {
+  visibility: hidden;
+  grid-area: 1 / 1;
+  min-height: 0;
+}
+
+.solutionToggle:has(input:checked) .solutionCover {
+  visibility: hidden;
+}
+
+.solutionToggle:has(input:checked) .solutionPreview {
+  visibility: visible;
+}
+
+.addCompact {
+  min-height: 2.5rem;
+  padding-right: 0.875rem;
+  padding-left: 0.75rem;
+  font-size: 0.875rem;
+}
+
+.addDialog {
+  inset: 0;
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  max-height: none;
+  padding: 1.5rem;
+  color: var(--color-ink);
+  text-align: center;
+  background: var(--color-well);
+  border: 0;
+  backdrop-filter: blur(28px) saturate(1.6);
+}
+
+.addDialog:popover-open {
+  display: grid;
+  gap: 1.25rem;
+  place-content: center;
   justify-items: center;
+}
+
+.addClose {
+  width: 3.5rem;
+  min-height: 3.5rem;
+  padding: 0;
+  border-radius: 50%;
+}
+
+.addTitle {
+  margin: 0;
+  font-size: 1.25rem;
+  line-height: 1.4;
+}
+
+.uploadPanel {
   padding-top: 1rem;
 }
 
@@ -122,7 +213,6 @@
   font-size: 2rem;
   font-weight: 700;
   line-height: 1.3;
-  color: var(--color-accent);
 }
 
 @media (forced-colors: active) {

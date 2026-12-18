@@ -3,9 +3,11 @@ import { useActionState, useId, useDeferredValue, useSyncExternalStore } from "r
 import {
   EyeIcon,
   ImageIcon,
+  PlayIcon,
   QrCodeIcon,
   ShuffleIcon,
   UploadSimpleIcon,
+  XIcon,
 } from "@phosphor-icons/react";
 import { useSearchParams } from "react-router";
 import { countGroups, PUZZLE_LIMITS } from "tiling-puzzle";
@@ -38,6 +40,7 @@ export const PuzzleAdminPage = ({ roomId, joinUrl, client }: PuzzleAdminPageProp
   const admin = useDeferredValue(useSyncExternalStore(client.subscribe, client.getSnapshot));
   const [searchParams] = useSearchParams();
   const startFormId = useId();
+  const addPhoneId = useId();
   const [uploadMessage, uploadAction, uploading] = useActionState(
     async (_previous: string, form: FormData) => {
       const message = await client.upload(form);
@@ -72,18 +75,30 @@ export const PuzzleAdminPage = ({ roomId, joinUrl, client }: PuzzleAdminPageProp
   return (
     <Screen
       step={view}
+      fit={view !== "picture"}
       status={
-        <LiveStatus className={styles.connection}>
-          {
+        <>
+          <LiveStatus className={styles.connection}>
             {
-              connecting: "Connecting…",
-              open: "",
-              reconnecting: "Connection lost. Reconnecting…",
-              rejected: "Someone else is hosting this room",
-              replaced: "Open in another tab",
-            }[admin.status]
-          }
-        </LiveStatus>
+              {
+                connecting: "Connecting…",
+                open: "",
+                reconnecting: "Connection lost. Reconnecting…",
+                rejected: "Someone else is hosting this room",
+                replaced: "Open in another tab",
+              }[admin.status]
+            }
+          </LiveStatus>
+          {(view === "playing" || view === "solved") && (
+            <Button
+              className={styles.addCompact}
+              popoverTarget={addPhoneId}
+              icon={<QrCodeIcon weight="bold" aria-hidden="true" />}
+            >
+              Add a phone
+            </Button>
+          )}
+        </>
       }
       heading={
         view === "gather" ? (
@@ -95,7 +110,7 @@ export const PuzzleAdminPage = ({ roomId, joinUrl, client }: PuzzleAdminPageProp
             {
               {
                 picture: "Choose a picture",
-                playing: "Line them up and connect",
+                playing: "Line up & connect",
                 solved: "Solved!",
               }[view]
             }
@@ -118,14 +133,23 @@ export const PuzzleAdminPage = ({ roomId, joinUrl, client }: PuzzleAdminPageProp
       actions={
         <>
           {view === "gather" && canStart && (
-            <Button to="?step=picture" variant="primary">
-              <ImageIcon weight="bold" aria-hidden="true" />
+            <Button
+              to="?step=picture"
+              variant="primary"
+              icon={<ImageIcon weight="bold" aria-hidden="true" />}
+            >
               Choose a picture
             </Button>
           )}
           {view === "picture" && (
             <>
-              <Button type="submit" form={startFormId} variant="primary" pending={starting}>
+              <Button
+                type="submit"
+                form={startFormId}
+                variant="primary"
+                pending={starting}
+                icon={<PlayIcon weight="bold" aria-hidden="true" />}
+              >
                 Start with {connected.length} phones
               </Button>
               <LiveStatus>{startMessage}</LiveStatus>
@@ -142,8 +166,8 @@ export const PuzzleAdminPage = ({ roomId, joinUrl, client }: PuzzleAdminPageProp
                 type="submit"
                 variant={view === "solved" ? "primary" : "secondary"}
                 pending={starting}
+                icon={<ShuffleIcon weight="bold" aria-hidden="true" />}
               >
-                <ShuffleIcon weight="bold" aria-hidden="true" />
                 {view === "solved" ? "Play again" : "Shuffle and restart"}
               </Button>
             </form>
@@ -215,7 +239,11 @@ export const PuzzleAdminPage = ({ roomId, joinUrl, client }: PuzzleAdminPageProp
                 Image to upload
                 <input type="file" name="file" accept="image/*" required />
               </label>
-              <Button type="submit" pending={uploading}>
+              <Button
+                type="submit"
+                pending={uploading}
+                icon={<UploadSimpleIcon weight="bold" aria-hidden="true" />}
+              >
                 Upload
               </Button>
               <LiveStatus>{uploadMessage}</LiveStatus>
@@ -234,23 +262,32 @@ export const PuzzleAdminPage = ({ roomId, joinUrl, client }: PuzzleAdminPageProp
               : `${remaining} to go`}
           </LiveStatus>
           {view === "solved" ? (
-            <LayoutPreview
-              placements={state.puzzle.placements}
-              tiles={state.tiles}
-              imageUrl={imageUrl(roomId, state.puzzle.image)}
-            />
-          ) : (
-            <Disclosure
-              summary="Show the solution"
-              icon={<EyeIcon weight="bold" aria-hidden="true" />}
-              panelClassName={styles.uploadPanel}
-            >
+            <div className={styles.solution}>
               <LayoutPreview
                 placements={state.puzzle.placements}
                 tiles={state.tiles}
                 imageUrl={imageUrl(roomId, state.puzzle.image)}
               />
-            </Disclosure>
+            </div>
+          ) : (
+            <label key={state.puzzle.startedAt} className={styles.solutionToggle}>
+              <input
+                type="checkbox"
+                className={styles.solutionInput}
+                aria-label="Show the solution"
+              />
+              <span className={styles.solutionCover}>
+                <EyeIcon weight="bold" aria-hidden="true" />
+                Reveal the solution
+              </span>
+              <span className={styles.solutionPreview}>
+                <LayoutPreview
+                  placements={state.puzzle.placements}
+                  tiles={state.tiles}
+                  imageUrl={imageUrl(roomId, state.puzzle.image)}
+                />
+              </span>
+            </label>
           )}
           <DeviceList
             tiles={state.tiles}
@@ -261,16 +298,21 @@ export const PuzzleAdminPage = ({ roomId, joinUrl, client }: PuzzleAdminPageProp
               client.remove(id);
             }}
           />
-          <Disclosure
-            summary="Add a phone"
-            icon={<QrCodeIcon weight="bold" aria-hidden="true" />}
-            panelClassName={styles.addPanel}
-          >
+          <div id={addPhoneId} popover="auto" className={styles.addDialog}>
+            <h2 className={styles.addTitle}>Add a phone</h2>
             <div className={styles.qr}>
               <QrCode value={joinUrl} label={`QR code for the join URL: ${joinUrl}`} />
             </div>
-            <RoomCode roomId={roomId} />
-          </Disclosure>
+            <RoomCode roomId={roomId} surface="glass" />
+            <Button
+              className={styles.addClose}
+              popoverTarget={addPhoneId}
+              popoverTargetAction="hide"
+              aria-label="Close"
+            >
+              <XIcon weight="bold" aria-hidden="true" />
+            </Button>
+          </div>
         </>
       )}
     </Screen>
