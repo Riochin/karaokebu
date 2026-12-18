@@ -11,3 +11,20 @@ body {
   color: var(--color-ink);
   background: var(--color-ground);
 }
+
+body::before {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  content: "";
+  background-image: var(--texture-grain);
+  mix-blend-mode: overlay;
+  opacity: 0.55;
+}
+
+@media (forced-colors: active) {
+  body::before {
+    display: none;
+  }
+}

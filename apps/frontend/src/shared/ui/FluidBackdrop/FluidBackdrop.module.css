@@ -1,0 +1,15 @@
+.backdrop {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: -2;
+  width: 100vw;
+  height: 100lvh;
+  background: var(--gradient-fluid);
+}
+
+@media (forced-colors: active) {
+  .backdrop {
+    display: none;
+  }
+}

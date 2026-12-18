@@ -17,6 +17,7 @@ import styles from "#/pages/puzzle/ui/PuzzleAdminPage/PuzzleAdminPage.module.css
 import { APP_NAME } from "#/shared/config/index.ts";
 import {
   Button,
+  Card,
   ClayBadge,
   Disclosure,
   LinkButton,
@@ -85,7 +86,7 @@ export const PuzzleAdminPage = ({ roomId, joinUrl, client }: PuzzleAdminPageProp
       </header>
 
       {view === "gather" && (
-        <section className={styles.panel}>
+        <Card as="section" className={styles.panel}>
           <h1 className={styles.title}>スマホでQRコードを読み取る</h1>
           <div className={styles.qr}>
             <QrCode value={joinUrl} label={`参加用のURLのQRコード: ${joinUrl}`} />
@@ -112,11 +113,11 @@ export const PuzzleAdminPage = ({ roomId, joinUrl, client }: PuzzleAdminPageProp
               <p className={styles.note}>{PUZZLE_LIMITS.minTiles}台集まると、次へ進めます。</p>
             )}
           </div>
-        </section>
+        </Card>
       )}
 
       {view === "picture" && (
-        <section className={styles.panel}>
+        <Card as="section" className={styles.panel}>
           <h1 className={styles.title}>絵を選ぶ</h1>
           <form action={startAction} className={styles.form}>
             <fieldset className={styles.choices}>
@@ -181,11 +182,11 @@ export const PuzzleAdminPage = ({ roomId, joinUrl, client }: PuzzleAdminPageProp
               スマホを追加する
             </LinkButton>
           </div>
-        </section>
+        </Card>
       )}
 
       {(view === "playing" || view === "solved") && state?.puzzle && (
-        <section className={styles.panel}>
+        <Card as="section" className={styles.panel}>
           {view === "solved" && <ClayBadge tone="success" icon="check" />}
           <h1 className={styles.title}>{view === "solved" ? "完成！" : "ならべて、つなげよう"}</h1>
           <LiveStatus className={styles.progress}>
@@ -253,7 +254,7 @@ export const PuzzleAdminPage = ({ roomId, joinUrl, client }: PuzzleAdminPageProp
               絵を選び直す
             </Button>
           </form>
-        </section>
+        </Card>
       )}
     </main>
   );

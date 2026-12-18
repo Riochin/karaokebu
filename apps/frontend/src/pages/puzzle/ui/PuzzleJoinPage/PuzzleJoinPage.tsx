@@ -4,7 +4,7 @@ import { ArrowLeftIcon, QrCodeIcon } from "@phosphor-icons/react";
 import { Form, Navigate } from "react-router";
 
 import styles from "#/pages/puzzle/ui/PuzzleJoinPage/PuzzleJoinPage.module.css";
-import { Button, ClayBadge, LinkButton, LiveStatus } from "#/shared/ui/index.ts";
+import { Button, Card, ClayBadge, LinkButton, LiveStatus } from "#/shared/ui/index.ts";
 
 import type { JoinScanner } from "#/pages/puzzle/model/join.ts";
 
@@ -21,7 +21,7 @@ export const PuzzleJoinPage = ({ scanner, rejected }: PuzzleJoinPageProps) => {
   return (
     <main className={styles.root}>
       {scan.roomId !== null && <Navigate to={`/puzzles/${scan.roomId}`} replace />}
-      <section className={styles.panel}>
+      <Card as="section" className={styles.panel}>
         <h1 className={styles.title}>部屋に参加する</h1>
         <div className={styles.finder}>
           <video
@@ -89,7 +89,7 @@ export const PuzzleJoinPage = ({ scanner, rejected }: PuzzleJoinPageProps) => {
             {rejected && "コードが正しくありません"}
           </p>
         </Form>
-      </section>
+      </Card>
       <div className={styles.back}>
         <LinkButton to="/">
           <ArrowLeftIcon weight="bold" aria-hidden="true" />

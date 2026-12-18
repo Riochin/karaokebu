@@ -13,7 +13,7 @@ export const CardCalibration = ({ initialWidthPx, onConfirm }: CardCalibrationPr
   return (
     <div className={styles.root}>
       <p className={styles.guide}>
-        交通系ICカードなどを横向きで枠の左端にそろえて置き、枠の右端がカードの右端に重なるように幅を合わせてください。
+        ICカードを横向きで枠の左端にそろえて置き、枠の右端がカードの右端に重なるように幅を合わせてください。
       </p>
       <div className={styles.card} style={{ width: `${widthPx}px` }} aria-hidden="true" />
       <label className={styles.field}>
