@@ -14,7 +14,7 @@ import { z } from "zod";
 import {
   CARD_LONG_SIDE_MM,
   detectDevice,
-  modelNamesOf,
+  displayNameOf,
   sizeFromMmPerPx,
   type Detection,
   type ScreenInfo,
@@ -51,11 +51,8 @@ const modelHintSchema = z.object({ model: z.string().max(100).optional() });
 const identitySchema = z.object({ id: z.uuid(), secret: z.string().min(16).max(128) });
 const cardSchema = z.object({ mmPerPx: z.number().positive().max(2) });
 
-const modelChoiceSchema = z.object({ group: z.string(), name: z.string().max(40) });
-
 const IDENTITY_KEY = "karaokebu:puzzle-device";
 const CARD_KEY = "karaokebu:puzzle-card";
-const MODEL_KEY = "karaokebu:puzzle-model";
 const ENTER_DELAY_MS = 400;
 
 const readStored = <T>(storage: Storage, key: string, schema: z.ZodType<T>) => {
@@ -115,17 +112,12 @@ const hiddenEdgesMm = ({ fullscreen }: TileSnapshot, view: Screen): EdgeInsets =
 
 const clampMm = (value: number) => Math.min(Math.max(value, 10), 600);
 
-const chosenModel = (group: string) => {
-  const choice = readStored(localStorage, MODEL_KEY, modelChoiceSchema);
-  return choice?.group === group && modelNamesOf(group).includes(choice.name) ? choice.name : null;
-};
-
 const deviceFor = (detection: Detection): TileDevice => {
   const view = physicalViewSize(currentScreen(detection.size.mmPerPx));
   const viewWidthMm = clampMm(view.width * detection.size.mmPerPx);
   const viewHeightMm = clampMm(view.height * detection.size.mmPerPx);
   return {
-    label: (chosenModel(detection.size.label) ?? detection.size.label).slice(0, 40),
+    label: displayNameOf(detection.size.label).slice(0, 40),
     resolution: {
       height: Math.round(screen.height * window.devicePixelRatio),
       width: Math.round(screen.width * window.devicePixelRatio),
@@ -394,15 +386,6 @@ export const createTileClient = (roomId: string) => {
     },
     calibrateWithCard: (cardWidthPx: number) => {
       localStorage.setItem(CARD_KEY, JSON.stringify({ mmPerPx: CARD_LONG_SIDE_MM / cardWidthPx }));
-      refreshDevice();
-    },
-    chooseModel: (name: string) => {
-      const group = snapshot.detection.size.label;
-      if (modelNamesOf(group).includes(name)) {
-        localStorage.setItem(MODEL_KEY, JSON.stringify({ group, name }));
-      } else {
-        localStorage.removeItem(MODEL_KEY);
-      }
       refreshDevice();
     },
     deviceId: identity.id,

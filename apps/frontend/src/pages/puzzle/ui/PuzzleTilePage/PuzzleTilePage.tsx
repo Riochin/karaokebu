@@ -2,7 +2,7 @@ import { useSyncExternalStore } from "react";
 
 import { PUZZLE_LIMITS } from "tiling-puzzle";
 
-import { CARD_LONG_SIDE_MM, modelNamesOf } from "#/pages/puzzle/model/device-catalog.ts";
+import { CARD_LONG_SIDE_MM } from "#/pages/puzzle/model/device-catalog.ts";
 import { CardCalibration } from "#/pages/puzzle/ui/CardCalibration/index.ts";
 import styles from "#/pages/puzzle/ui/PuzzleTilePage/PuzzleTilePage.module.css";
 import { APP_NAME } from "#/shared/config/index.ts";
@@ -25,7 +25,6 @@ export const PuzzleTilePage = ({ roomId, client }: PuzzleTilePageProps) => {
   );
   const linked =
     tile.state?.links.some((l) => l.a === client.deviceId || l.b === client.deviceId) ?? false;
-  const modelNames = modelNamesOf(tile.detection.size.label);
   const full = (tile.state?.puzzle?.placements.length ?? 0) >= PUZZLE_LIMITS.maxTiles;
   const step =
     tile.status === "open"
@@ -146,25 +145,6 @@ export const PuzzleTilePage = ({ roomId, client }: PuzzleTilePageProps) => {
             )}
             {step === "ready" && phase === "lobby" && <p>はじまるまでお待ちください。</p>}
             {step === "ready" && phase !== "lobby" && full && <p>次の回までお待ちください。</p>}
-            {step === "ready" && phase === "lobby" && modelNames.length > 1 && (
-              <label className={styles.model}>
-                機種
-                <select
-                  className={styles.modelSelect}
-                  value={modelNames.includes(tile.device.label) ? tile.device.label : ""}
-                  onChange={(event) => {
-                    client.chooseModel(event.target.value);
-                  }}
-                >
-                  <option value="">選ばない</option>
-                  {modelNames.map((name) => (
-                    <option key={name} value={name}>
-                      {name}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            )}
             {step === "ready" &&
               phase === "lobby" &&
               tile.fullscreen === "unsupported" &&

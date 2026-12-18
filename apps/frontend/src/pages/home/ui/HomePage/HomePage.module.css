@@ -15,9 +15,9 @@
   align-items: center;
   justify-content: center;
   height: 20rem;
-  background: var(--color-sunk);
+  background: var(--gradient-clay-tint);
   border-radius: 2rem;
-  box-shadow: var(--shadow-clay-sunk);
+  box-shadow: var(--shadow-clay-tint);
 }
 
 .phoneLeft,

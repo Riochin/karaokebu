@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   detectDevice,
-  modelNamesOf,
+  displayNameOf,
   sizeFromMmPerPx,
   type ScreenInfo,
 } from "#/pages/puzzle/model/device-catalog.ts";
@@ -81,16 +81,11 @@ describe("sizeFromMmPerPx", () => {
   });
 });
 
-describe("modelNamesOf", () => {
-  it("splits a group of models that share one screen into single model names", () => {
-    expect(modelNamesOf("iPhone 12 / 13 / 14 / 16e")).toEqual([
-      "iPhone 12",
-      "iPhone 13",
-      "iPhone 14",
-      "iPhone 16e",
-    ]);
-    expect(modelNamesOf("iPad Pro 12.9 / iPad Air 13")).toEqual(["iPad Pro 12.9", "iPad Air 13"]);
-    expect(modelNamesOf("iPhone Air")).toEqual(["iPhone Air"]);
+describe("displayNameOf", () => {
+  it("shortens a group of models that share one screen to the product name", () => {
+    expect(displayNameOf("iPhone 12 / 13 / 14 / 16e")).toBe("iPhone");
+    expect(displayNameOf("iPad Pro 12.9 / iPad Air 13")).toBe("iPad");
+    expect(displayNameOf("iPhone Air")).toBe("iPhone Air");
   });
 
   it("names an Android device by the model it reports", () => {

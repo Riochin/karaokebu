@@ -29,9 +29,9 @@
   position: relative;
   aspect-ratio: 1;
   overflow: hidden;
-  background: var(--color-sunk);
+  background: var(--gradient-clay-tint);
   border-radius: 1.5rem;
-  box-shadow: var(--shadow-clay-sunk);
+  box-shadow: var(--shadow-clay-tint);
 }
 
 .video {
@@ -47,7 +47,7 @@
   display: grid;
   place-items: center;
   padding: 1rem;
-  background: var(--color-sunk);
+  background: var(--color-tint);
 }
 
 .status {
@@ -85,7 +85,6 @@
   background: var(--color-surface);
   border: 1px solid var(--color-ink-muted);
   border-radius: 1rem;
-  box-shadow: var(--shadow-clay-sunk);
 }
 
 .input:focus-visible {
