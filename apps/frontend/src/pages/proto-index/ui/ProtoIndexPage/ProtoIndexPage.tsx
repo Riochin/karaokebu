@@ -10,13 +10,13 @@ export const ProtoIndexPage = () => (
     <ul className={styles.list}>
       {prototypes.map((prototype) => (
         <li key={prototype.slug} className={styles.item}>
-          <Link to={`/proto/${prototype.slug}`} className={styles.link}>
+          <Link to={`/dev/proto/${prototype.slug}`} className={styles.link}>
             {prototype.title}
           </Link>
           <p className={styles.description}>{prototype.description}</p>
         </li>
       ))}
     </ul>
-    <Link to="/">トップへ戻る</Link>
+    <Link to="/dev">開発用のページ一覧へ</Link>
   </main>
 );

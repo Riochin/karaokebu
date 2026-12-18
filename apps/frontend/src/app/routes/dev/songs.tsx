@@ -32,7 +32,7 @@ export const action = async ({ context, request }: Route.ActionArgs) => {
     const { issues } = await res.json();
     return data({ errors: issues }, { status: res.status });
   }
-  return redirect("/songs");
+  return redirect("/dev/songs");
 };
 
 const Songs = ({ loaderData, actionData }: Route.ComponentProps) => (

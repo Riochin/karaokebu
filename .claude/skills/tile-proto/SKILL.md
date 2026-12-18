@@ -1,6 +1,6 @@
 ---
 name: tile-proto
-description: マルチタイル配信 (来場者のスマホを机に並べて 1 枚の画面にするハッカソン作品) のアイデアごとのプロトタイプを作る手順と共通ルール。`/proto` 配下に試作ページを足すとき、スマホモック (`TileWall`) を使うとき、プロトタイプの PR を出してプレビューで共有するときに使う。
+description: マルチタイル配信 (来場者のスマホを机に並べて 1 枚の画面にするハッカソン作品) のアイデアごとのプロトタイプを作る手順と共通ルール。`/dev/proto` 配下に試作ページを足すとき、スマホモック (`TileWall`) を使うとき、プロトタイプの PR を出してプレビューで共有するときに使う。
 ---
 
 # マルチタイル配信のプロトタイプ
@@ -54,7 +54,7 @@ description: マルチタイル配信 (来場者のスマホを机に並べて 1
 ## 置き場所
 
 - ページ: `apps/frontend/src/pages/proto-<slug>/` (`ui/Proto<Name>Page/`、必要なら `lib/` と `model/`)
-- ルート: `apps/frontend/src/app/routes/proto/<slug>.tsx` を作り、`apps/frontend/src/app/routes.ts` の `prefix("proto", [...])` に 1 行足す
+- ルート: `apps/frontend/src/app/routes/dev/proto/<slug>.tsx` を作り、`apps/frontend/src/app/routes.ts` の `prefix("proto", [...])` に 1 行足す
 - 一覧: `apps/frontend/src/pages/proto-index/model/prototypes.ts` に 1 件足す
 - 規約は `apps/frontend/README.md` (FSD、1 ファイル 1 コンポーネント、CSS Modules、`#/` import) と `AGENTS.md` (コード内コメントを書かない) に従う
 
@@ -64,5 +64,5 @@ description: マルチタイル配信 (来場者のスマホを机に並べて 1
 - PR タイトルは `feat(proto): <アイデア名>のプロトタイプ`
 - PR 本文に書くこと: 遊び方と触り方、いびつな形をどう使ったか、台数が増えると何が変わるか、試していないこと・未実装のこと、選び方の基準 (みせもの性・台数の効き・形の効き・技術の見せ場・実装リスク・1 回の短さ) についての所感
 - 新しい画面なので、変更後のスクリーンショットを `gh pr create --attach` で添付する (`AGENTS.md`)
-- プレビュー URL は PR に自動でコメントされる。チームには `<プレビュー URL>/proto/<slug>` を共有する
+- プレビュー URL は PR に自動でコメントされる。チームには `<プレビュー URL>/dev/proto/<slug>` を共有する
 - 見比べるための試作なので、マージは必須ではない

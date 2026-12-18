@@ -52,6 +52,6 @@ export const SongsPage = ({ songs, q, errors }: SongsPageProps) => (
       <button type="submit">追加</button>
     </Form>
 
-    <Link to="/">トップへ戻る</Link>
+    <Link to="/dev">開発用のページ一覧へ</Link>
   </main>
 );

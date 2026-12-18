@@ -15,7 +15,10 @@ export const loader = ({ params, request }: Route.LoaderArgs) => {
   if (!roomId.success) {
     throw data("Room not found", { status: 404 });
   }
-  return { roomId: roomId.data, roomUrl: `${new URL(request.url).origin}/rooms/${roomId.data}` };
+  return {
+    roomId: roomId.data,
+    roomUrl: `${new URL(request.url).origin}/dev/rooms/${roomId.data}`,
+  };
 };
 
 export const clientLoader = async ({ serverLoader }: Route.ClientLoaderArgs) => {
