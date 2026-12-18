@@ -27,14 +27,18 @@ export const CardCalibration = ({ initialWidthPx, onConfirm }: CardCalibrationPr
         aria-valuemin={0}
         aria-valuemax={Math.round(window.innerWidth)}
         aria-valuenow={Math.round(widthPx)}
-        onPointerDown={(event) => {
-          event.currentTarget.setPointerCapture(event.pointerId);
+        onClick={(event) => {
           setWidthPx(
             clampCardWidth(
               event.clientX - event.currentTarget.getBoundingClientRect().left,
               event.currentTarget.clientWidth,
             ),
           );
+        }}
+        onPointerDown={(event) => {
+          if (event.target instanceof Element && event.target.closest(`.${styles.handle}`)) {
+            event.currentTarget.setPointerCapture(event.pointerId);
+          }
         }}
         onPointerMove={(event) => {
           if (event.currentTarget.hasPointerCapture(event.pointerId)) {

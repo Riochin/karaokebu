@@ -6,12 +6,10 @@
 }
 
 .stage {
-  height: min(24rem, 46dvh);
   overflow: hidden;
-  touch-action: none;
-  cursor: ew-resize;
+  touch-action: pan-y;
+  cursor: pointer;
   user-select: none;
-  mask-image: linear-gradient(to bottom, var(--color-surface) 75%, transparent);
 }
 
 .stage:focus-visible {
@@ -26,6 +24,7 @@
 }
 
 .model {
+  display: block;
   width: 100%;
   opacity: 0.45;
 }
@@ -39,6 +38,7 @@
   width: 2.75rem;
   height: 2.75rem;
   color: var(--color-on-surface);
+  touch-action: none;
   background: var(--color-accent);
   border-radius: 50%;
   translate: 50% 0;
