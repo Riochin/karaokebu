@@ -2,7 +2,7 @@ import { hc } from "hono/client";
 import { CLOSE_CODE } from "room-protocol";
 import {
   parsePuzzleServerMessage,
-  strokeCrossings,
+  pinchEdge,
   type PuzzleClientMessage,
   type PuzzleServerMessage,
   type PuzzleState,
@@ -101,16 +101,12 @@ const fullscreenState = (): TileSnapshot["fullscreen"] => {
   return document.fullscreenElement ? "on" : "off";
 };
 
-const blockedEdgesMm = ({ detection, fullscreen }: TileSnapshot, view: Screen): EdgeInsets => {
-  if (fullscreen === "on" || detection.platform === "PC") {
-    return { bottom: 0, left: 0, right: 0, top: 0 };
-  }
-  if (fullscreen === "standalone") {
-    const hiddenBottomMm = (view.cssHeight - view.visibleHeight) * view.mmPerPx;
-    return { bottom: hiddenBottomMm, left: 0, right: 0, top: 10 };
-  }
-  return { bottom: 0, left: 4, right: 4, top: 0 };
-};
+const hiddenEdgesMm = ({ fullscreen }: TileSnapshot, view: Screen): EdgeInsets => ({
+  bottom: fullscreen === "standalone" ? (view.cssHeight - view.visibleHeight) * view.mmPerPx : 0,
+  left: 0,
+  right: 0,
+  top: 0,
+});
 
 const clampMm = (value: number) => Math.min(Math.max(value, 10), 600);
 
@@ -298,23 +294,26 @@ export const createTileClient = (roomId: string) => {
     const screenNow = currentScreen(snapshot.detection.size.mmPerPx);
     const view = physicalViewSize(screenNow);
     const { mmPerPx } = snapshot.detection.size;
-    const blocked = physicalInsets(blockedEdgesMm(snapshot, screenNow), screenNow.angle);
-    const { enter, exit } = strokeCrossings(
-      current.points.map((p) => ({ x: p.x - blocked.left, y: p.y - blocked.top })),
+    const hidden = physicalInsets(hiddenEdgesMm(snapshot, screenNow), screenNow.angle);
+    const edge = pinchEdge(
+      current.points.map((p) => ({ x: p.x - hidden.left, y: p.y - hidden.top })),
       {
-        height: view.height * mmPerPx - blocked.top - blocked.bottom,
-        width: view.width * mmPerPx - blocked.left - blocked.right,
+        height: view.height * mmPerPx - hidden.top - hidden.bottom,
+        width: view.width * mmPerPx - hidden.left - hidden.right,
       },
     );
-    socket?.send({
-      segment: { endAt: serverNow(), enter, exit, startAt: current.startAt },
-      type: "trace",
-    });
+    if (edge) {
+      socket?.send({
+        stroke: { edge, endAt: serverNow(), startAt: current.startAt },
+        type: "pinch",
+      });
+    }
   };
 
   return {
     attachCanvas: (canvas: HTMLCanvasElement) => {
       const ctx = canvas.getContext("2d");
+      const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
       let frame = 0;
       const loop = () => {
         frame = requestAnimationFrame(loop);
@@ -330,10 +329,20 @@ export const createTileClient = (roomId: string) => {
           canvas.width = width;
           canvas.height = height;
         }
+        const { judgement } = state;
+        const own = judgement?.results.findLast((r) =>
+          r.strokes.some((pinched) => pinched.deviceId === identity.id),
+        );
+        const ownEdge = own?.strokes.find((pinched) => pinched.deviceId === identity.id)?.edge;
         drawScene(ctx, view, {
-          blockedMm: blockedEdgesMm(snapshot, view),
           image: image?.element ?? null,
+          links: state.links,
+          pinch:
+            judgement && own && ownEdge
+              ? { edge: ownEdge, outcome: own.outcome, sinceMs: serverNow() - judgement.at }
+              : null,
           placements: state.puzzle.placements,
+          reducedMotion: reducedMotion.matches,
           self,
           sinceSolvedMs: state.solvedAt === null ? null : serverNow() - state.solvedAt,
           specs: new Map(state.tiles.map((t) => [t.id, t.spec])),

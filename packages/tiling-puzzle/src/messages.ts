@@ -1,12 +1,14 @@
 import { z } from "zod";
 
 import { EDGES, ROTATIONS } from "#/geometry.ts";
+import { PINCH_OUTCOMES } from "#/pinch.ts";
 
 export const PUZZLE_LIMITS = {
   imageBytes: 1_500_000,
   maxTiles: 10,
   messageBytes: 8192,
   minTiles: 2,
+  pinchesPerJudgement: 64,
   sockets: 24,
 } as const;
 
@@ -31,8 +33,6 @@ export const imageChoiceSchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("upload"), version: z.number().int().positive() }),
 ]);
 
-const edgeSchema = z.enum(EDGES).nullable();
-
 const secretSchema = z.string().min(16).max(128);
 
 const helloSchema = z.discriminatedUnion("role", [
@@ -46,16 +46,15 @@ const helloSchema = z.discriminatedUnion("role", [
   }),
 ]);
 
+const pinchStrokeSchema = z.object({ edge: z.enum(EDGES), endAt: time, startAt: time });
+
 const clientMessageSchema = z.discriminatedUnion("type", [
   helloSchema,
   z.object({ device: tileDeviceSchema, type: z.literal("device") }),
   z.object({ t0: z.number(), type: z.literal("ping") }),
   z.object({ image: imageChoiceSchema, type: z.literal("start") }),
   z.object({ type: z.literal("reset") }),
-  z.object({
-    segment: z.object({ endAt: time, enter: edgeSchema, exit: edgeSchema, startAt: time }),
-    type: z.literal("trace"),
-  }),
+  z.object({ stroke: pinchStrokeSchema, type: z.literal("pinch") }),
 ]);
 
 const placementSchema = z.object({
@@ -67,18 +66,25 @@ const placementSchema = z.object({
 
 const roomTileSchema = tileDeviceSchema.extend({ connected: z.boolean(), id: z.uuid() });
 
+const pinchedEdgeSchema = z.object({ deviceId: z.uuid(), edge: z.enum(EDGES) });
+
+const pinchResultSchema = z.object({
+  outcome: z.enum(PINCH_OUTCOMES),
+  strokes: z.array(pinchedEdgeSchema).min(1).max(2),
+});
+
 const judgementSchema = z.object({
   at: time,
-  matched: z.number().int().nonnegative(),
-  ok: z.boolean(),
-  orientationOk: z.boolean(),
-  total: z.number().int().nonnegative(),
-  unvisited: z.number().int().nonnegative(),
+  remaining: z.number().int().nonnegative(),
+  results: z.array(pinchResultSchema).max(PUZZLE_LIMITS.pinchesPerJudgement),
 });
+
+const linkSchema = z.object({ a: z.uuid(), b: z.uuid() });
 
 export const puzzleStateSchema = z.object({
   adminConnected: z.boolean(),
   judgement: judgementSchema.nullable(),
+  links: z.array(linkSchema).max(PUZZLE_LIMITS.maxTiles ** 2),
   phase: z.enum(["lobby", "playing", "solved"]),
   puzzle: z
     .object({

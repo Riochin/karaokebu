@@ -18,6 +18,9 @@ export const PuzzleTilePage = ({ roomId, client }: PuzzleTilePageProps) => {
   const inPuzzle = tile.state?.puzzle?.placements.some((p) => p.id === client.deviceId) ?? false;
   const { size, candidates } = tile.detection;
   const judgement = tile.state?.judgement;
+  const ownResult = judgement?.results.findLast((r) =>
+    r.strokes.some((stroke) => stroke.deviceId === client.deviceId),
+  );
 
   return (
     <main
@@ -67,9 +70,7 @@ export const PuzzleTilePage = ({ roomId, client }: PuzzleTilePageProps) => {
             {
               off: (
                 <div className={styles.fullscreen}>
-                  <p>
-                    画面の端をまたいでなぞると、戻る操作や通知が出てしまいます。開始前に全画面にしてください。
-                  </p>
+                  <p>ブラウザのバーが絵を隠してしまうので、開始前に全画面にしてください。</p>
                   <Button
                     onClick={() => {
                       client.enterFullscreen();
@@ -80,12 +81,7 @@ export const PuzzleTilePage = ({ roomId, client }: PuzzleTilePageProps) => {
                 </div>
               ),
               on: <p>全画面になっています。このまま開始を待ってください。</p>,
-              standalone: (
-                <p>
-                  全画面になっています。開始後、画面の上端に赤い ✕
-                  のエリアが出ます。通知センターが反応してしまうので、そこはなぞらないでください。
-                </p>
-              ),
+              standalone: <p>全画面になっています。このまま開始を待ってください。</p>,
               unsupported:
                 tile.detection.platform === "iPhone" ? (
                   <div className={styles.fullscreen}>
@@ -93,13 +89,9 @@ export const PuzzleTilePage = ({ roomId, client }: PuzzleTilePageProps) => {
                       iPhone
                       のブラウザは全画面にできません。共有メニューの「ホーム画面に追加」で追加し、ホーム画面のアイコンから開き直すと全画面で表示できます。開き直したら、このタブは閉じてください。
                     </p>
-                    <p>開始後、画面の端に出る赤い ✕ のエリアはなぞらないでください。</p>
                   </div>
                 ) : (
-                  <p>
-                    このブラウザは全画面にできません。開始後、画面の端に出る赤い ✕
-                    のエリアはなぞらないでください。
-                  </p>
+                  <p>このブラウザは全画面にできません。このまま開始を待ってください。</p>
                 ),
             }[tile.fullscreen]
           }
@@ -121,6 +113,10 @@ export const PuzzleTilePage = ({ roomId, client }: PuzzleTilePageProps) => {
           </p>
           {candidates.length > 1 && <p>候補: {candidates.join(" / ")}</p>}
           <p>管理者が開始するまで待ってください。開始したら、端末を並べ替えて 1 枚の絵にします。</p>
+          <p>
+            隣り合う 2 台の画面の内側に 1 本ずつ指を置き、つまむように境目へ向かって寄せると、その 2
+            台がつながります。すべての端末がつながったら完成です。
+          </p>
           <Disclosure
             summary="カードで大きさを合わせる"
             defaultOpen={size.sizeSource === "estimate"}
@@ -152,8 +148,14 @@ export const PuzzleTilePage = ({ roomId, client }: PuzzleTilePageProps) => {
         {tile.imageStatus === "error" && "画像を読み込めませんでした"}
         {phase === "playing" &&
           judgement &&
-          !judgement.ok &&
-          "まだ揃っていないみたい。もう一度外周をなぞってください"}
+          ownResult &&
+          {
+            alone:
+              "もう 1 台の指を受け取れませんでした。2 台同時に、画面の内側から境目へ指を寄せてください",
+            apart: "その 2 台は隣どうしではないみたい。並べ方を見直してください",
+            flipped: "向きが違う端末があります。並べ方を見直してください",
+            linked: `つながりました。あと ${judgement.remaining} か所です`,
+          }[ownResult.outcome]}
         {phase === "solved" && "正解！"}
       </LiveStatus>
     </main>
