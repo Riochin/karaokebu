@@ -38,3 +38,43 @@ body::before {
     display: none;
   }
 }
+
+::view-transition-old(.screenExit) {
+  animation: 0.3s ease-in-out both screen-out;
+}
+
+::view-transition-new(.screenEnter) {
+  animation: 0.3s ease-in-out both screen-in;
+}
+
+[data-direction="back"]::view-transition-old(.screenExit) {
+  animation-name: screen-in;
+  animation-direction: reverse;
+}
+
+[data-direction="back"]::view-transition-new(.screenEnter) {
+  animation-name: screen-out;
+  animation-direction: reverse;
+}
+
+@keyframes screen-out {
+  to {
+    opacity: 0;
+    translate: -100vw 0;
+  }
+}
+
+@keyframes screen-in {
+  from {
+    opacity: 0;
+    translate: 100vw 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none;
+  }
+}

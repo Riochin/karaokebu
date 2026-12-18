@@ -1,12 +1,16 @@
 .root {
   display: grid;
+  flex: 1;
+  grid-template-rows: minmax(0, 1fr) auto;
   grid-template-columns: minmax(0, 1fr);
-  gap: 1.25rem;
-  width: 100%;
+  gap: 1.5rem;
+  align-self: stretch;
 }
 
 .stage {
-  height: min(30rem, 60dvh);
+  align-self: center;
+  height: min(30rem, 56dvh);
+  margin: 0 -0.75rem;
   overflow: hidden;
   touch-action: pan-y;
   cursor: pointer;

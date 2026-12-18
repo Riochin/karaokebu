@@ -4,7 +4,7 @@ import { QrCodeIcon } from "@phosphor-icons/react";
 import { Form, Link, Navigate, useNavigation } from "react-router";
 
 import styles from "#/pages/puzzle/ui/PuzzleJoinPage/PuzzleJoinPage.module.css";
-import { Button, ClayBadge, LiveStatus } from "#/shared/ui/index.ts";
+import { Button, ClayBadge, LiveStatus, Screen } from "#/shared/ui/index.ts";
 
 import type { JoinScanner } from "#/pages/puzzle/model/join.ts";
 
@@ -20,10 +20,56 @@ export const PuzzleJoinPage = ({ scanner, rejected }: PuzzleJoinPageProps) => {
   const navigation = useNavigation();
 
   return (
-    <main className={styles.root}>
+    <>
       {scan.roomId !== null && <Navigate to={`/puzzles/${scan.roomId}`} replace />}
-      <section className={styles.panel}>
-        <h1 className={styles.title}>Join a room</h1>
+      <Screen
+        heading={<h1>Join a room</h1>}
+        actions={
+          <>
+            <Form
+              method="post"
+              className={styles.form}
+              onSubmit={() => {
+                document.documentElement.dataset.direction = "forward";
+              }}
+            >
+              <label htmlFor={codeId} className={styles.label}>
+                Room code
+              </label>
+              <div className={styles.field}>
+                <input
+                  id={codeId}
+                  className={styles.input}
+                  name="code"
+                  required
+                  maxLength={40}
+                  autoCapitalize="none"
+                  autoComplete="off"
+                  autoCorrect="off"
+                  spellCheck={false}
+                  aria-invalid={rejected}
+                  aria-describedby={errorId}
+                />
+                <Button type="submit" pending={navigation.state !== "idle"}>
+                  Join
+                </Button>
+              </div>
+              <p id={errorId} className={styles.error} role="alert">
+                {rejected && "That code isn't valid"}
+              </p>
+            </Form>
+            <Link
+              to="/"
+              className={styles.back}
+              onClick={() => {
+                document.documentElement.dataset.direction = "back";
+              }}
+            >
+              Back
+            </Link>
+          </>
+        }
+      >
         <div className={styles.finder}>
           <video
             ref={scanner.attachVideo}
@@ -56,7 +102,7 @@ export const PuzzleJoinPage = ({ scanner, rejected }: PuzzleJoinPageProps) => {
             </div>
           )}
         </div>
-        <LiveStatus className={styles.status}>
+        <LiveStatus>
           {
             {
               idle: "",
@@ -66,36 +112,7 @@ export const PuzzleJoinPage = ({ scanner, rejected }: PuzzleJoinPageProps) => {
             }[scan.camera]
           }
         </LiveStatus>
-        <Form method="post" className={styles.form}>
-          <label htmlFor={codeId} className={styles.label}>
-            Room code
-          </label>
-          <div className={styles.field}>
-            <input
-              id={codeId}
-              className={styles.input}
-              name="code"
-              required
-              maxLength={40}
-              autoCapitalize="none"
-              autoComplete="off"
-              autoCorrect="off"
-              spellCheck={false}
-              aria-invalid={rejected}
-              aria-describedby={errorId}
-            />
-            <Button type="submit" pending={navigation.state !== "idle"}>
-              Join
-            </Button>
-          </div>
-          <p id={errorId} className={styles.error} role="alert">
-            {rejected && "That code isn't valid"}
-          </p>
-        </Form>
-      </section>
-      <Link to="/" className={styles.back}>
-        Back
-      </Link>
-    </main>
+      </Screen>
+    </>
   );
 };

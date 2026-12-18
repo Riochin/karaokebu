@@ -1,4 +1,4 @@
-import { useActionState, useSyncExternalStore } from "react";
+import { useActionState, useId, useDeferredValue, useSyncExternalStore } from "react";
 
 import {
   EyeIcon,
@@ -20,8 +20,8 @@ import {
   Disclosure,
   LinkButton,
   LiveStatus,
-  Logo,
   QrCode,
+  Screen,
   VisuallyHidden,
 } from "#/shared/ui/index.ts";
 
@@ -34,8 +34,9 @@ type PuzzleAdminPageProps = {
 };
 
 export const PuzzleAdminPage = ({ roomId, joinUrl, client }: PuzzleAdminPageProps) => {
-  const admin = useSyncExternalStore(client.subscribe, client.getSnapshot);
+  const admin = useDeferredValue(useSyncExternalStore(client.subscribe, client.getSnapshot));
   const [searchParams] = useSearchParams();
+  const startFormId = useId();
   const [uploadMessage, uploadAction, uploading] = useActionState(
     async (_previous: string, form: FormData) => {
       const message = await client.upload(form);
@@ -68,11 +69,9 @@ export const PuzzleAdminPage = ({ roomId, joinUrl, client }: PuzzleAdminPageProp
       : null;
 
   return (
-    <main className={styles.root}>
-      <header className={styles.header}>
-        <p className={styles.brand}>
-          <Logo />
-        </p>
+    <Screen
+      step={view}
+      status={
         <LiveStatus className={styles.connection}>
           {
             {
@@ -84,44 +83,90 @@ export const PuzzleAdminPage = ({ roomId, joinUrl, client }: PuzzleAdminPageProp
             }[admin.status]
           }
         </LiveStatus>
-      </header>
-
+      }
+      heading={
+        view === "gather" ? (
+          <h1 aria-live="polite">
+            {connected.length} {connected.length === 1 ? "phone" : "phones"} joined
+          </h1>
+        ) : (
+          <h1>
+            {
+              {
+                picture: "Choose a picture",
+                playing: "Line them up and connect",
+                solved: "Solved!",
+              }[view]
+            }
+          </h1>
+        )
+      }
+      actions={
+        <>
+          {view === "gather" && canStart && (
+            <LinkButton to="?step=picture" variant="primary">
+              <ImageIcon weight="bold" aria-hidden="true" />
+              Choose a picture
+            </LinkButton>
+          )}
+          {view === "picture" && (
+            <>
+              <Button type="submit" form={startFormId} variant="primary" pending={starting}>
+                Start with {connected.length} phones
+              </Button>
+              <LiveStatus>{startMessage}</LiveStatus>
+              <LinkButton to="?">
+                <QrCodeIcon weight="bold" aria-hidden="true" />
+                Add a phone
+              </LinkButton>
+            </>
+          )}
+          {(view === "playing" || view === "solved") && state?.puzzle && (
+            <form action={startAction} className={styles.restart}>
+              <input
+                type="hidden"
+                name="image"
+                value={state.puzzle.image.kind === "sample" ? state.puzzle.image.id : "upload"}
+              />
+              <Button
+                type="submit"
+                variant={view === "solved" ? "primary" : "secondary"}
+                pending={starting}
+              >
+                <ShuffleIcon weight="bold" aria-hidden="true" />
+                {view === "solved" ? "Play again" : "Shuffle and restart"}
+              </Button>
+              <Button
+                onClick={() => {
+                  client.reset();
+                }}
+              >
+                <ImageIcon weight="bold" aria-hidden="true" />
+                Change picture
+              </Button>
+            </form>
+          )}
+        </>
+      }
+    >
       {view === "gather" && (
-        <section className={styles.panel}>
-          <h1 className={styles.title}>Scan to join</h1>
+        <>
           <div className={styles.qr}>
             <QrCode value={joinUrl} label={`QR code for the join URL: ${joinUrl}`} />
           </div>
-          <p className={styles.code}>
-            Code <strong className={styles.codeValue}>{roomId}</strong>
-          </p>
-          <p className={styles.count}>
-            <span className={styles.countNumber}>{connected.length}</span>
-            {connected.length === 1 ? "phone" : "phones"} joined
-          </p>
+          <p className={styles.code}>{roomId}</p>
           <DeviceList
             tiles={connected}
             onRemove={(id) => {
               client.remove(id);
             }}
           />
-          <div className={styles.next}>
-            {canStart ? (
-              <LinkButton to="?step=picture" variant="primary">
-                <ImageIcon weight="bold" aria-hidden="true" />
-                Choose a picture
-              </LinkButton>
-            ) : (
-              <p className={styles.note}>Need {PUZZLE_LIMITS.minTiles} phones to continue.</p>
-            )}
-          </div>
-        </section>
+        </>
       )}
 
       {view === "picture" && (
-        <section className={styles.panel}>
-          <h1 className={styles.title}>Choose a picture</h1>
-          <form action={startAction} className={styles.form}>
+        <>
+          <form id={startFormId} action={startAction} className={styles.form}>
             <fieldset className={styles.choices}>
               <legend>
                 <VisuallyHidden>Picture</VisuallyHidden>
@@ -157,42 +202,29 @@ export const PuzzleAdminPage = ({ roomId, joinUrl, client }: PuzzleAdminPageProp
                 </label>
               )}
             </fieldset>
-            <Button type="submit" variant="primary" pending={starting}>
-              Start with {connected.length} phones
-            </Button>
-            <LiveStatus>{startMessage}</LiveStatus>
           </form>
-          <div className={styles.secondary}>
-            <Disclosure
-              summary="Use your own image"
-              icon={<UploadSimpleIcon weight="bold" aria-hidden="true" />}
-              panelClassName={styles.uploadPanel}
-            >
-              <form action={uploadAction} className={styles.form}>
-                <label className={styles.field}>
-                  Image to upload
-                  <input type="file" name="file" accept="image/*" required />
-                </label>
-                <Button type="submit" pending={uploading}>
-                  Upload
-                </Button>
-                <LiveStatus>{uploadMessage}</LiveStatus>
-              </form>
-            </Disclosure>
-            <LinkButton to="?">
-              <QrCodeIcon weight="bold" aria-hidden="true" />
-              Add a phone
-            </LinkButton>
-          </div>
-        </section>
+          <Disclosure
+            summary="Use your own image"
+            icon={<UploadSimpleIcon weight="bold" aria-hidden="true" />}
+            panelClassName={styles.uploadPanel}
+          >
+            <form action={uploadAction} className={styles.form}>
+              <label className={styles.field}>
+                Image to upload
+                <input type="file" name="file" accept="image/*" required />
+              </label>
+              <Button type="submit" pending={uploading}>
+                Upload
+              </Button>
+              <LiveStatus>{uploadMessage}</LiveStatus>
+            </form>
+          </Disclosure>
+        </>
       )}
 
       {(view === "playing" || view === "solved") && state?.puzzle && (
-        <section className={styles.panel}>
+        <>
           {view === "solved" && <ClayBadge tone="success" icon="check" />}
-          <h1 className={styles.title}>
-            {view === "solved" ? "Solved!" : "Line them up and connect"}
-          </h1>
           <LiveStatus className={styles.progress}>
             {view === "solved"
               ? solvedSeconds !== null &&
@@ -235,35 +267,10 @@ export const PuzzleAdminPage = ({ roomId, joinUrl, client }: PuzzleAdminPageProp
             <div className={styles.qr}>
               <QrCode value={joinUrl} label={`QR code for the join URL: ${joinUrl}`} />
             </div>
-            <p className={styles.code}>
-              Code <strong className={styles.codeValue}>{roomId}</strong>
-            </p>
+            <p className={styles.code}>{roomId}</p>
           </Disclosure>
-          <form action={startAction} className={styles.secondary}>
-            <input
-              type="hidden"
-              name="image"
-              value={state.puzzle.image.kind === "sample" ? state.puzzle.image.id : "upload"}
-            />
-            <Button
-              type="submit"
-              variant={view === "solved" ? "primary" : "secondary"}
-              pending={starting}
-            >
-              <ShuffleIcon weight="bold" aria-hidden="true" />
-              {view === "solved" ? "Play again" : "Shuffle and restart"}
-            </Button>
-            <Button
-              onClick={() => {
-                client.reset();
-              }}
-            >
-              <ImageIcon weight="bold" aria-hidden="true" />
-              Change picture
-            </Button>
-          </form>
-        </section>
+        </>
       )}
-    </main>
+    </Screen>
   );
 };

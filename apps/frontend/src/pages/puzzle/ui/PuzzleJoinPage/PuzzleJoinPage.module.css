@@ -1,29 +1,6 @@
-.root {
-  display: grid;
-  gap: 1.5rem;
-  align-content: center;
-  max-width: 26rem;
-  min-height: 100dvh;
-  padding: calc(1.5rem + env(safe-area-inset-top)) 1.25rem
-    calc(1.5rem + env(safe-area-inset-bottom));
-  margin: 0 auto;
-}
-
-.panel {
-  display: grid;
-  gap: 1.25rem;
-}
-
-.title {
-  margin: 0;
-  font-size: 1.75rem;
-  font-weight: 700;
-  line-height: 1.4;
-  text-align: center;
-}
-
 .finder {
   position: relative;
+  width: 100%;
   aspect-ratio: 4 / 3;
   overflow: hidden;
   background: var(--color-well);
@@ -45,13 +22,10 @@
   padding: 1rem;
 }
 
-.status {
-  text-align: center;
-}
-
 .form {
   display: grid;
   gap: 0.5rem;
+  text-align: left;
 }
 
 .label {

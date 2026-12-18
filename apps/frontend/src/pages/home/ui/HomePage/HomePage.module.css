@@ -1,26 +1,6 @@
-.root {
-  display: grid;
-  gap: 2rem;
-  align-content: center;
-  max-width: 26rem;
-  min-height: 100dvh;
-  padding: calc(1.5rem + env(safe-area-inset-top)) 1.25rem
-    calc(1.5rem + env(safe-area-inset-bottom));
-  margin: 0 auto;
-}
-
-.title {
-  margin: 0 0 1rem;
-  text-align: center;
-}
-
-.actions {
-  display: grid;
-  gap: 1rem;
-}
-
 .devLink {
   justify-self: center;
+  margin-top: 0.5rem;
   font-size: 0.875rem;
   color: var(--color-ink);
 }

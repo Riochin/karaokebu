@@ -23,6 +23,7 @@ export const LinkButton = ({ to, variant = "secondary", children }: LinkButtonPr
       className={variant === "primary" ? styles.primary : styles.button}
       aria-busy={pending}
       onClick={() => {
+        document.documentElement.dataset.direction = "forward";
         setPressedAt(location.key);
       }}
     >

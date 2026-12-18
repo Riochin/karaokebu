@@ -1,4 +1,4 @@
-import { data } from "react-router";
+import { data, type ShouldRevalidateFunctionArgs } from "react-router";
 import { roomIdSchema } from "room-protocol";
 
 import { createAdminClient, PuzzleAdminPage } from "#/pages/puzzle/index.ts";
@@ -25,6 +25,9 @@ export const clientLoader = async ({ serverLoader }: Route.ClientLoaderArgs) => 
 };
 
 clientLoader.hydrate = true as const;
+
+export const shouldRevalidate = ({ currentParams, nextParams }: ShouldRevalidateFunctionArgs) =>
+  currentParams.roomId !== nextParams.roomId;
 
 export const HydrateFallback = () => <LoadingScreen message="Getting the host screen ready…" />;
 
