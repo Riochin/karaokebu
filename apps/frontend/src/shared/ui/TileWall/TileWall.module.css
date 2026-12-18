@@ -3,13 +3,13 @@
   width: 100%;
   overflow: hidden;
   background: var(--color-tile-table);
-  border-radius: 0.5rem;
+  border-radius: var(--radius-s);
 }
 
 .device {
   position: absolute;
-  background: var(--color-tile-device);
-  box-shadow: 0 2px 6px var(--color-shadow);
+  background: var(--color-room-field);
+  box-shadow: 0 2px 6px var(--color-well);
 }
 
 .deviceArranging {
@@ -23,7 +23,7 @@
   position: absolute;
   display: block;
   touch-action: none;
-  background: var(--color-tile-screen);
+  background: var(--color-screen);
 }
 
 .label {
@@ -33,6 +33,6 @@
   place-content: center;
   font-size: 1.25rem;
   font-weight: 700;
-  color: var(--color-tile-label);
+  color: var(--color-ink);
   pointer-events: none;
 }

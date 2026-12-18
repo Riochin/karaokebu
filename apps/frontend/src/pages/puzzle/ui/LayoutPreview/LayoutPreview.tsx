@@ -62,7 +62,7 @@ export const LayoutPreview = ({ placements, tiles, imageUrl }: LayoutPreviewProp
         ))}
       </svg>
       <figcaption className={styles.caption}>
-        The orange line marks the top of each phone.
+        The yellow line marks the top of each phone.
       </figcaption>
     </figure>
   );

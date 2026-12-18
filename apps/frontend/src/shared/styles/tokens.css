@@ -2,35 +2,18 @@
   --color-text-muted: #555;
   --color-border: #ccc;
   --color-danger: #c00;
-  --color-qr-light: #fff;
-  --color-qr-dark: #000;
-  --color-shadow: rgb(0 0 0 / 30%);
   --color-tile-table: #d9d4cc;
-  --color-tile-device: #1c1c1e;
-  --color-tile-screen: #000;
-  --color-tile-label: #fff;
   --color-tile-arranging: #f60;
-  --color-room-text: #f2f5fa;
   --color-room-surface: rgb(16 21 31 / 94%);
   --color-room-border: #3a4660;
   --color-room-field: #1b2333;
-  --color-focus: #fff;
-  --color-control-text: #f2f5fa;
-  --color-control-surface: rgb(47 68 102 / 80%);
-  --color-control-border: #8fb3ff;
   --color-device: #2f4466;
   --color-device-border: #8fb3ff;
   --color-device-self: #6a4a12;
-  --color-device-self-border: #ffb547;
-  --color-device-label: #fff;
-  --color-table: #10151f;
-  --color-ball: #ffb547;
   --color-ball-edge: #7a4a00;
-  --color-ball-trail: rgb(255 181 71 / 25%);
+  --color-ball-trail: rgb(255 230 128 / 25%);
   --color-opening: #3ddc97;
-  --color-puzzle-screen: #000;
-  --color-puzzle-top: #ffb547;
-  --color-puzzle-solved: #3ddc97;
+  --color-screen: #000;
   --color-ground: #07122b;
   --color-fluid-a: #10338a;
   --color-fluid-b: #08535e;
@@ -59,17 +42,12 @@
   --gradient-clay-danger: linear-gradient(180deg, #e5484d, #c4282d);
   --shadow-clay:
     0 8px 16px -8px rgb(0 0 0 / 50%), inset 0 -3px 6px rgb(11 23 48 / 14%), inset 0 2px 2px #fff;
-  --shadow-clay-large:
-    0 16px 28px -16px rgb(0 0 0 / 55%), inset 0 -4px 8px rgb(11 23 48 / 10%), inset 0 2px 2px #fff;
-  --shadow-clay-success:
-    0 10px 16px -10px rgb(0 0 0 / 50%), inset 0 -4px 8px rgb(15 95 45 / 60%),
-    inset 0 2px 3px rgb(255 255 255 / 35%);
-  --shadow-clay-danger:
-    0 10px 16px -10px rgb(0 0 0 / 50%), inset 0 -4px 8px rgb(150 24 28 / 60%),
-    inset 0 2px 3px rgb(255 255 255 / 35%);
-  --shadow-clay-waiting:
-    0 10px 16px -10px rgb(0 0 0 / 50%), inset 0 -4px 8px rgb(84 94 120 / 60%),
+  --shadow-clay-status:
+    0 8px 16px -8px rgb(0 0 0 / 50%), inset 0 -4px 8px rgb(0 0 0 / 30%),
     inset 0 2px 3px rgb(255 255 255 / 35%);
   --shadow-focus-gap: 0 0 0 3px #07122b;
+  --radius-s: 0.5rem;
+  --radius-m: 1rem;
+  --radius-l: 1.5rem;
   --shift-ja-center: 0.07em;
 }

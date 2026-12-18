@@ -9,19 +9,19 @@
 .success {
   composes: badge;
   background: var(--gradient-clay-success);
-  box-shadow: var(--shadow-clay-success);
+  box-shadow: var(--shadow-clay-status);
 }
 
 .danger {
   composes: badge;
   background: var(--gradient-clay-danger);
-  box-shadow: var(--shadow-clay-danger);
+  box-shadow: var(--shadow-clay-status);
 }
 
 .waiting {
   composes: badge;
   background: var(--gradient-clay-waiting);
-  box-shadow: var(--shadow-clay-waiting);
+  box-shadow: var(--shadow-clay-status);
 }
 
 .primary {

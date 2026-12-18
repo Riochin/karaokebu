@@ -13,7 +13,7 @@
   height: 100%;
   touch-action: none;
   user-select: none;
-  background: var(--color-puzzle-screen);
+  background: var(--color-screen);
 }
 
 .standalone,
@@ -114,8 +114,8 @@
   font-weight: 700;
   color: var(--color-success);
   background: var(--gradient-clay);
-  border-radius: 1.5rem;
-  box-shadow: var(--shadow-clay-large);
+  border-radius: var(--radius-l);
+  box-shadow: var(--shadow-clay);
 }
 
 .notice {
@@ -137,8 +137,8 @@
   color: var(--color-on-surface);
   pointer-events: none;
   background: var(--gradient-clay);
-  border-radius: 1.25rem;
-  box-shadow: var(--shadow-clay-large);
+  border-radius: var(--radius-l);
+  box-shadow: var(--shadow-clay);
 }
 
 .notice > span {

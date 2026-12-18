@@ -3,7 +3,7 @@
   height: 16rem;
   touch-action: none;
   background: var(--color-room-field);
-  border-radius: 0.5rem;
+  border-radius: var(--radius-s);
 }
 
 .device {
@@ -16,7 +16,7 @@
 
 .device:focus-visible .rect,
 .device:focus-visible .selfRect {
-  stroke: var(--color-focus);
+  stroke: var(--color-focus-ring);
   stroke-width: 3;
 }
 
@@ -28,12 +28,12 @@
 
 .selfRect {
   fill: var(--color-device-self);
-  stroke: var(--color-device-self-border);
+  stroke: var(--color-accent);
   stroke-width: 1.5;
 }
 
 .topMark {
-  stroke: var(--color-device-label);
+  stroke: var(--color-ink);
   stroke-width: 2;
   stroke-linecap: round;
 }
@@ -41,7 +41,7 @@
 .label {
   font-size: 10px;
   pointer-events: none;
-  fill: var(--color-device-label);
+  fill: var(--color-ink);
 }
 
 .actions {

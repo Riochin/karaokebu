@@ -8,8 +8,8 @@ export const readTableColors = (element: Element) => {
   const style = getComputedStyle(element);
   const read = (name: string) => style.getPropertyValue(name).trim();
   return {
-    background: read("--color-table"),
-    ball: read("--color-ball"),
+    background: read("--color-ground"),
+    ball: read("--color-accent"),
     ballEdge: read("--color-ball-edge"),
     opening: read("--color-opening"),
     trail: read("--color-ball-trail"),
