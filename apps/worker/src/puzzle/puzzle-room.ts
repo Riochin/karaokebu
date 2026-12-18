@@ -21,6 +21,8 @@ import {
 } from "tiling-puzzle";
 import { z } from "zod";
 
+import { handleMediaRequest, readMediaMeta } from "#/puzzle/media-store.ts";
+
 const attachmentSchema = z.discriminatedUnion("role", [
   z.object({ role: z.literal("none") }),
   z.object({ role: z.literal("admin") }),
@@ -54,8 +56,6 @@ const pinchesSchema = z.array(
   }),
 );
 
-const imageMetaSchema = z.object({ type: z.string(), version: z.number().int().positive() });
-
 const LOBBY: Game = {
   judgement: null,
   links: [],
@@ -65,7 +65,6 @@ const LOBBY: Game = {
 };
 const JUDGE_DELAY_MS = 700;
 const EFFECT_LEAD_MS = 800;
-const IMAGE_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
 
 const readAttachment = (ws: WebSocket): Attachment =>
   attachmentSchema.safeParse(ws.deserializeAttachment()).data ?? { role: "none" };
@@ -123,8 +122,9 @@ const withoutTile = (
 export class PuzzleRoom extends DurableObject<Env> {
   public override async fetch(request: Request): Promise<Response> {
     const { pathname } = new URL(request.url);
-    if (pathname.endsWith("/image")) {
-      const res = await this.handleImage(request);
+    const media = (["image", "video"] as const).find((kind) => pathname.endsWith(`/${kind}`));
+    if (media) {
+      const res = await handleMediaRequest(this.ctx.storage.kv, request, media);
       return res;
     }
     if (request.headers.get("Upgrade")?.toLowerCase() !== "websocket") {
@@ -329,11 +329,14 @@ export class PuzzleRoom extends DurableObject<Env> {
   private start(image: Extract<PuzzleClientMessage, { type: "start" }>["image"]) {
     const connected = this.connectedTileIds();
     const tiles = this.roster().filter((t) => connected.has(t.id));
-    const meta = imageMetaSchema.safeParse(this.ctx.storage.kv.get("imageMeta")).data;
+    const uploaded =
+      image.kind === "sample"
+        ? null
+        : readMediaMeta(this.ctx.storage.kv, image.kind === "upload" ? "image" : "video");
     if (
       tiles.length < PUZZLE_LIMITS.minTiles ||
       tiles.length > PUZZLE_LIMITS.maxTiles ||
-      (image.kind === "upload" && meta?.version !== image.version)
+      (image.kind !== "sample" && uploaded?.version !== image.version)
     ) {
       return;
     }
@@ -484,35 +487,5 @@ export class PuzzleRoom extends DurableObject<Env> {
         send(ws, { ...state, type: "state" });
       }
     }
-  }
-
-  private async handleImage(request: Request): Promise<Response> {
-    if (request.method === "GET") {
-      const meta = imageMetaSchema.safeParse(this.ctx.storage.kv.get("imageMeta")).data;
-      const bytes = this.ctx.storage.kv.get<ArrayBuffer>("image");
-      if (!meta || !bytes) {
-        return new Response("No image", { status: 404 });
-      }
-      return new Response(bytes, {
-        headers: { "Cache-Control": "private, max-age=3600", "Content-Type": meta.type },
-      });
-    }
-    const owner = this.ctx.storage.kv.get<string>("adminSecret");
-    const type = request.headers.get("Content-Type") ?? "";
-    if (owner === undefined || request.headers.get("X-Puzzle-Secret") !== owner) {
-      return new Response("Forbidden", { status: 403 });
-    }
-    if (!IMAGE_TYPES.has(type)) {
-      return new Response("Unsupported image type", { status: 415 });
-    }
-    const bytes = await request.arrayBuffer();
-    if (bytes.byteLength === 0 || bytes.byteLength > PUZZLE_LIMITS.imageBytes) {
-      return new Response("Image is too large", { status: 413 });
-    }
-    const previous = imageMetaSchema.safeParse(this.ctx.storage.kv.get("imageMeta")).data;
-    const meta = { type, version: (previous?.version ?? 0) + 1 };
-    this.ctx.storage.kv.put("image", bytes);
-    this.ctx.storage.kv.put("imageMeta", meta);
-    return Response.json(meta);
   }
 }

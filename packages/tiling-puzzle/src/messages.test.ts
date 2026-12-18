@@ -32,4 +32,9 @@ describe("parsePuzzleClientMessage", () => {
     };
     expect(parsePuzzleClientMessage(JSON.stringify(hello))).toBeUndefined();
   });
+
+  it("accepts starting with an uploaded video", () => {
+    const start = { image: { kind: "video", version: 2 }, type: "start" };
+    expect(parsePuzzleClientMessage(JSON.stringify(start))).toEqual(start);
+  });
 });

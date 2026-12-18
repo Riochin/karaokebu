@@ -29,7 +29,7 @@ export type Scene = {
   placements: readonly Placement[];
   links: readonly Link[];
   specs: ReadonlyMap<string, TileSpec>;
-  image: HTMLImageElement | null;
+  media: { source: CanvasImageSource; width: number; height: number } | null;
   sinceSolvedMs: number | null;
   pinch: { edge: Edge; outcome: PinchOutcome; sinceMs: number } | null;
   reducedMotion: boolean;
@@ -229,9 +229,9 @@ export const drawScene = (ctx: CanvasRenderingContext2D, screen: Screen, scene: 
       return spec ? [viewRect(p, spec)] : [];
     }),
   );
-  if (scene.image) {
-    const rect = fitImage(bounds, scene.image, "cover");
-    ctx.drawImage(scene.image, rect.x, rect.y, rect.width, rect.height);
+  if (scene.media) {
+    const rect = fitImage(bounds, scene.media, "cover");
+    ctx.drawImage(scene.media.source, rect.x, rect.y, rect.width, rect.height);
   }
   if (scene.sinceSolvedMs === null) {
     drawLinkedEdges(ctx, scene);

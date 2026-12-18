@@ -6,10 +6,12 @@ import { PINCH_OUTCOMES } from "#/pinch.ts";
 export const PUZZLE_LIMITS = {
   imageBytes: 1_500_000,
   maxTiles: 10,
+  mediaChunkBytes: 1_000_000,
   messageBytes: 8192,
   minTiles: 2,
   pinchesPerJudgement: 64,
   sockets: 24,
+  videoBytes: 20_000_000,
 } as const;
 
 const mm = z.number().min(10).max(600);
@@ -34,6 +36,7 @@ export const tileDeviceSchema = z.object({
 export const imageChoiceSchema = z.discriminatedUnion("kind", [
   z.object({ id: z.string().regex(/^[a-z0-9-]{1,32}$/), kind: z.literal("sample") }),
   z.object({ kind: z.literal("upload"), version: z.number().int().positive() }),
+  z.object({ kind: z.literal("video"), version: z.number().int().positive() }),
 ]);
 
 const secretSchema = z.string().min(16).max(128);
