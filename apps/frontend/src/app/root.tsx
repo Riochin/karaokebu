@@ -16,7 +16,7 @@ import { FluidBackdrop } from "#/shared/ui/index.ts";
 import type { Route } from "./+types/root";
 
 export const Layout = ({ children }: { children: React.ReactNode }) => (
-  <html lang="ja">
+  <html lang="en">
     <head>
       <meta charSet="utf-8" />
       <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -49,9 +49,7 @@ export const ErrorBoundary = ({ error }: Route.ErrorBoundaryProps) => {
     <main>
       <h1>Error</h1>
       <p>
-        {import.meta.env.DEV && error instanceof Error
-          ? error.message
-          : "予期しないエラーが発生しました"}
+        {import.meta.env.DEV && error instanceof Error ? error.message : "Something went wrong"}
       </p>
     </main>
   );

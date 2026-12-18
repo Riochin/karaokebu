@@ -79,7 +79,7 @@ export const openStreamPublisher = async ({
       tracks.map((name) => {
         const track = route.broadcast.createTrack(name, { timescale: Moq.Time.Timescale.MILLI });
         if (!track) {
-          throw new Error(`映像の track ${name} を用意できませんでした`);
+          throw new Error(`Could not set up the video track ${name}`);
         }
         const writer = createGroupWriter(track);
         closers.push(() => {

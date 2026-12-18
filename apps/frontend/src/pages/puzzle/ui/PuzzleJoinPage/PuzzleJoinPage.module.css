@@ -1,33 +1,10 @@
-.root {
-  display: grid;
-  gap: 1.5rem;
-  align-content: center;
-  max-width: 26rem;
-  min-height: 100dvh;
-  padding: calc(1.5rem + env(safe-area-inset-top)) 1.25rem
-    calc(1.5rem + env(safe-area-inset-bottom));
-  margin: 0 auto;
-}
-
-.panel {
-  display: grid;
-  gap: 1rem;
-}
-
-.title {
-  margin: 0;
-  font-size: 1.5rem;
-  font-weight: 700;
-  line-height: 1.4;
-  text-align: center;
-}
-
 .finder {
   position: relative;
+  width: 100%;
   aspect-ratio: 4 / 3;
   overflow: hidden;
-  background: var(--color-tint);
-  border-radius: 1.25rem;
+  background: var(--color-well);
+  border-radius: var(--radius-l);
 }
 
 .video {
@@ -45,13 +22,10 @@
   padding: 1rem;
 }
 
-.status {
-  text-align: center;
-}
-
 .form {
   display: grid;
   gap: 0.5rem;
+  text-align: left;
 }
 
 .label {
@@ -71,16 +45,16 @@
   padding: 0 1rem;
   font: inherit;
   font-size: 1.125rem;
-  color: var(--color-ink);
+  color: var(--color-on-surface);
   letter-spacing: 0.1em;
   background: var(--color-surface);
-  border: 1px solid var(--color-ink-muted);
-  border-radius: 1rem;
+  border: 2px solid var(--color-surface);
+  border-radius: var(--radius-m);
 }
 
 .input:focus-visible {
   outline: 3px solid var(--color-focus-ring);
-  outline-offset: 2px;
+  outline-offset: 3px;
 }
 
 .input[aria-invalid="true"] {
@@ -88,14 +62,21 @@
 }
 
 .error {
-  min-height: 1.5rem;
+  justify-self: start;
+  padding: 0.125rem 0.75rem;
   margin: 0;
   font-size: 0.875rem;
   font-weight: 700;
-  color: var(--color-danger);
+  background: var(--color-danger);
+  border-radius: var(--radius-m);
+}
+
+.error:empty {
+  visibility: hidden;
+  min-height: 1.75rem;
 }
 
 .back {
-  display: flex;
-  justify-content: center;
+  justify-self: center;
+  color: var(--color-ink);
 }

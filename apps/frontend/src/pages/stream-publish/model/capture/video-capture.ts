@@ -8,7 +8,7 @@ const openPattern = (): VideoCapture => {
   const canvas = new OffscreenCanvas(PATTERN_SIZE.width, PATTERN_SIZE.height);
   const ctx = canvas.getContext("2d");
   if (!ctx) {
-    throw new Error("canvas を用意できませんでした");
+    throw new Error("Could not set up the canvas");
   }
   return {
     draw: (capturedAt) => {

@@ -1,4 +1,5 @@
 .button {
+  position: relative;
   display: inline-flex;
   gap: 0.5rem;
   align-items: center;
@@ -11,18 +12,40 @@
   white-space: nowrap;
   text-decoration: none;
   cursor: pointer;
-  background: var(--gradient-clay);
-  border: 0;
-  border-radius: 1.125rem;
-  box-shadow: var(--shadow-clay);
+  background: var(--color-glass);
+  border: 2px solid var(--color-glass-border);
+  border-radius: var(--radius-m);
   transition: transform 0.12s;
 }
 
 .primary {
   composes: button;
-  color: var(--color-on-primary);
-  background: var(--gradient-clay-primary);
-  box-shadow: var(--shadow-clay-primary);
+  color: var(--color-on-surface);
+  background: var(--gradient-clay);
+  border-color: transparent;
+  box-shadow: var(--shadow-clay);
+}
+
+.content {
+  display: inline-flex;
+  gap: 0.5rem;
+  align-items: center;
+  justify-content: center;
+}
+
+.spinner {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  translate: 0 calc(-1 * var(--shift-ja-center));
+}
+
+.button[aria-busy="true"] {
+  cursor: progress;
+}
+
+.button[aria-busy="true"] .content {
+  opacity: 0;
 }
 
 .button svg {
@@ -39,14 +62,14 @@
 .button:focus-visible {
   outline: 3px solid var(--color-focus-ring);
   outline-offset: 3px;
-  box-shadow: var(--shadow-focus-gap), var(--shadow-clay);
+  box-shadow: var(--shadow-focus-gap);
 }
 
 .primary:focus-visible {
-  box-shadow: var(--shadow-focus-gap), var(--shadow-clay-primary);
+  box-shadow: var(--shadow-focus-gap), var(--shadow-clay);
 }
 
-.button:disabled {
+.button:disabled:not([aria-busy="true"]) {
   cursor: not-allowed;
   opacity: 0.4;
 }

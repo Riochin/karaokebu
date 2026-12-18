@@ -3,7 +3,6 @@ import { apiContext, createApiClient } from "frontend";
 import { createRequestHandler, RouterContextProvider } from "react-router";
 
 export { PuzzleRoom } from "#/puzzle/puzzle-room.ts";
-export { Room } from "#/room/room.ts";
 
 const handleRequest = createRequestHandler(
   async () => {
@@ -17,12 +16,6 @@ const apiBindings = (ctx: ExecutionContext): AppBindings => ({
   PUZZLES: {
     forward: async (roomId, request) => {
       const res = await ctx.exports.PuzzleRoom.getByName(roomId).fetch(request);
-      return res;
-    },
-  },
-  ROOMS: {
-    connect: async (roomId, request) => {
-      const res = await ctx.exports.Room.getByName(roomId).fetch(request);
       return res;
     },
   },

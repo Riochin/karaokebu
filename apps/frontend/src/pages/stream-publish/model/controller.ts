@@ -60,7 +60,7 @@ export const createPublishController = (streamId: string) => {
   const start = async (form: FormData) => {
     const input = startFormSchema.safeParse(Object.fromEntries(form));
     if (!input.success) {
-      return "relay の URL (https) を確かめてください";
+      return "Check the relay URL (https)";
     }
     stop();
     update({ message: "", status: "starting" });
@@ -83,7 +83,7 @@ export const createPublishController = (streamId: string) => {
       if (!plans) {
         close();
         update({ status: "idle" });
-        return "切り出し方を選び直してください";
+        return "Pick a crop layout again";
       }
 
       const publisher = await openStreamPublisher({
@@ -91,7 +91,7 @@ export const createPublishController = (streamId: string) => {
           if (isCurrent()) {
             stop(
               "failed",
-              `relay との接続が切れました${error ? ` (${describeError(error)})` : ""}`,
+              `Lost the connection to the relay${error ? ` (${describeError(error)})` : ""}`,
             );
           }
         },
@@ -109,7 +109,7 @@ export const createPublishController = (streamId: string) => {
             frameRate: FRAME_RATE,
             onError: (error) => {
               console.error(`Publishing ${plan.track} failed`, error);
-              stop("failed", `${plan.track} の配信が止まりました (${describeError(error)})`);
+              stop("failed", `${plan.track} stopped (${describeError(error)})`);
             },
             onFrame: (frame) => {
               publisher.publish(plan.track, frame);
@@ -184,7 +184,7 @@ export const createPublishController = (streamId: string) => {
       console.error("Failed to start publishing", error);
       close();
       update({ status: "failed" });
-      return `配信を始められませんでした (${describeError(error)})`;
+      return `Could not start the stream (${describeError(error)})`;
     }
   };
 

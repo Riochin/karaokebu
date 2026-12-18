@@ -1,13 +1,13 @@
-import { useSyncExternalStore } from "react";
+import { useDeferredValue, useSyncExternalStore } from "react";
 
 import { ArrowsOutIcon } from "@phosphor-icons/react";
 import { PUZZLE_LIMITS } from "tiling-puzzle";
 
-import { CARD_LONG_SIDE_MM } from "#/pages/puzzle/model/device-catalog.ts";
+import { CARD_SHORT_SIDE_MM } from "#/pages/puzzle/model/device-catalog.ts";
 import { CardCalibration } from "#/pages/puzzle/ui/CardCalibration/index.ts";
 import styles from "#/pages/puzzle/ui/PuzzleTilePage/PuzzleTilePage.module.css";
 import { APP_NAME } from "#/shared/config/index.ts";
-import { Button, Card, ClayBadge, LiveStatus, VisuallyHidden } from "#/shared/ui/index.ts";
+import { Button, ClayBadge, LiveStatus, Screen, VisuallyHidden } from "#/shared/ui/index.ts";
 
 import type { TileClient } from "#/pages/puzzle/model/tile-client.ts";
 
@@ -17,7 +17,7 @@ type PuzzleTilePageProps = {
 };
 
 export const PuzzleTilePage = ({ roomId, client }: PuzzleTilePageProps) => {
-  const tile = useSyncExternalStore(client.subscribe, client.getSnapshot);
+  const tile = useDeferredValue(useSyncExternalStore(client.subscribe, client.getSnapshot));
   const phase = tile.state?.phase ?? "lobby";
   const inPuzzle = tile.state?.puzzle?.placements.some((p) => p.id === client.deviceId) ?? false;
   const judgement = tile.state?.judgement;
@@ -37,53 +37,53 @@ export const PuzzleTilePage = ({ roomId, client }: PuzzleTilePageProps) => {
       : "connecting";
 
   return (
-    <main
-      className={
-        tile.fullscreen === "standalone" ? `${styles.root} ${styles.standalone}` : styles.root
-      }
-    >
-      <VisuallyHidden as="h1">
-        {APP_NAME} 部屋 {roomId}
-      </VisuallyHidden>
-      {phase !== "lobby" && inPuzzle && (
-        <canvas
-          ref={client.attachCanvas}
-          className={styles.canvas}
-          aria-label="この端末に割り当てられた絵の一部"
-          onPointerDown={(event) => {
-            client.trackPointer("down", event.clientX, event.clientY);
-          }}
-          onPointerMove={(event) => {
-            client.trackPointer("move", event.clientX, event.clientY);
-          }}
-          onPointerUp={(event) => {
-            client.trackPointer("up", event.clientX, event.clientY);
-          }}
-          onPointerCancel={(event) => {
-            client.trackPointer("cancel", event.clientX, event.clientY);
-          }}
-          onPointerLeave={(event) => {
-            client.trackPointer("up", event.clientX, event.clientY);
-          }}
-        />
-      )}
-
-      {phase !== "lobby" && inPuzzle && tile.fullscreen === "off" && (
-        <button
-          type="button"
-          className={styles.fullscreenButton}
-          aria-label="全画面にする"
-          onClick={() => {
-            client.enterFullscreen();
-          }}
+    <>
+      {phase === "lobby" || !inPuzzle ? (
+        <Screen
+          step={step}
+          heading={
+            <>
+              <VisuallyHidden as="h1">
+                {APP_NAME} room {roomId}
+              </VisuallyHidden>
+              <LiveStatus>
+                {
+                  {
+                    calibrate: "Adjust to your student ID",
+                    connecting: {
+                      connecting: "Joining the room…",
+                      open: "",
+                      reconnecting: "Reconnecting…",
+                      rejected: "Couldn't join the room",
+                      replaced: "Open in another tab",
+                    }[tile.status],
+                    fullscreen: "Go full screen to start",
+                    ready:
+                      phase === "lobby"
+                        ? "You're ready"
+                        : full
+                          ? "The room is full"
+                          : "Joining the room…",
+                  }[step]
+                }
+              </LiveStatus>
+            </>
+          }
+          actions={
+            step === "fullscreen" && (
+              <Button
+                variant="primary"
+                onClick={() => {
+                  client.enterFullscreen();
+                }}
+              >
+                <ArrowsOutIcon weight="bold" aria-hidden="true" />
+                Go full screen
+              </Button>
+            )
+          }
         >
-          <ClayBadge tone="primary" icon="expand" size="small" />
-        </button>
-      )}
-
-      {(phase === "lobby" || !inPuzzle) && (
-        <div className={step === "calibrate" ? styles.stageWide : styles.stage}>
-          <Card className={styles.panel}>
+          {step !== "calibrate" && (
             <ClayBadge
               tone={
                 step === "ready"
@@ -104,116 +104,125 @@ export const PuzzleTilePage = ({ roomId, client }: PuzzleTilePageProps) => {
                     : "expand"
               }
             />
-            <LiveStatus className={styles.title}>
-              {
-                {
-                  calibrate: "画面の大きさを合わせる",
-                  connecting: {
-                    connecting: "部屋に入っています…",
-                    open: "",
-                    reconnecting: "つなぎ直しています…",
-                    rejected: "部屋に入れませんでした",
-                    replaced: "別のタブで開いています",
-                  }[tile.status],
-                  fullscreen: "全画面にしてください",
-                  ready:
-                    phase === "lobby"
-                      ? "準備できました"
-                      : full
-                        ? "いまは満員です"
-                        : "部屋に入っています…",
-                }[step]
-              }
-            </LiveStatus>
-            <div className={styles.action}>
-              {tile.status === "rejected" && <p>満員か、この部屋から外されました。</p>}
-              {step === "fullscreen" && (
-                <Button
-                  variant="primary"
-                  onClick={() => {
-                    client.enterFullscreen();
-                  }}
-                >
-                  <ArrowsOutIcon weight="bold" aria-hidden="true" />
-                  全画面にする
-                </Button>
-              )}
-              {step === "calibrate" && (
-                <CardCalibration
-                  initialWidthPx={CARD_LONG_SIDE_MM / tile.detection.size.mmPerPx}
-                  onConfirm={(widthPx) => {
-                    client.calibrateWithCard(widthPx);
-                  }}
-                />
-              )}
-              {step === "ready" &&
-                phase === "lobby" &&
-                tile.fullscreen === "unsupported" &&
-                tile.detection.platform === "iPhone" && (
-                  <p>共有メニューの「ホーム画面に追加」から開き直すと、全画面で遊べます。</p>
-                )}
-            </div>
-          </Card>
-        </div>
-      )}
-
-      {phase === "playing" && inPuzzle && judgement && ownResult && (
-        <div key={judgement.at} className={styles.result}>
-          <ClayBadge
-            tone={ownResult.outcome === "linked" ? "success" : "danger"}
-            icon={ownResult.outcome === "linked" ? "check" : "cross"}
-            size="large"
-          />
-        </div>
-      )}
-
-      {phase === "solved" && inPuzzle && (
-        <div className={styles.cleared}>
-          <ClayBadge tone="success" icon="check" size="large" />
-          <p className={styles.clearedText}>完成！</p>
-        </div>
-      )}
-
-      {phase !== "lobby" &&
-        inPuzzle &&
-        (tile.status !== "open" ||
-          tile.imageStatus === "error" ||
-          (phase === "playing" && !linked)) && (
-          <p className={styles.notice}>
-            {tile.status === "open" ? (
-              tile.imageStatus === "error" ? (
-                "絵を読み込めませんでした"
-              ) : (
-                <>
-                  <ClayBadge tone="primary" icon="pinch" size="small" />
-                  となりのスマホと同時に、境目へ指を寄せる
-                </>
-              )
-            ) : (
-              {
-                connecting: "つなぎ直しています…",
-                reconnecting: "つなぎ直しています…",
-                rejected: "部屋に入れませんでした",
-                replaced: "別のタブで開いています",
-              }[tile.status]
+          )}
+          {tile.status === "rejected" && <p>The room is full, or you were removed.</p>}
+          {step === "calibrate" && (
+            <CardCalibration
+              initialWidthPx={CARD_SHORT_SIDE_MM / tile.detection.size.mmPerPx}
+              onConfirm={(widthPx) => {
+                client.calibrateWithCard(widthPx);
+              }}
+            />
+          )}
+          {step === "ready" &&
+            phase === "lobby" &&
+            tile.fullscreen === "unsupported" &&
+            tile.detection.platform === "iPhone" && (
+              <p>
+                To play full screen, tap Share, choose “Add to Home Screen”, then open it from
+                there.
+              </p>
             )}
-          </p>
-        )}
+        </Screen>
+      ) : (
+        <main
+          className={
+            tile.fullscreen === "standalone" ? `${styles.root} ${styles.standalone}` : styles.root
+          }
+        >
+          <VisuallyHidden as="h1">
+            {APP_NAME} room {roomId}
+          </VisuallyHidden>
+          <canvas
+            ref={client.attachCanvas}
+            className={styles.canvas}
+            aria-label="Your part of the picture"
+            onPointerDown={(event) => {
+              client.trackPointer("down", event.clientX, event.clientY);
+            }}
+            onPointerMove={(event) => {
+              client.trackPointer("move", event.clientX, event.clientY);
+            }}
+            onPointerUp={(event) => {
+              client.trackPointer("up", event.clientX, event.clientY);
+            }}
+            onPointerCancel={(event) => {
+              client.trackPointer("cancel", event.clientX, event.clientY);
+            }}
+            onPointerLeave={(event) => {
+              client.trackPointer("up", event.clientX, event.clientY);
+            }}
+          />
 
+          {tile.fullscreen === "off" && (
+            <button
+              type="button"
+              className={styles.fullscreenButton}
+              aria-label="Go full screen"
+              onClick={() => {
+                client.enterFullscreen();
+              }}
+            >
+              <ClayBadge tone="primary" icon="expand" size="small" />
+            </button>
+          )}
+
+          {phase === "playing" && judgement && ownResult && (
+            <div key={judgement.at} className={styles.result}>
+              <ClayBadge
+                tone={ownResult.outcome === "linked" ? "success" : "danger"}
+                icon={ownResult.outcome === "linked" ? "check" : "cross"}
+                size="large"
+              />
+            </div>
+          )}
+
+          {phase === "solved" && (
+            <div className={styles.cleared}>
+              <ClayBadge tone="success" icon="check" size="large" />
+              <p className={styles.clearedText}>Solved!</p>
+            </div>
+          )}
+
+          {(tile.status !== "open" ||
+            tile.imageStatus === "error" ||
+            (phase === "playing" && !linked)) && (
+            <p className={styles.notice}>
+              {tile.status === "open" ? (
+                tile.imageStatus === "error" ? (
+                  "Couldn't load the picture"
+                ) : (
+                  <>
+                    <ClayBadge tone="primary" icon="pinch" size="small" />
+                    Pinch toward the edge together with the next phone
+                  </>
+                )
+              ) : (
+                {
+                  connecting: "Reconnecting…",
+                  reconnecting: "Reconnecting…",
+                  rejected: "Couldn't join the room",
+                  replaced: "Open in another tab",
+                }[tile.status]
+              )}
+            </p>
+          )}
+        </main>
+      )}
       <LiveStatus className={styles.announcer}>
         <VisuallyHidden>
           {phase === "playing" &&
             judgement &&
             ownResult &&
             {
-              alone: "もう1台の指を受け取れませんでした",
-              apart: "その2台は隣どうしではありません",
-              flipped: "向きが違うスマホがあります",
-              linked: `つながりました。あと${judgement.remaining}か所です`,
+              alone: "The other phone's touch wasn't detected",
+              apart: "Those two phones aren't neighbors",
+              flipped: "A phone is facing the wrong way",
+              linked: `Connected. ${judgement.remaining} to go`,
             }[ownResult.outcome]}
-          {phase === "solved" && "完成しました"}
+          {phase === "solved" && "Puzzle solved"}
         </VisuallyHidden>
       </LiveStatus>
-    </main>
+    </>
   );
 };

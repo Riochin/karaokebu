@@ -116,7 +116,7 @@ export const createAdminClient = (roomId: string) => {
           : { id: raw, kind: "sample" };
       const image: ImageChoice | undefined = imageChoiceSchema.safeParse(choice).data;
       if (!image) {
-        return "画像を選んでください";
+        return "Choose a picture";
       }
       socket?.send({ image, type: "start" });
       return "";
@@ -136,12 +136,12 @@ export const createAdminClient = (roomId: string) => {
     upload: async (form: FormData) => {
       const file = form.get("file");
       if (!(file instanceof File) || file.size === 0) {
-        return "画像ファイルを選んでください";
+        return "Choose an image file";
       }
       try {
         const blob = await shrinkImage(file);
         if (blob.size > PUZZLE_LIMITS.imageBytes) {
-          return "画像が大きすぎます";
+          return "That image is too large";
         }
         const url = hc<AppType>(window.location.origin).api.puzzles[":roomId"].image.$url({
           param: { roomId },
@@ -153,13 +153,13 @@ export const createAdminClient = (roomId: string) => {
         });
         const result = uploadResultSchema.safeParse(await res.json().catch(() => null)).data;
         if (!res.ok || !result) {
-          return `アップロードできませんでした (${res.status})`;
+          return `Upload failed (${res.status})`;
         }
         update({ uploadVersion: result.version });
-        return "アップロードしました";
+        return "Uploaded";
       } catch (error) {
         console.warn("Failed to upload the puzzle image", error);
-        return "画像を読み込めませんでした";
+        return "Couldn't load the image";
       }
     },
   };

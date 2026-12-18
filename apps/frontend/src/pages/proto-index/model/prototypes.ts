@@ -7,8 +7,8 @@ export type Prototype = {
 export const prototypes: Prototype[] = [
   {
     description:
-      "並べたスマホを 1 つのブラウザで再現する。並べ方を変えたり、画面をなぞったりできる",
+      "Simulates phones laid side by side in one browser. Change the layout or draw across the screens",
     slug: "mock",
-    title: "スマホモック",
+    title: "Phone mock",
   },
 ];

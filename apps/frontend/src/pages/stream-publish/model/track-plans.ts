@@ -11,13 +11,13 @@ const SCREEN_PIXELS: Record<DeviceKind, Size> = {
   tablet: { height: 2388, width: 1668 },
 };
 
-const WHOLE = { id: "whole", label: "切り出さない (全体を 1 本)" };
+const WHOLE = { id: "whole", label: "No crop (one track for the whole picture)" };
 
 const tiledPresets = layoutPresets.filter((preset) => preset.devices.length > 1);
 
 export const cropLayouts = [
   WHOLE,
-  ...tiledPresets.map(({ id, label }) => ({ id, label: `${label} に切り出す` })),
+  ...tiledPresets.map(({ id, label }) => ({ id, label: `Crop for ${label}` })),
 ];
 
 export const planTracks = (layoutId: string, source: Size): TrackPlan[] | null => {

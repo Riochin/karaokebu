@@ -103,7 +103,7 @@ export const createWatchController = (streamId: string, track: string) => {
   const start = async (form: FormData) => {
     const input = relayFormSchema.safeParse(Object.fromEntries(form));
     if (!input.success) {
-      return "relay の URL (https) を確かめてください";
+      return "Check the relay URL (https)";
     }
     stop();
     update({ status: "connecting" });
@@ -117,7 +117,7 @@ export const createWatchController = (streamId: string, track: string) => {
     const decoder = openFrameDecoder((error) => {
       console.error("Decoding failed", error);
       if (isCurrent()) {
-        stop("failed", `映像を表示できなくなりました (${describeError(error)})`);
+        stop("failed", `The video can no longer be shown (${describeError(error)})`);
       }
     });
     cleanups.push(decoder.close);
@@ -128,7 +128,7 @@ export const createWatchController = (streamId: string, track: string) => {
           if (isCurrent()) {
             stop(
               "failed",
-              `relay との接続が切れました${error ? ` (${describeError(error)})` : ""}`,
+              `The relay connection was lost${error ? ` (${describeError(error)})` : ""}`,
             );
           }
         },
@@ -170,7 +170,7 @@ export const createWatchController = (streamId: string, track: string) => {
       if (isCurrent()) {
         stop("failed");
       }
-      return `受信を始められませんでした (${describeError(error)})`;
+      return `Could not start watching (${describeError(error)})`;
     }
   };
 

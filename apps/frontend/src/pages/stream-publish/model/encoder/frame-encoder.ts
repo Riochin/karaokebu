@@ -35,11 +35,11 @@ export const openFrameEncoder = async ({
   const config = encoderConfig(output, frameRate);
   const support = await VideoEncoder.isConfigSupported(config);
   if (support.supported !== true) {
-    throw new Error("この大きさでは H.264 のエンコーダーを作れません");
+    throw new Error("Cannot create an H.264 encoder at this size");
   }
   const ctx = new OffscreenCanvas(output.width, output.height).getContext("2d");
   if (!ctx) {
-    throw new Error("canvas を用意できませんでした");
+    throw new Error("Could not set up the canvas");
   }
   let setup: DecoderSetup | null = null;
   const encoder = new VideoEncoder({
