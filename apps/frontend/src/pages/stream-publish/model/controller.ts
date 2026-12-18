@@ -5,7 +5,7 @@ import { openFrameEncoder } from "#/pages/stream-publish/model/encoder/index.ts"
 import { openStreamPublisher } from "#/pages/stream-publish/model/stream-publisher/index.ts";
 import { relayEndpoint, relayFormSchema } from "#/shared/lib/moq/index.ts";
 
-import type { Size, VideoCapture } from "#/pages/stream-publish/model/contracts.ts";
+import type { CaptureSource, Size, VideoCapture } from "#/pages/stream-publish/model/contracts.ts";
 
 type EncodeStats = { frames: number; dropped: number; kbps: number };
 
@@ -20,9 +20,15 @@ export type PublishSnapshot = {
 const FRAME_RATE = 30;
 const GROUP_MS = 1000;
 
-const startFormSchema = relayFormSchema.extend({
-  source: z.enum(["pattern", "screen"]),
-});
+const startFormSchema = z.discriminatedUnion("source", [
+  relayFormSchema.extend({ source: z.literal("pattern") }),
+  relayFormSchema.extend({ source: z.literal("screen") }),
+  relayFormSchema.extend({
+    source: z.literal("whep"),
+    whepToken: z.string().trim().max(2048),
+    whepUrl: z.url({ protocol: /^https$/ }).max(2048),
+  }),
+]);
 
 type Session = { capture: VideoCapture; stop: () => void };
 
@@ -56,7 +62,9 @@ export const createPublishController = (streamId: string) => {
   const start = async (form: FormData) => {
     const input = startFormSchema.safeParse(Object.fromEntries(form));
     if (!input.success) {
-      return "Check the relay URL (https)";
+      return input.error.issues.some((issue) => issue.path[0] === "whepUrl")
+        ? "Check the WHEP URL (https)"
+        : "Check the relay URL (https)";
     }
     stop();
     update({ message: "", status: "starting" });
@@ -72,7 +80,19 @@ export const createPublishController = (streamId: string) => {
     };
     const isCurrent = () => session?.stop === close;
     try {
-      const capture = await openVideoCapture(input.data.source, FRAME_RATE);
+      const { data } = input;
+      const source: CaptureSource =
+        data.source === "whep"
+          ? { kind: "whep", token: data.whepToken, url: new URL(data.whepUrl) }
+          : { kind: data.source };
+      const capture = await openVideoCapture(source, {
+        frameRate: FRAME_RATE,
+        onEnded: () => {
+          if (isCurrent()) {
+            stop("failed", "The source video ended");
+          }
+        },
+      });
       cleanups.push(capture.stop);
 
       const publisher = await openStreamPublisher({

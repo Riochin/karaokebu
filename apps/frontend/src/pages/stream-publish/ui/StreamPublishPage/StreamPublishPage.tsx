@@ -72,6 +72,32 @@ export const StreamPublishPage = ({ streamId, controller }: StreamPublishPagePro
               <label>
                 <input type="radio" name="source" value="screen" /> Share a screen, window, or tab
               </label>
+              <label>
+                <input type="radio" name="source" value="whep" /> Receive over WebRTC (WHEP)
+              </label>
+              <label className={styles.field}>
+                WHEP URL
+                <input
+                  type="url"
+                  name="whepUrl"
+                  autoComplete="off"
+                  placeholder="https://…"
+                  className={styles.input}
+                />
+              </label>
+              <label className={styles.field}>
+                WHEP token
+                <input
+                  type="password"
+                  name="whepToken"
+                  autoComplete="off"
+                  aria-describedby="whep-token-hint"
+                  className={styles.input}
+                />
+              </label>
+              <Hint id="whep-token-hint">
+                Used only when receiving over WebRTC. Sent as a Bearer token. It is not saved.
+              </Hint>
             </fieldset>
             <div className={styles.actions}>
               <Button type="submit" disabled={starting}>

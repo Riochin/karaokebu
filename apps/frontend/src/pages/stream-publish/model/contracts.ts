@@ -2,7 +2,10 @@ import type { DecoderSetup } from "#/shared/lib/moq/index.ts";
 
 export type Size = { width: number; height: number };
 
-export type CaptureKind = "pattern" | "screen";
+export type CaptureSource =
+  | { kind: "pattern" }
+  | { kind: "screen" }
+  | { kind: "whep"; url: URL; token: string };
 
 export type VideoCapture = {
   size: Size;
