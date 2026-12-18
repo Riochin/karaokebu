@@ -1,7 +1,7 @@
 import { data } from "react-router";
 import { roomIdSchema } from "room-protocol";
 
-import { createPublisher, StreamPublishPage } from "#/pages/stream-publish/index.ts";
+import { createPublishController, StreamPublishPage } from "#/pages/stream-publish/index.ts";
 
 import type { Route } from "./+types/stream-publish";
 
@@ -19,7 +19,7 @@ export const loader = ({ params }: Route.LoaderArgs) => {
 
 export const clientLoader = async ({ serverLoader }: Route.ClientLoaderArgs) => {
   const loaded = await serverLoader();
-  return { ...loaded, publisher: createPublisher(loaded.streamId) };
+  return { ...loaded, controller: createPublishController(loaded.streamId) };
 };
 
 clientLoader.hydrate = true as const;

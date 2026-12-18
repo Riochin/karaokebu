@@ -1,21 +1,21 @@
 import { useActionState, useSyncExternalStore } from "react";
 
-import { broadcastPath, VIDEO_TRACK } from "#/pages/stream-publish/model/stream-frame.ts";
+import { broadcastPath, VIDEO_TRACK } from "#/pages/stream-publish/model/stream-publisher/index.ts";
 import styles from "#/pages/stream-publish/ui/StreamPublishPage/StreamPublishPage.module.css";
 import { Button, Hint, LiveStatus, Section } from "#/shared/ui/index.ts";
 
-import type { Publisher } from "#/pages/stream-publish/model/publisher.ts";
+import type { PublishController } from "#/pages/stream-publish/model/controller.ts";
 
 type StreamPublishPageProps = {
   streamId: string;
-  publisher: Publisher;
+  controller: PublishController;
 };
 
-export const StreamPublishPage = ({ streamId, publisher }: StreamPublishPageProps) => {
-  const state = useSyncExternalStore(publisher.subscribe, publisher.getSnapshot);
+export const StreamPublishPage = ({ streamId, controller }: StreamPublishPageProps) => {
+  const state = useSyncExternalStore(controller.subscribe, controller.getSnapshot);
   const [startMessage, startAction, starting] = useActionState(
     async (_previous: string, form: FormData) => {
-      const message = await publisher.start(form);
+      const message = await controller.start(form);
       return message;
     },
     "",
@@ -71,7 +71,7 @@ export const StreamPublishPage = ({ streamId, publisher }: StreamPublishPageProp
               {live && (
                 <Button
                   onClick={() => {
-                    publisher.stop();
+                    controller.stop();
                   }}
                 >
                   止める
@@ -85,7 +85,7 @@ export const StreamPublishPage = ({ streamId, publisher }: StreamPublishPageProp
         <Section title="配信している映像" align="start">
           {live ? (
             <canvas
-              ref={publisher.attachPreview}
+              ref={controller.attachPreview}
               width={640}
               height={360}
               className={styles.preview}

@@ -1,4 +1,4 @@
-export type Size = { width: number; height: number };
+import type { Size } from "#/pages/stream-publish/model/contracts.ts";
 
 const OUTPUT_CAP = { long: 1280, short: 720 };
 

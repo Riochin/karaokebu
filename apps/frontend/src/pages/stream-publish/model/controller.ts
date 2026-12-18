@@ -1,17 +1,14 @@
 import { z } from "zod";
 
-import {
-  createFrameEncoder,
-  isEncoderSupported,
-} from "#/pages/stream-publish/model/frame-encoder.ts";
-import { fitOutput, type Size } from "#/pages/stream-publish/model/output-size.ts";
-import { openRelayTrack } from "#/pages/stream-publish/model/relay-track.ts";
-import { encodeStreamFrame } from "#/pages/stream-publish/model/stream-frame.ts";
-import { openVideoSource, type VideoSource } from "#/pages/stream-publish/model/video-source.ts";
+import { openVideoCapture } from "#/pages/stream-publish/model/capture/index.ts";
+import { openFrameEncoder } from "#/pages/stream-publish/model/encoder/index.ts";
+import { openStreamPublisher } from "#/pages/stream-publish/model/stream-publisher/index.ts";
+
+import type { Size, VideoCapture } from "#/pages/stream-publish/model/contracts.ts";
 
 type EncodeStats = { frames: number; dropped: number; kbps: number };
 
-export type PublisherSnapshot = {
+export type PublishSnapshot = {
   status: "idle" | "starting" | "live" | "failed";
   message: string;
   source: Size | null;
@@ -27,14 +24,14 @@ const startFormSchema = z.object({
   source: z.enum(["pattern", "screen"]),
 });
 
-type Session = { source: VideoSource; stop: () => void };
+type Session = { capture: VideoCapture; stop: () => void };
 
 const describeError = (error: unknown) =>
   error instanceof Error ? `${error.name}: ${error.message}` : String(error);
 
-export const createPublisher = (streamId: string) => {
+export const createPublishController = (streamId: string) => {
   const listeners = new Set<() => void>();
-  let snapshot: PublisherSnapshot = {
+  let snapshot: PublishSnapshot = {
     message: "",
     output: null,
     source: null,
@@ -43,14 +40,14 @@ export const createPublisher = (streamId: string) => {
   };
   let session: Session | null = null;
 
-  const update = (patch: Partial<PublisherSnapshot>) => {
+  const update = (patch: Partial<PublishSnapshot>) => {
     snapshot = { ...snapshot, ...patch };
     for (const listener of listeners) {
       listener();
     }
   };
 
-  const stop = (status: PublisherSnapshot["status"] = "idle", message = "") => {
+  const stop = (status: PublishSnapshot["status"] = "idle", message = "") => {
     session?.stop();
     session = null;
     update({ message, status });
@@ -75,14 +72,10 @@ export const createPublisher = (streamId: string) => {
     };
     const isCurrent = () => session?.stop === close;
     try {
-      const source = await openVideoSource(input.data.source, FRAME_RATE);
-      cleanups.push(source.stop);
-      const output = fitOutput(source.size);
-      if (!(await isEncoderSupported(output, FRAME_RATE))) {
-        throw new Error("この大きさでは H.264 のエンコーダーを作れません");
-      }
+      const capture = await openVideoCapture(input.data.source, FRAME_RATE);
+      cleanups.push(capture.stop);
 
-      const relay = await openRelayTrack({
+      const publisher = await openStreamPublisher({
         onClosed: (error) => {
           if (isCurrent()) {
             stop(
@@ -94,33 +87,32 @@ export const createPublisher = (streamId: string) => {
         streamId,
         url: new URL(input.data.relayUrl),
       });
-      cleanups.push(relay.close);
+      cleanups.push(publisher.close);
 
       const stats = { bytes: 0, dropped: 0, frames: 0, reportedBytes: 0 };
-      const encoder = createFrameEncoder({
+      const encoder = await openFrameEncoder({
         frameRate: FRAME_RATE,
         onError: (error) => {
           console.error("Publishing failed", error);
           stop("failed", `配信が止まりました (${describeError(error)})`);
         },
-        onFrame: (frame, key) => {
-          const payload = encodeStreamFrame(frame);
-          relay.write({ capturedAt: frame.capturedAt, key, payload });
+        onFrame: (frame) => {
+          publisher.publish(frame);
           stats.frames++;
-          stats.bytes += payload.byteLength;
+          stats.bytes += frame.data.byteLength;
         },
-        output,
+        source: capture.size,
       });
       cleanups.push(encoder.close);
 
       let lastGroup = -1;
       const ticker = setInterval(() => {
         const capturedAt = performance.timeOrigin + performance.now();
-        source.draw(capturedAt);
+        capture.draw(capturedAt);
         const group = Math.floor(capturedAt / GROUP_MS);
         const keyFrame = group !== lastGroup;
         lastGroup = group;
-        if (!encoder.encode({ capturedAt, image: source.image, keyFrame })) {
+        if (!encoder.encode({ capturedAt, image: capture.image, keyFrame })) {
           stats.dropped++;
         }
       }, 1000 / FRAME_RATE);
@@ -137,10 +129,10 @@ export const createPublisher = (streamId: string) => {
         clearInterval(reporter);
       });
 
-      session = { source, stop: close };
+      session = { capture, stop: close };
       update({
-        output,
-        source: source.size,
+        output: encoder.output,
+        source: capture.size,
         stats: { dropped: 0, frames: 0, kbps: 0 },
         status: "live",
       });
@@ -161,12 +153,12 @@ export const createPublisher = (streamId: string) => {
         if (!ctx || !session) {
           return;
         }
-        const { source } = session;
-        const height = Math.round((source.size.height * canvas.width) / source.size.width);
+        const { capture } = session;
+        const height = Math.round((capture.size.height * canvas.width) / capture.size.width);
         if (canvas.height !== height) {
           canvas.height = height;
         }
-        ctx.drawImage(source.image, 0, 0, canvas.width, canvas.height);
+        ctx.drawImage(capture.image, 0, 0, canvas.width, canvas.height);
       });
       return () => {
         cancelAnimationFrame(frame);
@@ -189,4 +181,4 @@ export const createPublisher = (streamId: string) => {
   };
 };
 
-export type Publisher = ReturnType<typeof createPublisher>;
+export type PublishController = ReturnType<typeof createPublishController>;

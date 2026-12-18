@@ -2,9 +2,12 @@ import * as Moq from "@moq/net";
 
 import {
   broadcastPath,
+  encodeStreamFrame,
   RELAY_VERSIONS,
   VIDEO_TRACK,
-} from "#/pages/stream-publish/model/stream-frame.ts";
+} from "#/pages/stream-publish/model/stream-publisher/stream-frame.ts";
+
+import type { StreamPublisher } from "#/pages/stream-publish/model/contracts.ts";
 
 type TrackFrame = { payload: Uint8Array; timestamp: Moq.Time.Timestamp };
 
@@ -14,7 +17,7 @@ type TrackSink = { appendGroup: (frame: TrackFrame) => GroupSink };
 
 type WriteInput = { payload: Uint8Array; capturedAt: number; key: boolean };
 
-type RelayTrackOptions = {
+type StreamPublisherOptions = {
   url: URL;
   streamId: string;
   onClosed: (error: unknown) => void;
@@ -49,7 +52,11 @@ const closeAll = (closers: (() => void)[]) => {
   }
 };
 
-export const openRelayTrack = async ({ url, streamId, onClosed }: RelayTrackOptions) => {
+export const openStreamPublisher = async ({
+  url,
+  streamId,
+  onClosed,
+}: StreamPublisherOptions): Promise<StreamPublisher> => {
   const closers: (() => void)[] = [];
   const close = () => {
     closeAll(closers.splice(0));
@@ -90,7 +97,16 @@ export const openRelayTrack = async ({ url, streamId, onClosed }: RelayTrackOpti
       },
       () => {},
     );
-    return { close, write: writer.write };
+    return {
+      close,
+      publish: (frame) => {
+        writer.write({
+          capturedAt: frame.capturedAt,
+          key: frame.key,
+          payload: encodeStreamFrame(frame),
+        });
+      },
+    };
   } catch (error) {
     close();
     throw error;

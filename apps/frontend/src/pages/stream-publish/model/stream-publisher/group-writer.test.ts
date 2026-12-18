@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { createGroupWriter } from "#/pages/stream-publish/model/relay-track.ts";
+import { createGroupWriter } from "#/pages/stream-publish/model/stream-publisher/stream-publisher.ts";
 
 const fakeTrack = () => {
   const log: string[] = [];

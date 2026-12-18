@@ -1,14 +1,18 @@
-import type { Size } from "#/pages/stream-publish/model/output-size.ts";
-import type { DecoderSetup, StreamFrame } from "#/pages/stream-publish/model/stream-frame.ts";
+import { fitOutput } from "#/pages/stream-publish/model/encoder/output-size.ts";
+
+import type {
+  DecoderSetup,
+  EncodedFrame,
+  FrameEncoder,
+  Size,
+} from "#/pages/stream-publish/model/contracts.ts";
 
 type FrameEncoderOptions = {
-  output: Size;
+  source: Size;
   frameRate: number;
-  onFrame: (frame: StreamFrame, key: boolean) => void;
+  onFrame: (frame: EncodedFrame) => void;
   onError: (error: unknown) => void;
 };
-
-type EncodeInput = { image: CanvasImageSource; capturedAt: number; keyFrame: boolean };
 
 const MAX_ENCODE_QUEUE = 2;
 
@@ -23,17 +27,18 @@ const encoderConfig = (output: Size, frameRate: number): VideoEncoderConfig => (
   width: output.width,
 });
 
-export const isEncoderSupported = async (output: Size, frameRate: number) => {
-  const support = await VideoEncoder.isConfigSupported(encoderConfig(output, frameRate));
-  return support.supported === true;
-};
-
-export const createFrameEncoder = ({
-  output,
+export const openFrameEncoder = async ({
+  source,
   frameRate,
   onFrame,
   onError,
-}: FrameEncoderOptions) => {
+}: FrameEncoderOptions): Promise<FrameEncoder> => {
+  const output = fitOutput(source);
+  const config = encoderConfig(output, frameRate);
+  const support = await VideoEncoder.isConfigSupported(config);
+  if (support.supported !== true) {
+    throw new Error("この大きさでは H.264 のエンコーダーを作れません");
+  }
   const ctx = new OffscreenCanvas(output.width, output.height).getContext("2d");
   if (!ctx) {
     throw new Error("canvas を用意できませんでした");
@@ -42,21 +47,21 @@ export const createFrameEncoder = ({
   const encoder = new VideoEncoder({
     error: onError,
     output: (chunk, metadata) => {
-      const config = metadata?.decoderConfig;
-      if (config) {
+      const decoderConfig = metadata?.decoderConfig;
+      if (decoderConfig) {
         setup = {
-          codec: config.codec,
-          codedHeight: config.codedHeight ?? output.height,
-          codedWidth: config.codedWidth ?? output.width,
+          codec: decoderConfig.codec,
+          codedHeight: decoderConfig.codedHeight ?? output.height,
+          codedWidth: decoderConfig.codedWidth ?? output.width,
         };
       }
       const data = new Uint8Array(chunk.byteLength);
       chunk.copyTo(data);
       const key = chunk.type === "key";
-      onFrame({ capturedAt: chunk.timestamp / 1000, data, setup: key ? setup : null }, key);
+      onFrame({ capturedAt: chunk.timestamp / 1000, data, key, setup: key ? setup : null });
     },
   });
-  encoder.configure(encoderConfig(output, frameRate));
+  encoder.configure(config);
 
   return {
     close: () => {
@@ -64,7 +69,7 @@ export const createFrameEncoder = ({
         encoder.close();
       }
     },
-    encode: ({ image, capturedAt, keyFrame }: EncodeInput) => {
+    encode: ({ image, capturedAt, keyFrame }) => {
       if (!keyFrame && encoder.encodeQueueSize > MAX_ENCODE_QUEUE) {
         return false;
       }
@@ -74,5 +79,6 @@ export const createFrameEncoder = ({
       frame.close();
       return true;
     },
+    output,
   };
 };
