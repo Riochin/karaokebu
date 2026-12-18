@@ -78,7 +78,9 @@ export const openStreamSubscriber = async ({
         .recvGroup()
         .then(async (group) => {
           if (group) {
-            await readFrames(group);
+            await readFrames(group).catch(() => {
+              group.close();
+            });
             readGroups(track);
           }
         })
