@@ -9,6 +9,8 @@ import {
 
 import type { StreamPublisher } from "#/pages/stream-publish/model/contracts.ts";
 
+const SUPERSEDED_GROUP_MAX_AGE = Moq.Clock.Duration.secs(2);
+
 type TrackFrame = { payload: Uint8Array; timestamp: Moq.Time.Timestamp };
 
 type GroupSink = { writeFrame: (frame: TrackFrame) => void; finish: () => unknown };
@@ -79,6 +81,7 @@ export const openStreamPublisher = async ({
       route.close();
     });
     const track = route.broadcast.createTrack(VIDEO_TRACK, {
+      maxAge: SUPERSEDED_GROUP_MAX_AGE,
       timescale: Moq.Time.Timescale.MILLI,
     });
     if (!track) {
