@@ -188,12 +188,14 @@ export const PuzzleAdminPage = ({ roomId, joinUrl, client }: PuzzleAdminPageProp
             <QrCode value={joinUrl} label={`QR code for the join URL: ${joinUrl}`} />
           </div>
           <RoomCode roomId={roomId} />
-          <DeviceList
-            tiles={connected}
-            onRemove={(id) => {
-              client.remove(id);
-            }}
-          />
+          <div className={styles.joined}>
+            <DeviceList
+              tiles={connected}
+              onRemove={(id) => {
+                client.remove(id);
+              }}
+            />
+          </div>
         </>
       )}
 
