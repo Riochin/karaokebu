@@ -1,10 +1,10 @@
 import { useId, useSyncExternalStore } from "react";
 
-import { ArrowLeftIcon, QrCodeIcon } from "@phosphor-icons/react";
-import { Form, Navigate, useNavigation } from "react-router";
+import { QrCodeIcon } from "@phosphor-icons/react";
+import { Form, Link, Navigate, useNavigation } from "react-router";
 
 import styles from "#/pages/puzzle/ui/PuzzleJoinPage/PuzzleJoinPage.module.css";
-import { Button, ClayBadge, LinkButton, LiveStatus } from "#/shared/ui/index.ts";
+import { Button, ClayBadge, LiveStatus } from "#/shared/ui/index.ts";
 
 import type { JoinScanner } from "#/pages/puzzle/model/join.ts";
 
@@ -93,12 +93,9 @@ export const PuzzleJoinPage = ({ scanner, rejected }: PuzzleJoinPageProps) => {
           </p>
         </Form>
       </section>
-      <div className={styles.back}>
-        <LinkButton to="/">
-          <ArrowLeftIcon weight="bold" aria-hidden="true" />
-          Back
-        </LinkButton>
-      </div>
+      <Link to="/" className={styles.back}>
+        Back
+      </Link>
     </main>
   );
 };

@@ -7,21 +7,20 @@ type StudentIdIconProps = {
 export const StudentIdIcon = ({ className }: StudentIdIconProps) => (
   <svg
     className={className ? `${styles.icon} ${className}` : styles.icon}
-    viewBox="0 0 172 108"
+    viewBox="0 0 108 172"
     aria-hidden="true"
   >
-    <rect className={styles.card} width="172" height="108" rx="10" />
-    <path className={styles.band} d="M0 10A10 10 0 0 1 10 0h152a10 10 0 0 1 10 10v20H0z" />
+    <rect className={styles.card} width="108" height="172" rx="10" />
+    <path className={styles.band} d="M0 10A10 10 0 0 1 10 0h88a10 10 0 0 1 10 10v26H0z" />
     <path
       className={styles.cap}
-      d="m24 9 15 6-15 6-15-6zm-8 10.500v4c2 2.500 14 2.500 16 0v-4l-8 3.200z"
+      d="m25 11 15 6-15 6-15-6zm-8 10.500v4c2 2.500 14 2.500 16 0v-4l-8 3.200z"
     />
-    <rect className={styles.onBand} x="48" y="11" width="64" height="8" rx="4" />
-    <rect className={styles.photo} x="14" y="42" width="46" height="54" rx="6" />
-    <circle className={styles.person} cx="37" cy="62" r="9" />
-    <path className={styles.person} d="M20 96c0-12 7.500-19 17-19s17 7 17 19z" />
-    <rect className={styles.line} x="72" y="46" width="84" height="9" rx="4.500" />
-    <rect className={styles.line} x="72" y="64" width="62" height="7" rx="3.500" />
-    <rect className={styles.line} x="72" y="79" width="72" height="7" rx="3.500" />
+    <rect className={styles.onBand} x="48" y="14" width="46" height="8" rx="4" />
+    <rect className={styles.photo} x="27" y="50" width="54" height="62" rx="6" />
+    <circle className={styles.person} cx="54" cy="73" r="10" />
+    <path className={styles.person} d="M34 112c0-14 9-22 20-22s20 8 20 22z" />
+    <rect className={styles.line} x="18" y="124" width="72" height="9" rx="4.500" />
+    <rect className={styles.line} x="28" y="142" width="52" height="7" rx="3.500" />
   </svg>
 );

@@ -85,50 +85,48 @@ export const PuzzleTilePage = ({ roomId, client }: PuzzleTilePageProps) => {
         <div className={step === "calibrate" ? styles.stageWide : styles.stage}>
           <div className={styles.panel}>
             {step !== "calibrate" && (
-              <>
-                <ClayBadge
-                  tone={
-                    step === "ready"
-                      ? phase === "lobby"
-                        ? "success"
-                        : "waiting"
-                      : step === "connecting"
-                        ? "waiting"
-                        : "primary"
-                  }
-                  icon={
-                    step === "ready"
-                      ? phase === "lobby"
-                        ? "check"
-                        : "dots"
-                      : step === "connecting"
-                        ? "dots"
-                        : "expand"
-                  }
-                />
-                <LiveStatus className={styles.title}>
-                  {
-                    {
-                      calibrate: "",
-                      connecting: {
-                        connecting: "Joining the room…",
-                        open: "",
-                        reconnecting: "Reconnecting…",
-                        rejected: "Couldn't join the room",
-                        replaced: "Open in another tab",
-                      }[tile.status],
-                      fullscreen: "Go full screen to start",
-                      ready:
-                        phase === "lobby"
-                          ? "You're ready"
-                          : full
-                            ? "The room is full"
-                            : "Joining the room…",
-                    }[step]
-                  }
-                </LiveStatus>
-              </>
+              <ClayBadge
+                tone={
+                  step === "ready"
+                    ? phase === "lobby"
+                      ? "success"
+                      : "waiting"
+                    : step === "connecting"
+                      ? "waiting"
+                      : "primary"
+                }
+                icon={
+                  step === "ready"
+                    ? phase === "lobby"
+                      ? "check"
+                      : "dots"
+                    : step === "connecting"
+                      ? "dots"
+                      : "expand"
+                }
+              />
             )}
+            <LiveStatus className={styles.title}>
+              {
+                {
+                  calibrate: "Adjust to your student ID",
+                  connecting: {
+                    connecting: "Joining the room…",
+                    open: "",
+                    reconnecting: "Reconnecting…",
+                    rejected: "Couldn't join the room",
+                    replaced: "Open in another tab",
+                  }[tile.status],
+                  fullscreen: "Go full screen to start",
+                  ready:
+                    phase === "lobby"
+                      ? "You're ready"
+                      : full
+                        ? "The room is full"
+                        : "Joining the room…",
+                }[step]
+              }
+            </LiveStatus>
             <div className={styles.action}>
               {tile.status === "rejected" && <p>The room is full, or you were removed.</p>}
               {step === "fullscreen" && (
