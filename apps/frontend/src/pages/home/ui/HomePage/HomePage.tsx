@@ -1,3 +1,4 @@
+import { PlusIcon, QrCodeIcon } from "@phosphor-icons/react";
 import { Link } from "react-router";
 
 import styles from "#/pages/home/ui/HomePage/HomePage.module.css";
@@ -30,9 +31,13 @@ export const HomePage = () => (
     </div>
     <div className={styles.actions}>
       <LinkButton to="/puzzles/new" variant="primary">
+        <PlusIcon weight="bold" aria-hidden="true" />
         部屋をつくる
       </LinkButton>
-      <LinkButton to="/puzzles/join">参加する</LinkButton>
+      <LinkButton to="/puzzles/join">
+        <QrCodeIcon weight="bold" aria-hidden="true" />
+        参加する
+      </LinkButton>
     </div>
     <Link to="/dev" className={styles.devLink}>
       開発用のページ

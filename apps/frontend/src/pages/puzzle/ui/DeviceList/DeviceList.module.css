@@ -44,28 +44,35 @@
 }
 
 .remove {
-  min-width: 2.75rem;
-  min-height: 2.75rem;
-  padding: 0 0.75rem;
-  font: inherit;
-  font-size: 0.875rem;
-  font-weight: 700;
-  color: var(--color-ink);
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  padding: 0;
+  color: var(--color-ink-muted);
   cursor: pointer;
-  background: var(--gradient-clay);
+  background: none;
   border: 0;
   border-radius: 0.75rem;
-  box-shadow: var(--shadow-clay);
+}
+
+.remove:hover {
+  color: var(--color-danger);
 }
 
 .remove:focus-visible {
   outline: 3px solid var(--color-focus-ring);
-  outline-offset: 3px;
+  outline-offset: 0;
+}
+
+.removeIcon {
+  width: 1.375rem;
+  height: 1.375rem;
 }
 
 @media (forced-colors: active) {
-  .device,
-  .remove {
-    border: 2px solid ButtonText;
+  .device {
+    border: 2px solid CanvasText;
   }
 }

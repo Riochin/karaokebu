@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from "react";
 
+import { ArrowsOutIcon } from "@phosphor-icons/react";
 import { PUZZLE_LIMITS } from "tiling-puzzle";
 
 import { CARD_LONG_SIDE_MM } from "#/pages/puzzle/model/device-catalog.ts";
@@ -132,6 +133,7 @@ export const PuzzleTilePage = ({ roomId, client }: PuzzleTilePageProps) => {
                   client.enterFullscreen();
                 }}
               >
+                <ArrowsOutIcon weight="bold" aria-hidden="true" />
                 全画面にする
               </Button>
             )}

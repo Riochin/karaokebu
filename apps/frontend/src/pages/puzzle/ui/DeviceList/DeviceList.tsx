@@ -1,3 +1,5 @@
+import { TrashIcon } from "@phosphor-icons/react";
+
 import styles from "#/pages/puzzle/ui/DeviceList/DeviceList.module.css";
 
 import type { RoomTile } from "tiling-puzzle";
@@ -29,7 +31,7 @@ export const DeviceList = ({ tiles, statusOf, onRemove }: DeviceListProps) => (
               onRemove(tile.id);
             }}
           >
-            外す
+            <TrashIcon className={styles.removeIcon} weight="bold" aria-hidden="true" />
           </button>
         </li>
       );

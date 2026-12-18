@@ -1,5 +1,12 @@
 import { useActionState, useSyncExternalStore } from "react";
 
+import {
+  EyeIcon,
+  ImageIcon,
+  QrCodeIcon,
+  ShuffleIcon,
+  UploadSimpleIcon,
+} from "@phosphor-icons/react";
 import { useSearchParams } from "react-router";
 import { countGroups, PUZZLE_LIMITS } from "tiling-puzzle";
 
@@ -98,6 +105,7 @@ export const PuzzleAdminPage = ({ roomId, joinUrl, client }: PuzzleAdminPageProp
           <div className={styles.next}>
             {canStart ? (
               <LinkButton to="?step=picture" variant="primary">
+                <ImageIcon weight="bold" aria-hidden="true" />
                 絵を選ぶ
               </LinkButton>
             ) : (
@@ -152,7 +160,11 @@ export const PuzzleAdminPage = ({ roomId, joinUrl, client }: PuzzleAdminPageProp
             <LiveStatus>{startMessage}</LiveStatus>
           </form>
           <div className={styles.secondary}>
-            <Disclosure summary="自分の画像を使う" panelClassName={styles.uploadPanel}>
+            <Disclosure
+              summary="自分の画像を使う"
+              icon={<UploadSimpleIcon weight="bold" aria-hidden="true" />}
+              panelClassName={styles.uploadPanel}
+            >
               <form action={uploadAction} className={styles.form}>
                 <label className={styles.field}>
                   アップロードする画像
@@ -164,7 +176,10 @@ export const PuzzleAdminPage = ({ roomId, joinUrl, client }: PuzzleAdminPageProp
                 <LiveStatus>{uploadMessage}</LiveStatus>
               </form>
             </Disclosure>
-            <LinkButton to="?">スマホを追加する</LinkButton>
+            <LinkButton to="?">
+              <QrCodeIcon weight="bold" aria-hidden="true" />
+              スマホを追加する
+            </LinkButton>
           </div>
         </section>
       )}
@@ -186,7 +201,11 @@ export const PuzzleAdminPage = ({ roomId, joinUrl, client }: PuzzleAdminPageProp
               imageUrl={imageUrl(roomId, state.puzzle.image)}
             />
           ) : (
-            <Disclosure summary="正解の配置を見る" panelClassName={styles.uploadPanel}>
+            <Disclosure
+              summary="正解の配置を見る"
+              icon={<EyeIcon weight="bold" aria-hidden="true" />}
+              panelClassName={styles.uploadPanel}
+            >
               <LayoutPreview
                 placements={state.puzzle.placements}
                 tiles={state.tiles}
@@ -203,7 +222,11 @@ export const PuzzleAdminPage = ({ roomId, joinUrl, client }: PuzzleAdminPageProp
               client.remove(id);
             }}
           />
-          <Disclosure summary="スマホを追加する" panelClassName={styles.addPanel}>
+          <Disclosure
+            summary="スマホを追加する"
+            icon={<QrCodeIcon weight="bold" aria-hidden="true" />}
+            panelClassName={styles.addPanel}
+          >
             <div className={styles.qr}>
               <QrCode value={joinUrl} label={`参加用のURLのQRコード: ${joinUrl}`} />
             </div>
@@ -218,6 +241,7 @@ export const PuzzleAdminPage = ({ roomId, joinUrl, client }: PuzzleAdminPageProp
               value={state.puzzle.image.kind === "sample" ? state.puzzle.image.id : "upload"}
             />
             <Button type="submit" variant={view === "solved" ? "primary" : "secondary"}>
+              <ShuffleIcon weight="bold" aria-hidden="true" />
               {view === "solved" ? "もう一度" : "配置を変えてやり直す"}
             </Button>
             <Button
@@ -225,6 +249,7 @@ export const PuzzleAdminPage = ({ roomId, joinUrl, client }: PuzzleAdminPageProp
                 client.reset();
               }}
             >
+              <ImageIcon weight="bold" aria-hidden="true" />
               絵を選び直す
             </Button>
           </form>
