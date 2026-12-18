@@ -79,7 +79,7 @@ pnpm --filter worker dev    # http://localhost:5173 (画面と /api/* の両方)
 ## ブランチ・PR・マージ
 
 - `main` に直接コミットしない。`feat/...` / `chore/...` / `fix/...` / `ci/...` ブランチを切る
-- コミットメッセージは Conventional Commits (`feat(backend): ...`) で英語
-- PR は `gh pr create --base main`。本文に Summary と Verification を書く
+- コミットメッセージは Conventional Commits (`feat(backend): ...`) で、型とスコープの後ろは日本語で書く (`AGENTS.md`)
+- PR は `gh pr create --base main`。タイトルと本文は日本語で書き、本文に「概要」と「確認したこと」を書く
 - リポジトリはマージコミット禁止。マージは `gh pr merge <番号> --squash --delete-branch`
 - マージ後はローカルを `main` に戻して `git pull`
