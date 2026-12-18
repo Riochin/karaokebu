@@ -53,6 +53,22 @@ terraform apply
 
 `CLOUDFLARE_API_TOKEN` には、Account API Tokens Write を持つトークンを使う。`GITHUB_TOKEN` には、リポジトリの environment と secret を書き換えられる権限が要る。
 
+## GitHub Actions
+
+`.github/workflows/terraform.yml` が、PR では `fmt` と `validate` だけを、`main` への push と手動実行では 3 環境を順に `apply` する。
+
+`apply` のジョブは GitHub の environment `terraform` の secret を読む。この environment と secret は Terraform の外で作る。
+
+| secret                  | 中身                                                                                                                         |
+| ----------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| `CLOUDFLARE_API_TOKEN`  | Cloudflare のトークン `githubactions-terraform` (Account API Tokens Read / Edit と、`karaokebu-tfstate` の Bucket Item Edit) |
+| `AWS_ACCESS_KEY_ID`     | 上のトークンの ID                                                                                                            |
+| `AWS_SECRET_ACCESS_KEY` | 上のトークンの値の SHA-256                                                                                                   |
+| `CLOUDFLARE_ACCOUNT_ID` | karaokebu のアカウント ID                                                                                                    |
+| `TF_GITHUB_TOKEN`       | リポジトリの environment と secret を書き換えられる GitHub のトークン (リポジトリのオーナーのもの)                           |
+
+environment `terraform` には、デプロイできるブランチを `main` だけに絞る設定を入れる。
+
 ## 移行するときに確認すること
 
 - `apply` するとデプロイ用のトークンが新しく作られ、environment の secret が上書きされる。最初の `apply` のあとに、各ワークフローのデプロイが通ることを確かめる
