@@ -5,3 +5,8 @@ module "deploy_environment" {
   github_repository     = var.github_repository
   environment           = "preview"
 }
+
+import {
+  to = module.deploy_environment.github_repository_environment.this
+  id = "${var.github_repository}:preview"
+}

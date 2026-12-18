@@ -36,7 +36,7 @@ CLOUDFLARE_ACCOUNT_ID=<アカウント ID> terraform/scripts/bootstrap-state.sh
 
 スクリプトはバケットと、そのバケットだけを読み書きできるトークンを作り、backend の接続情報を `terraform/.env` (git の管理外) に書く。
 
-`dev` と `production` の GitHub environment はすでにあるので、`import` ブロックで取り込む。
+GitHub の environment (`dev` / `preview` / `production`) はすでにあるので、`import` ブロックで取り込む。
 
 ## 普段の使い方
 
