@@ -16,9 +16,6 @@ export const CardCalibration = ({ initialWidthPx, onConfirm }: CardCalibrationPr
   const [widthPx, setWidthPx] = useState(() => clampCardWidth(initialWidthPx, window.innerWidth));
   return (
     <div className={styles.root}>
-      <p className={styles.guide}>
-        Place your student ID on the picture, then touch its right edge.
-      </p>
       <div
         className={styles.stage}
         role="slider"
