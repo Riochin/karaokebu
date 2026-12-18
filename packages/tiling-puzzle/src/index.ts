@@ -16,7 +16,14 @@ export {
   type TileSpec,
   type Vec,
 } from "#/geometry.ts";
-export { generateLayout, neighborsOf, type LayoutTile } from "#/layout.ts";
+export {
+  extendLayout,
+  generateLayout,
+  isConnectedLayout,
+  neighborsOf,
+  shrinkLayout,
+  type LayoutTile,
+} from "#/layout.ts";
 export {
   addLinks,
   countGroups,

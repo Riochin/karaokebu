@@ -57,6 +57,8 @@ const clientMessageSchema = z.discriminatedUnion("type", [
   z.object({ t0: z.number(), type: z.literal("ping") }),
   z.object({ image: imageChoiceSchema, type: z.literal("start") }),
   z.object({ type: z.literal("reset") }),
+  z.object({ type: z.literal("enter") }),
+  z.object({ id: z.uuid(), type: z.literal("remove") }),
   z.object({ stroke: pinchStrokeSchema, type: z.literal("pinch") }),
 ]);
 

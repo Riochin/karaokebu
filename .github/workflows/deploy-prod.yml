@@ -1,10 +1,16 @@
 name: Deploy (prod)
 
-# リリースタグ (v*) を切ると本番 Worker (karaokebu) を更新する
-# GitHub の Release 作成でタグを作った場合も、タグの push として動く
+# main へのマージで本番 Worker (karaokebu) を更新する
 on:
   push:
-    tags: ["v*"]
+    branches: [main]
+    paths:
+      - apps/**
+      - packages/**
+      - pnpm-lock.yaml
+      - .github/workflows/deploy-prod.yml
+      - .github/actions/setup/**
+  workflow_dispatch:
 
 concurrency:
   group: deploy-prod

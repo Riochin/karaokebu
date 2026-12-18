@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   detectDevice,
+  modelNamesOf,
   sizeFromMmPerPx,
   type ScreenInfo,
 } from "#/pages/puzzle/model/device-catalog.ts";
@@ -77,5 +78,31 @@ describe("sizeFromMmPerPx", () => {
       },
     );
     expect(size.bodyWidthMm).toBeCloseTo(360 * 0.18 + 7);
+  });
+});
+
+describe("modelNamesOf", () => {
+  it("splits a group of models that share one screen into single model names", () => {
+    expect(modelNamesOf("iPhone 12 / 13 / 14 / 16e")).toEqual([
+      "iPhone 12",
+      "iPhone 13",
+      "iPhone 14",
+      "iPhone 16e",
+    ]);
+    expect(modelNamesOf("iPad Pro 12.9 / iPad Air 13")).toEqual(["iPad Pro 12.9", "iPad Air 13"]);
+    expect(modelNamesOf("iPhone Air")).toEqual(["iPhone Air"]);
+  });
+
+  it("names an Android device by the model it reports", () => {
+    const detection = detectDevice(
+      info({
+        dpr: 2.625,
+        model: "Pixel 10",
+        screenHeight: 923,
+        screenWidth: 411,
+        userAgent: androidUa,
+      }),
+    );
+    expect(detection.size.label).toBe("Pixel 10");
   });
 });

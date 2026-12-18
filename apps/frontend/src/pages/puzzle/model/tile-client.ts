@@ -14,6 +14,7 @@ import { z } from "zod";
 import {
   CARD_LONG_SIDE_MM,
   detectDevice,
+  modelNamesOf,
   sizeFromMmPerPx,
   type Detection,
   type ScreenInfo,
@@ -50,8 +51,12 @@ const modelHintSchema = z.object({ model: z.string().max(100).optional() });
 const identitySchema = z.object({ id: z.uuid(), secret: z.string().min(16).max(128) });
 const cardSchema = z.object({ mmPerPx: z.number().positive().max(2) });
 
+const modelChoiceSchema = z.object({ group: z.string(), name: z.string().max(40) });
+
 const IDENTITY_KEY = "karaokebu:puzzle-device";
 const CARD_KEY = "karaokebu:puzzle-card";
+const MODEL_KEY = "karaokebu:puzzle-model";
+const ENTER_DELAY_MS = 400;
 
 const readStored = <T>(storage: Storage, key: string, schema: z.ZodType<T>) => {
   try {
@@ -110,12 +115,17 @@ const hiddenEdgesMm = ({ fullscreen }: TileSnapshot, view: Screen): EdgeInsets =
 
 const clampMm = (value: number) => Math.min(Math.max(value, 10), 600);
 
+const chosenModel = (group: string) => {
+  const choice = readStored(localStorage, MODEL_KEY, modelChoiceSchema);
+  return choice?.group === group && modelNamesOf(group).includes(choice.name) ? choice.name : null;
+};
+
 const deviceFor = (detection: Detection): TileDevice => {
   const view = physicalViewSize(currentScreen(detection.size.mmPerPx));
   const viewWidthMm = clampMm(view.width * detection.size.mmPerPx);
   const viewHeightMm = clampMm(view.height * detection.size.mmPerPx);
   return {
-    label: detection.size.label.slice(0, 40),
+    label: (chosenModel(detection.size.label) ?? detection.size.label).slice(0, 40),
     resolution: {
       height: Math.round(screen.height * window.devicePixelRatio),
       width: Math.round(screen.width * window.devicePixelRatio),
@@ -143,6 +153,7 @@ export const createTileClient = (roomId: string) => {
   const clock = createServerClock();
   let image: { url: string; element: HTMLImageElement | null } | null = null;
   let stroke: { points: Vec[]; startAt: number } | null = null;
+  let enterTimer: ReturnType<typeof setTimeout> | null = null;
 
   const resolveDetection = () => {
     const info = screenInfo(model);
@@ -170,8 +181,32 @@ export const createTileClient = (roomId: string) => {
     status: "connecting",
   };
 
+  const canEnter = () =>
+    snapshot.status === "open" &&
+    snapshot.fullscreen !== "off" &&
+    snapshot.detection.size.sizeSource !== "estimate" &&
+    snapshot.state !== null &&
+    snapshot.state.puzzle !== null &&
+    !snapshot.state.puzzle.placements.some((p) => p.id === identity.id);
+
+  const scheduleEnter = () => {
+    if (enterTimer !== null) {
+      clearTimeout(enterTimer);
+    }
+    if (!canEnter()) {
+      return;
+    }
+    enterTimer = setTimeout(() => {
+      if (canEnter()) {
+        socket?.send({ device: snapshot.device, type: "device" });
+        socket?.send({ type: "enter" });
+      }
+    }, ENTER_DELAY_MS);
+  };
+
   const update = (patch: Partial<TileSnapshot>) => {
     snapshot = { ...snapshot, ...patch };
+    scheduleEnter();
     for (const listener of listeners) {
       listener();
     }
@@ -184,7 +219,7 @@ export const createTileClient = (roomId: string) => {
     const device = deviceFor(detection);
     // oxlint-disable-next-line no-console -- 参加者に見せない端末情報は開発者ツールで確かめる
     console.log("puzzle device", { detection, device, id: identity.id, roomId });
-    update({ detection, device });
+    update({ detection, device, fullscreen: fullscreenState() });
     socket?.send({ device, type: "device" });
   };
 
@@ -237,10 +272,6 @@ export const createTileClient = (roomId: string) => {
         },
       );
     };
-    const syncFullscreen = () => {
-      update({ fullscreen: fullscreenState() });
-      refreshDevice();
-    };
     const puzzleSocket = createRealtimeSocket<PuzzleServerMessage, PuzzleClientMessage>({
       closeCodes: CLOSE_CODE,
       onMessage: handleMessage,
@@ -256,7 +287,7 @@ export const createTileClient = (roomId: string) => {
         acquireWakeLock();
       },
       onStatus: (status) => {
-        update({ status });
+        update(status === "rejected" ? { state: null, status } : { status });
       },
       parse: parsePuzzleServerMessage,
       url: () =>
@@ -267,7 +298,7 @@ export const createTileClient = (roomId: string) => {
     });
     socket = puzzleSocket;
     window.addEventListener("resize", refreshDevice);
-    document.addEventListener("fullscreenchange", syncFullscreen);
+    document.addEventListener("fullscreenchange", refreshDevice);
     document.addEventListener("visibilitychange", acquireWakeLock);
     navigator.userAgentData?.getHighEntropyValues(["model"]).then(
       (values) => {
@@ -284,7 +315,10 @@ export const createTileClient = (roomId: string) => {
       puzzleSocket.dispose();
       stopClock();
       window.removeEventListener("resize", refreshDevice);
-      document.removeEventListener("fullscreenchange", syncFullscreen);
+      document.removeEventListener("fullscreenchange", refreshDevice);
+      if (enterTimer !== null) {
+        clearTimeout(enterTimer);
+      }
       document.removeEventListener("visibilitychange", acquireWakeLock);
       wakeLock?.release().catch(() => {});
     };
@@ -360,6 +394,15 @@ export const createTileClient = (roomId: string) => {
     },
     calibrateWithCard: (cardWidthPx: number) => {
       localStorage.setItem(CARD_KEY, JSON.stringify({ mmPerPx: CARD_LONG_SIDE_MM / cardWidthPx }));
+      refreshDevice();
+    },
+    chooseModel: (name: string) => {
+      const group = snapshot.detection.size.label;
+      if (modelNamesOf(group).includes(name)) {
+        localStorage.setItem(MODEL_KEY, JSON.stringify({ group, name }));
+      } else {
+        localStorage.removeItem(MODEL_KEY);
+      }
       refreshDevice();
     },
     deviceId: identity.id,

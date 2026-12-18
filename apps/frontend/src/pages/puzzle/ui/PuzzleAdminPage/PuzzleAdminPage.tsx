@@ -1,9 +1,10 @@
 import { useActionState, useSyncExternalStore } from "react";
 
 import { useSearchParams } from "react-router";
-import { PUZZLE_LIMITS } from "tiling-puzzle";
+import { countGroups, PUZZLE_LIMITS } from "tiling-puzzle";
 
 import { imageUrl, SAMPLE_IMAGES } from "#/pages/puzzle/model/images.ts";
+import { DeviceList } from "#/pages/puzzle/ui/DeviceList/index.ts";
 import { LayoutPreview } from "#/pages/puzzle/ui/LayoutPreview/index.ts";
 import styles from "#/pages/puzzle/ui/PuzzleAdminPage/PuzzleAdminPage.module.css";
 import { APP_NAME } from "#/shared/config/index.ts";
@@ -52,6 +53,8 @@ export const PuzzleAdminPage = ({ roomId, joinUrl, client }: PuzzleAdminPageProp
         ? "picture"
         : "gather"
       : phase;
+  const placedIds = state?.puzzle?.placements.map((p) => p.id) ?? [];
+  const remaining = countGroups(placedIds, state?.links ?? []) - 1;
   const solvedSeconds =
     state?.puzzle && state.solvedAt !== null
       ? Math.max(Math.round((state.solvedAt - state.puzzle.startedAt) / 1000), 0)
@@ -86,16 +89,12 @@ export const PuzzleAdminPage = ({ roomId, joinUrl, client }: PuzzleAdminPageProp
           <p className={styles.count}>
             <span className={styles.countNumber}>{connected.length}</span>台が参加中
           </p>
-          <ul className={styles.devices}>
-            {connected.map((t) => (
-              <li key={t.id} className={styles.device}>
-                <span className={styles.deviceLabel}>{t.label}</span>
-                <span className={styles.deviceMeta}>
-                  {t.resolution.width} × {t.resolution.height}
-                </span>
-              </li>
-            ))}
-          </ul>
+          <DeviceList
+            tiles={connected}
+            onRemove={(id) => {
+              client.remove(id);
+            }}
+          />
           <div className={styles.next}>
             {canStart ? (
               <LinkButton to="?step=picture" variant="primary">
@@ -178,7 +177,7 @@ export const PuzzleAdminPage = ({ roomId, joinUrl, client }: PuzzleAdminPageProp
             {view === "solved"
               ? solvedSeconds !== null &&
                 `かかった時間 ${Math.floor(solvedSeconds / 60)}分${solvedSeconds % 60}秒`
-              : `あと${state.judgement?.remaining ?? state.puzzle.placements.length - 1}か所`}
+              : `あと${remaining}か所`}
           </LiveStatus>
           {view === "solved" ? (
             <LayoutPreview
@@ -195,6 +194,23 @@ export const PuzzleAdminPage = ({ roomId, joinUrl, client }: PuzzleAdminPageProp
               />
             </Disclosure>
           )}
+          <DeviceList
+            tiles={state.tiles}
+            statusOf={(tile) =>
+              placedIds.includes(tile.id) ? (tile.connected ? "" : "接続なし") : "参加待ち"
+            }
+            onRemove={(id) => {
+              client.remove(id);
+            }}
+          />
+          <Disclosure summary="スマホを追加する" panelClassName={styles.addPanel}>
+            <div className={styles.qr}>
+              <QrCode value={joinUrl} label={`参加用のURLのQRコード: ${joinUrl}`} />
+            </div>
+            <p className={styles.code}>
+              コード <strong className={styles.codeValue}>{roomId}</strong>
+            </p>
+          </Disclosure>
           <form action={startAction} className={styles.secondary}>
             <input
               type="hidden"
