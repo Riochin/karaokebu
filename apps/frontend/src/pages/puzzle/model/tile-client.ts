@@ -103,16 +103,12 @@ const fullscreenState = (): TileSnapshot["fullscreen"] => {
   return document.fullscreenElement ? "on" : "off";
 };
 
-const blockedEdgesMm = ({ detection, fullscreen }: TileSnapshot, view: Screen): EdgeInsets => {
-  if (fullscreen === "on" || detection.platform === "PC") {
-    return { bottom: 0, left: 0, right: 0, top: 0 };
-  }
-  if (fullscreen === "standalone") {
-    const hiddenBottomMm = (view.cssHeight - view.visibleHeight) * view.mmPerPx;
-    return { bottom: hiddenBottomMm, left: 0, right: 0, top: 10 };
-  }
-  return { bottom: 0, left: 4, right: 4, top: 0 };
-};
+const hiddenEdgesMm = ({ fullscreen }: TileSnapshot, view: Screen): EdgeInsets => ({
+  bottom: fullscreen === "standalone" ? (view.cssHeight - view.visibleHeight) * view.mmPerPx : 0,
+  left: 0,
+  right: 0,
+  top: 0,
+});
 
 const clampMm = (value: number) => Math.min(Math.max(value, 10), 600);
 
@@ -315,12 +311,12 @@ export const createTileClient = (roomId: string) => {
     const screenNow = currentScreen(snapshot.detection.size.mmPerPx);
     const view = physicalViewSize(screenNow);
     const { mmPerPx } = snapshot.detection.size;
-    const blocked = physicalInsets(blockedEdgesMm(snapshot, screenNow), screenNow.angle);
+    const hidden = physicalInsets(hiddenEdgesMm(snapshot, screenNow), screenNow.angle);
     const edge = pinchEdge(
-      current.points.map((p) => ({ x: p.x - blocked.left, y: p.y - blocked.top })),
+      current.points.map((p) => ({ x: p.x - hidden.left, y: p.y - hidden.top })),
       {
-        height: view.height * mmPerPx - blocked.top - blocked.bottom,
-        width: view.width * mmPerPx - blocked.left - blocked.right,
+        height: view.height * mmPerPx - hidden.top - hidden.bottom,
+        width: view.width * mmPerPx - hidden.left - hidden.right,
       },
     );
     if (edge) {
@@ -356,7 +352,6 @@ export const createTileClient = (roomId: string) => {
         );
         const ownEdge = own?.strokes.find((pinched) => pinched.deviceId === identity.id)?.edge;
         drawScene(ctx, view, {
-          blockedMm: blockedEdgesMm(snapshot, view),
           image: image?.element ?? null,
           links: state.links,
           pinch:

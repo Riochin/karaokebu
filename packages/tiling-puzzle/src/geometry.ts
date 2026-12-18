@@ -146,10 +146,10 @@ export const pinchEdge = (
   points: readonly Vec[],
   size: { width: number; height: number },
 ): Edge | null => {
-  const first = points.at(0);
-  const inward =
-    first && points.find((p) => Math.hypot(p.x - first.x, p.y - first.y) >= PINCH.awayMm);
-  return first && inward && distanceToBorder(first, size) <= PINCH.nearBorderMm
-    ? exitEdge(inward, first, size)
+  const last = points.at(-1);
+  const before =
+    last && points.findLast((p) => Math.hypot(p.x - last.x, p.y - last.y) >= PINCH.awayMm);
+  return last && before && distanceToBorder(last, size) <= PINCH.nearBorderMm
+    ? exitEdge(before, last, size)
     : null;
 };

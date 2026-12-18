@@ -70,9 +70,7 @@ export const PuzzleTilePage = ({ roomId, client }: PuzzleTilePageProps) => {
             {
               off: (
                 <div className={styles.fullscreen}>
-                  <p>
-                    画面の端から指を動かすと、戻る操作や通知が出てしまいます。開始前に全画面にしてください。
-                  </p>
+                  <p>ブラウザのバーが絵を隠してしまうので、開始前に全画面にしてください。</p>
                   <Button
                     onClick={() => {
                       client.enterFullscreen();
@@ -83,12 +81,7 @@ export const PuzzleTilePage = ({ roomId, client }: PuzzleTilePageProps) => {
                 </div>
               ),
               on: <p>全画面になっています。このまま開始を待ってください。</p>,
-              standalone: (
-                <p>
-                  全画面になっています。開始後、画面の上端に赤い ✕
-                  のエリアが出ます。通知センターが反応してしまうので、そこには触れないでください。
-                </p>
-              ),
+              standalone: <p>全画面になっています。このまま開始を待ってください。</p>,
               unsupported:
                 tile.detection.platform === "iPhone" ? (
                   <div className={styles.fullscreen}>
@@ -96,13 +89,9 @@ export const PuzzleTilePage = ({ roomId, client }: PuzzleTilePageProps) => {
                       iPhone
                       のブラウザは全画面にできません。共有メニューの「ホーム画面に追加」で追加し、ホーム画面のアイコンから開き直すと全画面で表示できます。開き直したら、このタブは閉じてください。
                     </p>
-                    <p>開始後、画面の端に出る赤い ✕ のエリアには触れないでください。</p>
                   </div>
                 ) : (
-                  <p>
-                    このブラウザは全画面にできません。開始後、画面の端に出る赤い ✕
-                    のエリアには触れないでください。
-                  </p>
+                  <p>このブラウザは全画面にできません。このまま開始を待ってください。</p>
                 ),
             }[tile.fullscreen]
           }
@@ -125,7 +114,7 @@ export const PuzzleTilePage = ({ roomId, client }: PuzzleTilePageProps) => {
           {candidates.length > 1 && <p>候補: {candidates.join(" / ")}</p>}
           <p>管理者が開始するまで待ってください。開始したら、端末を並べ替えて 1 枚の絵にします。</p>
           <p>
-            隣の端末との境目をはさんで 2 本の指を置き、ピンチアウトするように外側へ広げると、その 2
+            隣り合う 2 台の画面の内側に 1 本ずつ指を置き、つまむように境目へ向かって寄せると、その 2
             台がつながります。すべての端末がつながったら完成です。
           </p>
           <Disclosure
@@ -162,7 +151,7 @@ export const PuzzleTilePage = ({ roomId, client }: PuzzleTilePageProps) => {
           ownResult &&
           {
             alone:
-              "もう 1 台の指を受け取れませんでした。2 台同時に、境目から外側へ指を広げてください",
+              "もう 1 台の指を受け取れませんでした。2 台同時に、画面の内側から境目へ指を寄せてください",
             apart: "その 2 台は隣どうしではないみたい。並べ方を見直してください",
             flipped: "向きが違う端末があります。並べ方を見直してください",
             linked: `つながりました。あと ${judgement.remaining} か所です`,

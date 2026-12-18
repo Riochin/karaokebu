@@ -22,17 +22,26 @@ describe("contactSide", () => {
 describe("pinchEdge", () => {
   const size = { height: 140, width: 64 };
 
-  it("reads the edge a stroke starts from and moves away from", () => {
+  it("reads the edge a stroke moves toward and ends at", () => {
     const points = [
-      { x: 62, y: 70 },
-      { x: 55, y: 71 },
-      { x: 40, y: 72 },
       { x: 25, y: 74 },
+      { x: 40, y: 72 },
+      { x: 55, y: 71 },
+      { x: 62, y: 70 },
     ];
     expect(pinchEdge(points, size)).toBe("right");
   });
 
-  it("ignores a stroke that starts in the middle of the screen", () => {
+  it("ignores a stroke that starts at the edge and moves inward", () => {
+    const points = [
+      { x: 62, y: 70 },
+      { x: 50, y: 70 },
+      { x: 30, y: 70 },
+    ];
+    expect(pinchEdge(points, size)).toBeNull();
+  });
+
+  it("ignores a stroke that stops in the middle of the screen", () => {
     const points = [
       { x: 22, y: 70 },
       { x: 30, y: 70 },
