@@ -8,6 +8,10 @@ import {
   type StreamFrame,
 } from "#/shared/lib/moq/index.ts";
 
+const LIVE_SUBSCRIPTION: Moq.Track.Subscription = {
+  ranges: [{ start: { live: { max: Moq.Clock.Duration.secs(1), min: Moq.Clock.Duration.ZERO } } }],
+};
+
 type StreamSubscriberOptions = {
   url: URL;
   streamId: string;
@@ -96,7 +100,7 @@ export const openStreamSubscriber = async ({
     });
     const stopWatching = following.active.watch((broadcast) => {
       current.track?.close();
-      current.track = broadcast?.track(VIDEO_TRACK).subscribe();
+      current.track = broadcast?.track(VIDEO_TRACK).subscribe(LIVE_SUBSCRIPTION);
       if (current.track) {
         readGroups(current.track);
       }
