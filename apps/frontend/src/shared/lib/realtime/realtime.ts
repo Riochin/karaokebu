@@ -82,3 +82,64 @@ export const estimateClockOffset = (samples: readonly ClockSample[]): number | n
     .at(0);
   return best ? best.serverTime - (best.sentAt + best.receivedAt) / 2 : null;
 };
+
+const CLOCK_BURST = 5;
+
+// Date.now() は OS の時計の補正で跳ぶので、単調に進む performance.now() を基準にする
+const localNow = () => performance.timeOrigin + performance.now();
+
+// サーバー (Durable Object) の時計に合わせる。ping を数発まとめて打ち、往復が最短の計測を使う。
+// 回線の遅延が揺れても (Starlink の衛星の切り替えなど)、まとめて打てば揺れていない計測が残りやすい
+export const createServerClock = () => {
+  let samples: ClockSample[] = [];
+  let offset = 0;
+  let ping: ((t0: number) => void) | null = null;
+  const timers = new Set<ReturnType<typeof setTimeout>>();
+
+  const sendPing = () => {
+    ping?.(localNow());
+  };
+
+  const burst = () => {
+    for (let i = 0; i < CLOCK_BURST; i++) {
+      const timer = setTimeout(() => {
+        timers.delete(timer);
+        sendPing();
+      }, i * 120);
+      timers.add(timer);
+    }
+  };
+
+  return {
+    // 接続が開いたときに呼ぶ
+    burst,
+    now: () => localNow() + offset,
+    receive: ({ t0, serverTime }: { t0: number; serverTime: number }) => {
+      samples = [...samples, { receivedAt: localNow(), sentAt: t0, serverTime }].slice(
+        -CLOCK_BURST * 2,
+      );
+      offset = estimateClockOffset(samples) ?? offset;
+    },
+    start: (send: (t0: number) => void) => {
+      ping = send;
+      const resync = setInterval(burst, 15_000);
+      // スリープ中は performance.now() が止まることがあるので、復帰したら前の計測を捨てて測り直す
+      const onVisibilityChange = () => {
+        if (document.visibilityState === "visible") {
+          samples = [];
+          burst();
+        }
+      };
+      document.addEventListener("visibilitychange", onVisibilityChange);
+      return () => {
+        ping = null;
+        clearInterval(resync);
+        for (const timer of timers) {
+          clearTimeout(timer);
+        }
+        timers.clear();
+        document.removeEventListener("visibilitychange", onVisibilityChange);
+      };
+    },
+  };
+};

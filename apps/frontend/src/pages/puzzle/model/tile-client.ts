@@ -29,8 +29,7 @@ import {
 } from "#/pages/puzzle/model/render.ts";
 import {
   createRealtimeSocket,
-  estimateClockOffset,
-  type ClockSample,
+  createServerClock,
   type ConnectionStatus,
   type RealtimeSocket,
 } from "#/shared/lib/realtime/index.ts";
@@ -53,7 +52,6 @@ const cardSchema = z.object({ mmPerPx: z.number().positive().max(2) });
 
 const IDENTITY_KEY = "karaokebu:puzzle-device";
 const CARD_KEY = "karaokebu:puzzle-card";
-const CLOCK_SAMPLES = 5;
 
 const readStored = <T>(storage: Storage, key: string, schema: z.ZodType<T>) => {
   try {
@@ -126,8 +124,7 @@ export const createTileClient = (roomId: string) => {
   let model = "";
   let socket: RealtimeSocket<PuzzleClientMessage> | null = null;
   let stop: (() => void) | null = null;
-  let clockSamples: ClockSample[] = [];
-  let clockOffset = 0;
+  const clock = createServerClock();
   let image: { url: string; element: HTMLImageElement | null } | null = null;
   let stroke: { points: Vec[]; startAt: number } | null = null;
 
@@ -180,7 +177,7 @@ export const createTileClient = (roomId: string) => {
     }
   };
 
-  const serverNow = () => Date.now() + clockOffset;
+  const serverNow = clock.now;
 
   const refreshDevice = () => {
     const detection = resolveDetection();
@@ -215,11 +212,7 @@ export const createTileClient = (roomId: string) => {
 
   const handleMessage = (message: PuzzleServerMessage) => {
     if (message.type === "pong") {
-      clockSamples = [
-        ...clockSamples,
-        { receivedAt: Date.now(), sentAt: message.t0, serverTime: message.serverTime },
-      ].slice(-CLOCK_SAMPLES * 2);
-      clockOffset = estimateClockOffset(clockSamples) ?? clockOffset;
+      clock.receive(message);
       return;
     }
     const { type: _type, ...state } = message;
@@ -246,7 +239,6 @@ export const createTileClient = (roomId: string) => {
       update({ fullscreen: fullscreenState() });
       refreshDevice();
     };
-    const clockTimers = new Set<ReturnType<typeof setTimeout>>();
     const puzzleSocket = createRealtimeSocket<PuzzleServerMessage, PuzzleClientMessage>({
       closeCodes: CLOSE_CODE,
       onMessage: handleMessage,
@@ -258,13 +250,7 @@ export const createTileClient = (roomId: string) => {
           secret: identity.secret,
           type: "hello",
         });
-        for (let i = 0; i < CLOCK_SAMPLES; i++) {
-          clockTimers.add(
-            setTimeout(() => {
-              puzzleSocket.send({ t0: Date.now(), type: "ping" });
-            }, i * 120),
-          );
-        }
+        clock.burst();
         acquireWakeLock();
       },
       onStatus: (status) => {
@@ -274,9 +260,9 @@ export const createTileClient = (roomId: string) => {
       url: () =>
         hc<AppType>(window.location.origin).api.puzzles[":roomId"].ws.$url({ param: { roomId } }),
     });
-    const resync = setInterval(() => {
-      puzzleSocket.send({ t0: Date.now(), type: "ping" });
-    }, 15_000);
+    const stopClock = clock.start((t0) => {
+      puzzleSocket.send({ t0, type: "ping" });
+    });
     socket = puzzleSocket;
     window.addEventListener("resize", refreshDevice);
     document.addEventListener("fullscreenchange", syncFullscreen);
@@ -295,10 +281,7 @@ export const createTileClient = (roomId: string) => {
       stop = null;
       socket = null;
       puzzleSocket.dispose();
-      clearInterval(resync);
-      for (const timer of clockTimers) {
-        clearTimeout(timer);
-      }
+      stopClock();
       window.removeEventListener("resize", refreshDevice);
       document.removeEventListener("fullscreenchange", syncFullscreen);
       document.removeEventListener("visibilitychange", acquireWakeLock);
