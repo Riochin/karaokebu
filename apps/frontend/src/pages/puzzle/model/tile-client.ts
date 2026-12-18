@@ -45,7 +45,7 @@ export type TileSnapshot = {
   fullscreen: "unsupported" | "on" | "off" | "standalone";
 };
 
-type UserAgentData = { getHighEntropyValues: (hints: string[]) => Promise<{ model?: string }> };
+const modelHintSchema = z.object({ model: z.string().max(100).optional() });
 
 const identitySchema = z.object({ id: z.uuid(), secret: z.string().min(16).max(128) });
 const cardSchema = z.object({ mmPerPx: z.number().positive().max(2) });
@@ -269,10 +269,9 @@ export const createTileClient = (roomId: string) => {
     window.addEventListener("resize", refreshDevice);
     document.addEventListener("fullscreenchange", syncFullscreen);
     document.addEventListener("visibilitychange", acquireWakeLock);
-    const hints = (navigator as Navigator & { userAgentData?: UserAgentData }).userAgentData;
-    hints?.getHighEntropyValues(["model"]).then(
+    navigator.userAgentData?.getHighEntropyValues(["model"]).then(
       (values) => {
-        model = values.model ?? "";
+        model = modelHintSchema.parse(values).model ?? "";
         refreshDevice();
       },
       (error: unknown) => {

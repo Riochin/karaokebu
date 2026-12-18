@@ -32,9 +32,7 @@ export const HomePage = () => (
       <LinkButton to="/puzzles/new" variant="primary">
         部屋をつくる
       </LinkButton>
-      <p className={styles.note}>
-        参加するときは、部屋の画面に出るQRコードをスマホで読み取ってください。
-      </p>
+      <LinkButton to="/puzzles/join">参加する</LinkButton>
     </div>
     <Disclosure summary="開発用のページ" panelClassName={styles.devLinks}>
       <Link to="/songs">曲一覧</Link>

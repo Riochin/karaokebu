@@ -80,6 +80,9 @@ export const PuzzleAdminPage = ({ roomId, joinUrl, client }: PuzzleAdminPageProp
           <div className={styles.qr}>
             <QrCode value={joinUrl} label={`参加用のURLのQRコード: ${joinUrl}`} />
           </div>
+          <p className={styles.code}>
+            コード <strong className={styles.codeValue}>{roomId}</strong>
+          </p>
           <p className={styles.count}>
             <span className={styles.countNumber}>{connected.length}</span>台が参加中
           </p>
