@@ -2,7 +2,6 @@ import { useActionState, useSyncExternalStore } from "react";
 
 import { Link } from "react-router";
 
-import { cropLayouts } from "#/pages/stream-publish/model/track-plans.ts";
 import styles from "#/pages/stream-publish/ui/StreamPublishPage/StreamPublishPage.module.css";
 import { broadcastPath, DEFAULT_RELAY_URL } from "#/shared/lib/moq/index.ts";
 import { Button, Hint, LiveStatus, Section } from "#/shared/ui/index.ts";
@@ -10,11 +9,11 @@ import { Button, Hint, LiveStatus, Section } from "#/shared/ui/index.ts";
 import type { PublishController } from "#/pages/stream-publish/model/controller.ts";
 
 type StreamPublishPageProps = {
-  streamId: string;
+  roomId: string;
   controller: PublishController;
 };
 
-export const StreamPublishPage = ({ streamId, controller }: StreamPublishPageProps) => {
+export const StreamPublishPage = ({ roomId, controller }: StreamPublishPageProps) => {
   const state = useSyncExternalStore(controller.subscribe, controller.getSnapshot);
   const [startMessage, startAction, starting] = useActionState(
     async (_previous: string, form: FormData) => {
@@ -27,13 +26,16 @@ export const StreamPublishPage = ({ streamId, controller }: StreamPublishPagePro
 
   return (
     <main className={styles.root}>
-      <h1 className={styles.title}>Video stream {streamId}</h1>
+      <h1 className={styles.title}>Video stream for room {roomId}</h1>
       <LiveStatus>
         {
           {
             failed: state.message || "Not streaming",
             idle: "Not streaming",
-            live: "Live",
+            live:
+              state.tracks.length > 0
+                ? "Live"
+                : "Live, but no tile tracks until the host starts the puzzle",
             starting: "Starting the stream…",
           }[state.status]
         }
@@ -76,15 +78,6 @@ export const StreamPublishPage = ({ streamId, controller }: StreamPublishPagePro
                 <input type="radio" name="source" value="screen" /> Share a screen, window, or tab
               </label>
             </fieldset>
-            <fieldset className={styles.fieldset}>
-              <legend>Crop</legend>
-              {cropLayouts.map(({ id, label }) => (
-                <label key={id}>
-                  <input type="radio" name="layout" value={id} defaultChecked={id === "l-shape"} />{" "}
-                  {label}
-                </label>
-              ))}
-            </fieldset>
             <div className={styles.actions}>
               <Button type="submit" disabled={starting}>
                 {live ? "Restart with new settings" : "Start streaming"}
@@ -104,6 +97,22 @@ export const StreamPublishPage = ({ streamId, controller }: StreamPublishPagePro
         </Section>
 
         <Section title="Stream output" align="start">
+          <p className={styles.mono}>
+            Room:{" "}
+            {
+              {
+                connecting: "connecting…",
+                open: "connected",
+                reconnecting: "reconnecting…",
+                rejected: "another publisher is already in this room",
+                replaced: "opened in another tab",
+              }[state.room]
+            }
+            <br />
+            {state.plan && state.plan.tiles.length > 0
+              ? `Crop plan: layout ${state.plan.layoutVersion}, ${state.plan.tiles.length} tiles, switches at ${new Date(state.plan.switchAt).toLocaleTimeString()}`
+              : "Crop plan: none yet. The tiles in the room get their tracks once the host starts the puzzle."}
+          </p>
           {live ? (
             <canvas
               ref={controller.attachPreview}
@@ -117,7 +126,7 @@ export const StreamPublishPage = ({ streamId, controller }: StreamPublishPagePro
           )}
           {state.source && (
             <p className={styles.mono}>
-              broadcast: {broadcastPath(streamId)}
+              broadcast: {broadcastPath(roomId)}
               <br />
               Source {state.source.width} × {state.source.height} · {state.tracks.length} tracks
               {state.work && (
@@ -148,7 +157,7 @@ export const StreamPublishPage = ({ streamId, controller }: StreamPublishPagePro
                   <tr key={track}>
                     <td>
                       <Link
-                        to={`/dev/streams/${streamId}/watch?${new URLSearchParams({ track }).toString()}`}
+                        to={`/dev/streams/${roomId}/watch?${new URLSearchParams({ track }).toString()}`}
                         target="_blank"
                       >
                         {track}

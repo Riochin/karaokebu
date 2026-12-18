@@ -1,7 +1,5 @@
 import type { DecoderSetup } from "#/shared/lib/moq/index.ts";
 
-import type { Rect, Rotation } from "tiling-puzzle";
-
 export type Size = { width: number; height: number };
 
 export type CaptureKind = "pattern" | "screen";
@@ -12,8 +10,6 @@ export type VideoCapture = {
   draw: (capturedAt: number) => void;
   stop: () => void;
 };
-
-export type TrackPlan = { track: string; source: Rect; output: Size; rotation: Rotation };
 
 type EncodeRequest = { image: CanvasImageSource; capturedAt: number; keyFrame: boolean };
 
@@ -30,6 +26,7 @@ export type FrameEncoder = {
 };
 
 export type StreamPublisher = {
+  setTracks: (names: readonly string[]) => void;
   publish: (track: string, frame: EncodedFrame) => void;
   close: () => void;
 };

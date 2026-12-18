@@ -15,9 +15,10 @@ type WriteInput = { payload: Uint8Array; capturedAt: number; key: boolean };
 type StreamPublisherOptions = {
   url: URL;
   streamId: string;
-  tracks: readonly string[];
   onClosed: (error: unknown) => void;
 };
+
+type OpenTrack = { writer: ReturnType<typeof createGroupWriter>; close: () => void };
 
 export const createGroupWriter = (track: TrackSink) => {
   let group: GroupSink | null = null;
@@ -51,7 +52,6 @@ const closeAll = (closers: (() => void)[]) => {
 export const openStreamPublisher = async ({
   url,
   streamId,
-  tracks,
   onClosed,
 }: StreamPublisherOptions): Promise<StreamPublisher> => {
   const closers: (() => void)[] = [];
@@ -75,20 +75,19 @@ export const openStreamPublisher = async ({
     closers.push(() => {
       route.close();
     });
-    const writers = new Map(
-      tracks.map((name) => {
-        const track = route.broadcast.createTrack(name, { timescale: Moq.Time.Timescale.MILLI });
-        if (!track) {
-          throw new Error(`Could not set up the video track ${name}`);
-        }
-        const writer = createGroupWriter(track);
-        closers.push(() => {
-          writer.finish();
-          track.close();
-        });
-        return [name, writer] as const;
-      }),
-    );
+    const tracks = new Map<string, OpenTrack>();
+    const closeTrack = (name: string) => {
+      const open = tracks.get(name);
+      tracks.delete(name);
+      open?.close();
+    };
+    closers.push(() => {
+      closeAll(
+        [...tracks.keys()].map((name) => () => {
+          closeTrack(name);
+        }),
+      );
+    });
     connection.closed.then(
       (error) => {
         if (closers.length > 0) {
@@ -100,11 +99,33 @@ export const openStreamPublisher = async ({
     return {
       close,
       publish: (track, frame) => {
-        writers.get(track)?.write({
+        tracks.get(track)?.writer.write({
           capturedAt: frame.capturedAt,
           key: frame.key,
           payload: encodeStreamFrame(frame),
         });
+      },
+      setTracks: (names) => {
+        for (const name of tracks.keys()) {
+          if (!names.includes(name)) {
+            closeTrack(name);
+          }
+        }
+        for (const name of names.filter((n) => !tracks.has(n))) {
+          const track = route.broadcast.createTrack(name, { timescale: Moq.Time.Timescale.MILLI });
+          if (!track) {
+            throw new Error(`Could not set up the video track ${name}`);
+          }
+          const writer = createGroupWriter(track);
+          tracks.set(name, {
+            close: () => {
+              writer.finish();
+              track.close();
+              route.broadcast.removeTrack(name);
+            },
+            writer,
+          });
+        }
       },
     };
   } catch (error) {
