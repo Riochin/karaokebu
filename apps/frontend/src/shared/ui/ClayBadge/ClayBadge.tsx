@@ -1,6 +1,6 @@
 import {
   ArrowsOutIcon,
-  ArrowsOutLineHorizontalIcon,
+  ArrowsInLineHorizontalIcon,
   CheckIcon,
   DotsThreeIcon,
   XIcon,
@@ -13,7 +13,7 @@ const ICONS = {
   cross: XIcon,
   dots: DotsThreeIcon,
   expand: ArrowsOutIcon,
-  pinch: ArrowsOutLineHorizontalIcon,
+  pinch: ArrowsInLineHorizontalIcon,
 };
 
 type ClayBadgeProps = {
