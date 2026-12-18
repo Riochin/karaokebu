@@ -1,17 +1,20 @@
 import { useActionState, useSyncExternalStore } from "react";
 
+import { Form } from "react-router";
+
 import styles from "#/pages/stream-watch/ui/StreamWatchPage/StreamWatchPage.module.css";
-import { broadcastPath, DEFAULT_RELAY_URL, VIDEO_TRACK } from "#/shared/lib/moq/index.ts";
+import { broadcastPath, DEFAULT_RELAY_URL } from "#/shared/lib/moq/index.ts";
 import { Button, Hint, LiveStatus, Section } from "#/shared/ui/index.ts";
 
 import type { WatchController } from "#/pages/stream-watch/model/controller.ts";
 
 type StreamWatchPageProps = {
   streamId: string;
+  track: string;
   controller: WatchController;
 };
 
-export const StreamWatchPage = ({ streamId, controller }: StreamWatchPageProps) => {
+export const StreamWatchPage = ({ streamId, track, controller }: StreamWatchPageProps) => {
   const state = useSyncExternalStore(controller.subscribe, controller.getSnapshot);
   const [startMessage, startAction, starting] = useActionState(
     async (_previous: string, form: FormData) => {
@@ -36,6 +39,28 @@ export const StreamWatchPage = ({ streamId, controller }: StreamWatchPageProps) 
           }[state.status]
         }
       </LiveStatus>
+
+      <Section title="受け取る track" align="start">
+        <Form method="get" className={styles.form}>
+          <label className={styles.field}>
+            track の名前
+            <input
+              name="track"
+              required
+              autoComplete="off"
+              defaultValue={track}
+              aria-describedby="track-hint"
+              className={styles.input}
+            />
+          </label>
+          <Hint id="track-hint">
+            全体の映像は video、端末ごとの映像は tile/&lt;端末の ID&gt; (例: tile/p1) です。
+          </Hint>
+          <div className={styles.actions}>
+            <Button type="submit">track を切り替える</Button>
+          </div>
+        </Form>
+      </Section>
 
       <Section title="受信の設定" align="start">
         <form action={startAction} className={styles.form}>
@@ -94,7 +119,7 @@ export const StreamWatchPage = ({ streamId, controller }: StreamWatchPageProps) 
           <p>受信を始めると、ここに映像が出ます。</p>
         )}
         <p className={styles.mono}>
-          broadcast: {broadcastPath(streamId)} ・ track: {VIDEO_TRACK}
+          broadcast: {broadcastPath(streamId)} ・ track: {track}
           {state.resolution && (
             <>
               <br />

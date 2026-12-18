@@ -82,7 +82,7 @@ const openFrameDecoder = (onError: (error: unknown) => void) => {
 
 type Session = { decoder: ReturnType<typeof openFrameDecoder>; stop: () => void };
 
-export const createWatchController = (streamId: string) => {
+export const createWatchController = (streamId: string, track: string) => {
   const listeners = new Set<() => void>();
   let snapshot: WatchSnapshot = { message: "", resolution: null, stats: null, status: "idle" };
   let session: Session | null = null;
@@ -142,6 +142,7 @@ export const createWatchController = (streamId: string) => {
           }
         },
         streamId,
+        track,
         url: relayEndpoint(input.data),
       });
       cleanups.push(subscriber.close);
