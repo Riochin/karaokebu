@@ -16,6 +16,7 @@ export default [
       route("rooms/new", "routes/dev/rooms-new.tsx"),
       route("rooms/:roomId", "routes/dev/room.tsx"),
       route("streams/:streamId/publish", "routes/dev/stream-publish.tsx"),
+      route("streams/:streamId/watch", "routes/dev/stream-watch.tsx"),
     ]),
   ),
 ] satisfies RouteConfig;

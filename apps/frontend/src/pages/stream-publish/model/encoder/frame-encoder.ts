@@ -1,11 +1,7 @@
 import { fitOutput } from "#/pages/stream-publish/model/encoder/output-size.ts";
 
-import type {
-  DecoderSetup,
-  EncodedFrame,
-  FrameEncoder,
-  Size,
-} from "#/pages/stream-publish/model/contracts.ts";
+import type { EncodedFrame, FrameEncoder, Size } from "#/pages/stream-publish/model/contracts.ts";
+import type { DecoderSetup } from "#/shared/lib/moq/index.ts";
 
 type FrameEncoderOptions = {
   source: Size;

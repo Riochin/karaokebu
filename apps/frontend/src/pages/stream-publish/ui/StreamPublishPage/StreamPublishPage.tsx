@@ -1,7 +1,7 @@
 import { useActionState, useSyncExternalStore } from "react";
 
-import { broadcastPath, VIDEO_TRACK } from "#/pages/stream-publish/model/stream-publisher/index.ts";
 import styles from "#/pages/stream-publish/ui/StreamPublishPage/StreamPublishPage.module.css";
+import { broadcastPath, DEFAULT_RELAY_URL, VIDEO_TRACK } from "#/shared/lib/moq/index.ts";
 import { Button, Hint, LiveStatus, Section } from "#/shared/ui/index.ts";
 
 import type { PublishController } from "#/pages/stream-publish/model/controller.ts";
@@ -40,18 +40,29 @@ export const StreamPublishPage = ({ streamId, controller }: StreamPublishPagePro
         <Section title="Stream settings" align="start">
           <form action={startAction} className={styles.form}>
             <label className={styles.field}>
-              Relay URL (with a publish token)
+              Relay URL
               <input
-                type="password"
+                type="url"
                 name="relayUrl"
                 required
                 autoComplete="off"
-                placeholder="https://draft-18.cloudflare.mediaoverquic.com/<token>"
-                aria-describedby="relay-hint"
+                defaultValue={DEFAULT_RELAY_URL}
                 className={styles.input}
               />
             </label>
-            <Hint id="relay-hint">Paste the publish token only on this page. It is not saved.</Hint>
+            <label className={styles.field}>
+              Publish token
+              <input
+                type="password"
+                name="relayToken"
+                autoComplete="off"
+                aria-describedby="relay-token-hint"
+                className={styles.input}
+              />
+            </label>
+            <Hint id="relay-token-hint">
+              Added to the end of the URL. Paste this token only on this page. It is not saved.
+            </Hint>
             <fieldset className={styles.fieldset}>
               <legend>Source video</legend>
               <label>
