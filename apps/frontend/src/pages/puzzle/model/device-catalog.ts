@@ -141,7 +141,10 @@ export type Detection = {
 
 const MM_PER_INCH = 25.4;
 
-export const modelNamesOf = (label: string) => {
+export const displayNameOf = (label: string) =>
+  label.includes(" / ") ? label.split(" ")[0] : label;
+
+const modelNamesOf = (label: string) => {
   const parts = label.split(" / ");
   const [brand] = label.split(" ");
   return parts.map((part) => (part.startsWith(brand) ? part : `${brand} ${part}`));

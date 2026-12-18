@@ -1,5 +1,6 @@
 import { useId, useSyncExternalStore } from "react";
 
+import { ArrowLeftIcon, QrCodeIcon } from "@phosphor-icons/react";
 import { Form, Navigate } from "react-router";
 
 import styles from "#/pages/puzzle/ui/PuzzleJoinPage/PuzzleJoinPage.module.css";
@@ -38,6 +39,7 @@ export const PuzzleJoinPage = ({ scanner, rejected }: PuzzleJoinPageProps) => {
                   scanner.start();
                 }}
               >
+                <QrCodeIcon weight="bold" aria-hidden="true" />
                 QRコードを読み取る
               </Button>
             </div>
@@ -89,7 +91,10 @@ export const PuzzleJoinPage = ({ scanner, rejected }: PuzzleJoinPageProps) => {
         </Form>
       </section>
       <div className={styles.back}>
-        <LinkButton to="/">もどる</LinkButton>
+        <LinkButton to="/">
+          <ArrowLeftIcon weight="bold" aria-hidden="true" />
+          もどる
+        </LinkButton>
       </div>
     </main>
   );

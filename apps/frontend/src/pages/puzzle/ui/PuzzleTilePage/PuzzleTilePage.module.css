@@ -58,30 +58,6 @@
   font-size: 0.875rem;
 }
 
-.model {
-  display: grid;
-  gap: 0.25rem;
-  justify-items: center;
-  font-size: 0.875rem;
-}
-
-.modelSelect {
-  min-height: 2.75rem;
-  padding: 0.25rem 0.75rem;
-  font: inherit;
-  font-size: 1rem;
-  color: var(--color-ink);
-  background: var(--color-sunk);
-  border: 0;
-  border-radius: 0.875rem;
-  box-shadow: var(--shadow-clay-sunk);
-}
-
-.modelSelect:focus-visible {
-  outline: 3px solid var(--color-focus-ring);
-  outline-offset: 3px;
-}
-
 .fullscreenButton {
   position: fixed;
   top: calc(0.5rem + env(safe-area-inset-top));
@@ -143,7 +119,7 @@
   align-items: center;
   width: fit-content;
   max-width: 24rem;
-  padding: 0.5rem 1rem 0.5rem 0.625rem;
+  padding: calc(0.5rem + var(--shift-ja-center)) 1rem calc(0.5rem - var(--shift-ja-center)) 0.625rem;
   margin: 0 auto;
   font-size: 0.875rem;
   font-weight: 700;
@@ -153,6 +129,10 @@
   background: var(--gradient-clay);
   border-radius: 1.25rem;
   box-shadow: var(--shadow-clay-large);
+}
+
+.notice > span {
+  translate: 0 calc(-1 * var(--shift-ja-center));
 }
 
 .announcer {
