@@ -4,8 +4,6 @@ import { broadcastPath, encodeStreamFrame, RELAY_VERSIONS } from "#/shared/lib/m
 
 import type { StreamPublisher } from "#/pages/stream-publish/model/contracts.ts";
 
-const SUPERSEDED_GROUP_MAX_AGE = Moq.Clock.Duration.secs(2);
-
 type TrackFrame = { payload: Uint8Array; timestamp: Moq.Time.Timestamp };
 
 type GroupSink = { writeFrame: (frame: TrackFrame) => void; finish: () => unknown };
@@ -79,10 +77,7 @@ export const openStreamPublisher = async ({
     });
     const writers = new Map(
       tracks.map((name) => {
-        const track = route.broadcast.createTrack(name, {
-          maxAge: SUPERSEDED_GROUP_MAX_AGE,
-          timescale: Moq.Time.Timescale.MILLI,
-        });
+        const track = route.broadcast.createTrack(name, { timescale: Moq.Time.Timescale.MILLI });
         if (!track) {
           throw new Error(`Could not set up the video track ${name}`);
         }

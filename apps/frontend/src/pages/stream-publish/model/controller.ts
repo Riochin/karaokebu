@@ -101,7 +101,7 @@ export const createPublishController = (streamId: string) => {
       });
       cleanups.push(publisher.close);
 
-      const counts = plans.map(() => ({ bytes: 0, frames: 0, keys: 0 }));
+      const counts = plans.map(() => ({ bytes: 0, frames: 0 }));
       const work = { dropped: 0, maxMs: 0, ticks: 0, totalMs: 0 };
       const encoders = await Promise.all(
         plans.map(async (plan, index) => {
@@ -114,7 +114,6 @@ export const createPublishController = (streamId: string) => {
             onFrame: (frame) => {
               publisher.publish(plan.track, frame);
               counts[index].frames++;
-              counts[index].keys += frame.key ? 1 : 0;
               counts[index].bytes += frame.data.byteLength;
             },
             plan,
@@ -163,14 +162,9 @@ export const createPublishController = (streamId: string) => {
             maxMs: work.maxMs,
           },
         });
-        for (const [index, count] of counts.entries()) {
-          // oxlint-disable-next-line no-console -- Verbose のときだけ見える WebCodecs の診断
-          console.debug(
-            `[publish] track=${plans[index].track} encoded=${count.frames} key=${count.keys} bytes=${count.bytes}`,
-          );
+        for (const count of counts) {
           count.bytes = 0;
           count.frames = 0;
-          count.keys = 0;
         }
         Object.assign(work, { maxMs: 0, ticks: 0, totalMs: 0 });
       }, 1000);

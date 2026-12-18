@@ -7,10 +7,6 @@ import {
   type StreamFrame,
 } from "#/shared/lib/moq/index.ts";
 
-const LIVE_SUBSCRIPTION: Moq.Track.Subscription = {
-  ranges: [{ start: { live: { max: Moq.Clock.Duration.secs(1), min: Moq.Clock.Duration.ZERO } } }],
-};
-
 type StreamSubscriberOptions = {
   url: URL;
   streamId: string;
@@ -83,10 +79,7 @@ export const openStreamSubscriber = async ({
         .recvGroup()
         .then(async (group) => {
           if (group) {
-            await readFrames(group).catch((error: unknown) => {
-              console.warn(`Skipped the rest of group ${group.start}`, error);
-              group.close();
-            });
+            await readFrames(group);
             readGroups(track);
           }
         })
@@ -101,7 +94,7 @@ export const openStreamSubscriber = async ({
     });
     const stopWatching = following.active.watch((broadcast) => {
       current.track?.close();
-      current.track = broadcast?.track(trackName).subscribe(LIVE_SUBSCRIPTION);
+      current.track = broadcast?.track(trackName).subscribe();
       if (current.track) {
         readGroups(current.track);
       }

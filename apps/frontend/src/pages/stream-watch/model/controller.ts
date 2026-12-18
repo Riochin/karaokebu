@@ -27,7 +27,7 @@ const openFrameDecoder = (onError: (error: unknown) => void) => {
   let latest: VideoFrame | null = null;
   let setup: DecoderSetup | null = null;
   let waitingForKey = true;
-  const counts = { decoded: 0, delaySum: 0, dropped: 0, receivedDelta: 0, receivedKey: 0 };
+  const counts = { decoded: 0, delaySum: 0, dropped: 0 };
   const decoder = new VideoDecoder({
     error: onError,
     output: (frame) => {
@@ -56,11 +56,6 @@ const openFrameDecoder = (onError: (error: unknown) => void) => {
         setup = frameSetup;
       }
       const key = frameSetup !== null;
-      if (key) {
-        counts.receivedKey++;
-      } else {
-        counts.receivedDelta++;
-      }
       if (!setup || (!key && (waitingForKey || decoder.decodeQueueSize > MAX_DECODE_QUEUE))) {
         waitingForKey = true;
         counts.dropped++;
@@ -77,11 +72,9 @@ const openFrameDecoder = (onError: (error: unknown) => void) => {
     },
     latest: () => latest,
     takeCounts: () => {
-      const taken = { ...counts, queue: decoder.decodeQueueSize, state: decoder.state };
+      const taken = { ...counts };
       counts.decoded = 0;
       counts.delaySum = 0;
-      counts.receivedKey = 0;
-      counts.receivedDelta = 0;
       return taken;
     },
   };
@@ -159,12 +152,7 @@ export const createWatchController = (streamId: string, track: string) => {
       }
 
       const reporter = setInterval(() => {
-        const { decoded, dropped, delaySum, receivedKey, receivedDelta, queue, state } =
-          decoder.takeCounts();
-        // oxlint-disable-next-line no-console -- Verbose のときだけ見える WebCodecs の診断
-        console.debug(
-          `[watch] received key=${receivedKey} delta=${receivedDelta} decoded=${decoded} dropped(total)=${dropped} decoder=${state} queue=${queue}`,
-        );
+        const { decoded, dropped, delaySum } = decoder.takeCounts();
         update({
           stats: { delayMs: decoded > 0 ? delaySum / decoded : null, dropped, fps: decoded },
         });
