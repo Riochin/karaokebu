@@ -4,13 +4,13 @@ import {
   broadcastPath,
   decodeStreamFrame,
   RELAY_VERSIONS,
-  VIDEO_TRACK,
   type StreamFrame,
 } from "#/shared/lib/moq/index.ts";
 
 type StreamSubscriberOptions = {
   url: URL;
   streamId: string;
+  track: string;
   onFrame: (frame: StreamFrame) => void;
   onClosed: (error: unknown) => void;
 };
@@ -20,6 +20,7 @@ export type StreamSubscriber = { close: () => void };
 export const openStreamSubscriber = async ({
   url,
   streamId,
+  track: trackName,
   onFrame,
   onClosed,
 }: StreamSubscriberOptions): Promise<StreamSubscriber> => {
@@ -59,7 +60,7 @@ export const openStreamSubscriber = async ({
       request.close();
     });
     const broadcast = await request.broadcast();
-    const track = broadcast.track(VIDEO_TRACK).subscribe();
+    const track = broadcast.track(trackName).subscribe();
     closers.push(() => {
       track.close();
     });

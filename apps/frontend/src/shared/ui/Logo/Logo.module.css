@@ -1,4 +1,7 @@
 .logo {
+  composes: ink from "#/shared/ui/FluidBackdrop/FluidBackdrop.module.css";
+  padding: 0.15em 0.1em;
+  margin: -0.15em -0.1em;
   font-weight: 700;
   line-height: 1;
   letter-spacing: -0.06em;

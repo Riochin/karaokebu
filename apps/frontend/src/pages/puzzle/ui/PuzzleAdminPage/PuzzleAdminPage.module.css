@@ -4,6 +4,13 @@
   font-weight: 700;
   background: var(--color-danger);
   border-radius: var(--radius-m);
+  animation: 0s 1s backwards hold-back;
+}
+
+@keyframes hold-back {
+  from {
+    visibility: hidden;
+  }
 }
 
 .connection:empty {
@@ -20,13 +27,6 @@
 
 .qr svg {
   max-width: none;
-}
-
-.code {
-  font-size: 1.5rem;
-  font-weight: 700;
-  letter-spacing: 0.1em;
-  user-select: all;
 }
 
 .form {

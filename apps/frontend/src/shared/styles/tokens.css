@@ -14,12 +14,12 @@
   --color-fluid-c: #1238a8;
   --color-fluid-d: #0b2a6b;
   --color-ink: #fff;
+  --color-ink-fluid: #b3b3b3;
   --color-accent: #ffe680;
   --color-success: #15803d;
   --color-surface: #fff;
   --color-on-surface: #0b1730;
   --color-glass: rgb(255 255 255 / 14%);
-  --color-glass-border: rgb(255 255 255 / 60%);
   --color-well: rgb(0 0 0 / 26%);
   --color-focus-ring: #fff;
   --gradient-fluid: linear-gradient(
@@ -39,6 +39,10 @@
   --shadow-clay-status:
     0 8px 16px -8px rgb(0 0 0 / 50%), inset 0 -4px 8px rgb(0 0 0 / 30%),
     inset 0 2px 3px rgb(255 255 255 / 35%);
+  --shadow-glass:
+    0 10px 24px -10px rgb(0 0 0 / 55%), inset 0 1px 0 rgb(255 255 255 / 40%),
+    inset 0 -1px 0 rgb(0 0 0 / 12%);
+  --shadow-well: inset 0 2px 6px rgb(0 0 0 / 40%), inset 0 -1px 0 rgb(255 255 255 / 20%);
   --shadow-focus-gap: 0 0 0 3px #07122b;
   --radius-s: 0.5rem;
   --radius-m: 1rem;
