@@ -33,11 +33,8 @@
   display: grid;
   gap: 1.25rem;
   justify-items: center;
-  padding: 2rem 1.5rem;
+  padding: 1rem 0;
   text-align: center;
-  background: var(--gradient-clay);
-  border-radius: 2rem;
-  box-shadow: var(--shadow-clay-large);
 }
 
 .panel > * {
@@ -209,7 +206,6 @@
 }
 
 @media (forced-colors: active) {
-  .panel,
   .choice {
     border: 2px solid CanvasText;
   }

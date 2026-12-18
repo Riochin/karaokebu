@@ -1,8 +1,7 @@
 .devices {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
   gap: 0.5rem;
-  justify-content: center;
+  width: 100%;
   padding: 0;
   margin: 0;
   list-style: none;
@@ -16,6 +15,7 @@
   display: flex;
   gap: 0.75rem;
   align-items: center;
+  justify-content: space-between;
   padding: 0.375rem 0.375rem 0.375rem 0.875rem;
   line-height: 1.4;
   text-align: left;
@@ -26,6 +26,7 @@
 
 .text {
   display: grid;
+  min-width: 0;
 }
 
 .label {
