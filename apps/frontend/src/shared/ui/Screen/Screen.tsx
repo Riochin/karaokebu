@@ -9,6 +9,7 @@ import styles from "#/shared/ui/Screen/Screen.module.css";
 type ScreenProps = {
   heading?: ReactNode;
   actions?: ReactNode;
+  back?: ReactNode;
   status?: ReactNode;
   brand?: boolean;
   step?: string;
@@ -18,32 +19,46 @@ type ScreenProps = {
 export const Screen = ({
   heading,
   actions,
+  back,
   status,
   brand = true,
   step = "",
   children,
 }: ScreenProps) => (
   <>
-    <header className={styles.header}>
-      {brand && (
-        <Link
-          to="/"
-          className={styles.brand}
-          aria-label={`${APP_NAME} home`}
-          onClick={() => {
-            document.documentElement.dataset.direction = "back";
-          }}
-        >
-          <Logo />
-        </Link>
-      )}
-      {status}
-    </header>
+    <ViewTransition
+      name={brand ? "brand" : "no-brand"}
+      enter="brandEnter"
+      exit="brandExit"
+      share="none"
+      update="none"
+    >
+      <header className={styles.header}>
+        {brand && (
+          <Link
+            to="/"
+            className={styles.brand}
+            aria-label={`${APP_NAME} home`}
+            onClick={() => {
+              document.documentElement.dataset.direction = "back";
+            }}
+          >
+            <Logo />
+          </Link>
+        )}
+        {status}
+      </header>
+    </ViewTransition>
     <ViewTransition key={step} enter="screenEnter" exit="screenExit" update="none">
       <main className={styles.body}>
         {heading && <div className={styles.heading}>{heading}</div>}
         <div className={styles.content}>{children}</div>
-        {actions && <div className={styles.actions}>{actions}</div>}
+        {(back ?? actions) && (
+          <div className={back ? styles.actionsWithBack : styles.actions}>
+            {back}
+            {actions}
+          </div>
+        )}
       </main>
     </ViewTransition>
   </>

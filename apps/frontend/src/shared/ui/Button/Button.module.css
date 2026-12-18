@@ -13,8 +13,10 @@
   text-decoration: none;
   cursor: pointer;
   background: var(--color-glass);
-  border: 2px solid var(--color-glass-border);
+  border: 2px solid transparent;
   border-radius: var(--radius-m);
+  box-shadow: var(--shadow-glass);
+  backdrop-filter: blur(12px) saturate(1.4);
   transition: transform 0.12s;
 }
 
@@ -22,8 +24,8 @@
   composes: button;
   color: var(--color-on-surface);
   background: var(--gradient-clay);
-  border-color: transparent;
   box-shadow: var(--shadow-clay);
+  backdrop-filter: none;
 }
 
 .content {
@@ -62,7 +64,7 @@
 .button:focus-visible {
   outline: 3px solid var(--color-focus-ring);
   outline-offset: 3px;
-  box-shadow: var(--shadow-focus-gap);
+  box-shadow: var(--shadow-focus-gap), var(--shadow-glass);
 }
 
 .primary:focus-visible {

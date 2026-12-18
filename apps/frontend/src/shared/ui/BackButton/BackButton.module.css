@@ -1,0 +1,21 @@
+.back {
+  padding-right: 1rem;
+  padding-left: 0.75rem;
+}
+
+@media (width < 30rem) {
+  .back {
+    width: 3rem;
+    padding-right: 0;
+    padding-left: 0;
+  }
+
+  .label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    white-space: nowrap;
+    clip-path: inset(50%);
+  }
+}

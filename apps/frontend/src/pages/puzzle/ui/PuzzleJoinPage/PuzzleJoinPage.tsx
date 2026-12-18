@@ -1,10 +1,10 @@
 import { useId, useSyncExternalStore } from "react";
 
 import { QrCodeIcon } from "@phosphor-icons/react";
-import { Form, Link, Navigate, useNavigation } from "react-router";
+import { Form, Navigate, useNavigation } from "react-router";
 
 import styles from "#/pages/puzzle/ui/PuzzleJoinPage/PuzzleJoinPage.module.css";
-import { Button, ClayBadge, LiveStatus, Screen } from "#/shared/ui/index.ts";
+import { BackButton, Button, ClayBadge, LiveStatus, Screen } from "#/shared/ui/index.ts";
 
 import type { JoinScanner } from "#/pages/puzzle/model/join.ts";
 
@@ -16,6 +16,7 @@ type PuzzleJoinPageProps = {
 export const PuzzleJoinPage = ({ scanner, rejected }: PuzzleJoinPageProps) => {
   const scan = useSyncExternalStore(scanner.subscribe, scanner.getSnapshot);
   const codeId = useId();
+  const formId = useId();
   const errorId = useId();
   const navigation = useNavigation();
 
@@ -24,50 +25,16 @@ export const PuzzleJoinPage = ({ scanner, rejected }: PuzzleJoinPageProps) => {
       {scan.roomId !== null && <Navigate to={`/puzzles/${scan.roomId}`} replace />}
       <Screen
         heading={<h1>Join a room</h1>}
+        back={<BackButton to="/" />}
         actions={
-          <>
-            <Form
-              method="post"
-              className={styles.form}
-              onSubmit={() => {
-                document.documentElement.dataset.direction = "forward";
-              }}
-            >
-              <label htmlFor={codeId} className={styles.label}>
-                Room code
-              </label>
-              <div className={styles.field}>
-                <input
-                  id={codeId}
-                  className={styles.input}
-                  name="code"
-                  required
-                  maxLength={40}
-                  autoCapitalize="none"
-                  autoComplete="off"
-                  autoCorrect="off"
-                  spellCheck={false}
-                  aria-invalid={rejected}
-                  aria-describedby={errorId}
-                />
-                <Button type="submit" pending={navigation.state !== "idle"}>
-                  Join
-                </Button>
-              </div>
-              <p id={errorId} className={styles.error} role="alert">
-                {rejected && "That code isn't valid"}
-              </p>
-            </Form>
-            <Link
-              to="/"
-              className={styles.back}
-              onClick={() => {
-                document.documentElement.dataset.direction = "back";
-              }}
-            >
-              Back
-            </Link>
-          </>
+          <Button
+            type="submit"
+            form={formId}
+            variant="primary"
+            pending={navigation.state !== "idle"}
+          >
+            Join
+          </Button>
         }
       >
         <div className={styles.finder}>
@@ -102,7 +69,7 @@ export const PuzzleJoinPage = ({ scanner, rejected }: PuzzleJoinPageProps) => {
             </div>
           )}
         </div>
-        <LiveStatus>
+        <LiveStatus className={styles.hint}>
           {
             {
               idle: "",
@@ -112,6 +79,45 @@ export const PuzzleJoinPage = ({ scanner, rejected }: PuzzleJoinPageProps) => {
             }[scan.camera]
           }
         </LiveStatus>
+        <Form
+          id={formId}
+          method="post"
+          className={styles.form}
+          onSubmit={() => {
+            document.documentElement.dataset.direction = "forward";
+          }}
+        >
+          <label htmlFor={codeId} className={styles.label}>
+            or, enter Room Code
+          </label>
+          <div className={styles.code}>
+            <span className={styles.slot} aria-hidden="true" />
+            <span className={styles.slot} aria-hidden="true" />
+            <span className={styles.slot} aria-hidden="true" />
+            <span className={styles.slot} aria-hidden="true" />
+            <input
+              id={codeId}
+              className={styles.input}
+              name="code"
+              required
+              autoCapitalize="characters"
+              autoComplete="off"
+              autoCorrect="off"
+              spellCheck={false}
+              enterKeyHint="go"
+              aria-invalid={rejected}
+              aria-describedby={errorId}
+              onInput={(event) => {
+                event.currentTarget.value = event.currentTarget.value
+                  .replaceAll(/[^a-z]/gi, "")
+                  .slice(0, 4);
+              }}
+            />
+          </div>
+          <p id={errorId} className={styles.error} role="alert">
+            {rejected && "That code isn't valid"}
+          </p>
+        </Form>
       </Screen>
     </>
   );
