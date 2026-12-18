@@ -13,7 +13,7 @@ type LayoutPreviewProps = {
 
 export const LayoutPreview = ({ placements, tiles, imageUrl }: LayoutPreviewProps) => {
   const clipId = useId();
-  const { bodies, views, shapes, viewBox } = previewShapes(placements, tiles);
+  const { views, shapes, viewBox } = previewShapes(placements, tiles);
   return (
     <figure className={styles.root}>
       <svg
@@ -58,24 +58,10 @@ export const LayoutPreview = ({ placements, tiles, imageUrl }: LayoutPreviewProp
           />
         )}
         {shapes.map((s) => (
-          <g key={s.id}>
-            <line className={styles.marker} {...s.marker} />
-            <text
-              className={styles.label}
-              x={s.body.x + s.body.width / 2}
-              y={s.body.y + s.body.height / 2}
-              textAnchor="middle"
-              dominantBaseline="middle"
-            >
-              {s.label}
-            </text>
-          </g>
+          <line key={s.id} className={styles.marker} {...s.marker} />
         ))}
       </svg>
-      <figcaption className={styles.caption}>
-        オレンジの線が各端末の上端 (カメラ側) です。{shapes.length} 台を {Math.round(bodies.width)}{" "}
-        × {Math.round(bodies.height)} mm に並べます。
-      </figcaption>
+      <figcaption className={styles.caption}>オレンジの線がスマホの上端です。</figcaption>
     </figure>
   );
 };

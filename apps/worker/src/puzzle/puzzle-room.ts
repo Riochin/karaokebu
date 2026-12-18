@@ -336,10 +336,11 @@ export class PuzzleRoom extends DurableObject<Env> {
     const state: PuzzleState = {
       ...this.game(),
       adminConnected: sockets.some((ws) => readAttachment(ws).role === "admin"),
-      tiles: this.roster().map(({ device: { label, sizeSource, spec }, id }) => ({
+      tiles: this.roster().map(({ device: { label, resolution, sizeSource, spec }, id }) => ({
         connected: connected.has(id),
         id,
         label,
+        resolution,
         sizeSource,
         spec,
       })),

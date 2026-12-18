@@ -1,4 +1,5 @@
 export { Button } from "#/shared/ui/Button/index.ts";
+export { ClayBadge } from "#/shared/ui/ClayBadge/index.ts";
 export { Checkbox } from "#/shared/ui/Checkbox/index.ts";
 export { Disclosure } from "#/shared/ui/Disclosure/index.ts";
 export { Hint } from "#/shared/ui/Hint/index.ts";

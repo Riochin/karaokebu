@@ -110,6 +110,26 @@ const hiddenEdgesMm = ({ fullscreen }: TileSnapshot, view: Screen): EdgeInsets =
 
 const clampMm = (value: number) => Math.min(Math.max(value, 10), 600);
 
+const deviceFor = (detection: Detection): TileDevice => {
+  const view = physicalViewSize(currentScreen(detection.size.mmPerPx));
+  const viewWidthMm = clampMm(view.width * detection.size.mmPerPx);
+  const viewHeightMm = clampMm(view.height * detection.size.mmPerPx);
+  return {
+    label: detection.size.label.slice(0, 40),
+    resolution: {
+      height: Math.round(screen.height * window.devicePixelRatio),
+      width: Math.round(screen.width * window.devicePixelRatio),
+    },
+    sizeSource: detection.size.sizeSource,
+    spec: {
+      bodyHeightMm: clampMm(Math.max(detection.size.bodyHeightMm, viewHeightMm)),
+      bodyWidthMm: clampMm(Math.max(detection.size.bodyWidthMm, viewWidthMm)),
+      viewHeightMm,
+      viewWidthMm,
+    },
+  };
+};
+
 export const createTileClient = (roomId: string) => {
   const identity = readStored(sessionStorage, IDENTITY_KEY, identitySchema) ?? {
     id: crypto.randomUUID(),
@@ -140,22 +160,6 @@ export const createTileClient = (roomId: string) => {
         };
   };
 
-  const deviceFor = (detection: Detection): TileDevice => {
-    const view = physicalViewSize(currentScreen(detection.size.mmPerPx));
-    const viewWidthMm = clampMm(view.width * detection.size.mmPerPx);
-    const viewHeightMm = clampMm(view.height * detection.size.mmPerPx);
-    return {
-      label: `${detection.size.label} ${identity.id.slice(0, 4).toUpperCase()}`.slice(0, 40),
-      sizeSource: detection.size.sizeSource,
-      spec: {
-        bodyHeightMm: clampMm(Math.max(detection.size.bodyHeightMm, viewHeightMm)),
-        bodyWidthMm: clampMm(Math.max(detection.size.bodyWidthMm, viewWidthMm)),
-        viewHeightMm,
-        viewWidthMm,
-      },
-    };
-  };
-
   const initialDetection = resolveDetection();
   let snapshot: TileSnapshot = {
     detection: initialDetection,
@@ -178,6 +182,8 @@ export const createTileClient = (roomId: string) => {
   const refreshDevice = () => {
     const detection = resolveDetection();
     const device = deviceFor(detection);
+    // oxlint-disable-next-line no-console -- 参加者に見せない端末情報は開発者ツールで確かめる
+    console.log("puzzle device", { detection, device, id: identity.id, roomId });
     update({ detection, device });
     socket?.send({ device, type: "device" });
   };

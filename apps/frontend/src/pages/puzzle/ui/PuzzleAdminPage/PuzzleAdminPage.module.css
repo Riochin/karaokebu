@@ -1,8 +1,8 @@
 .root {
   display: grid;
-  gap: 1.5rem;
+  gap: 1rem;
   align-content: start;
-  max-width: 64rem;
+  max-width: 36rem;
   min-height: 100dvh;
   padding: 1.5rem 1.25rem 3rem;
   margin: 0 auto;
@@ -10,120 +10,130 @@
 
 .header {
   display: flex;
-  flex-wrap: wrap;
-  gap: 0.25rem 1rem;
+  gap: 1rem;
   align-items: center;
+  justify-content: space-between;
+  min-height: 2rem;
 }
 
 .brand {
-  width: 100%;
   margin: 0;
   font-size: 0.875rem;
   font-weight: 700;
   color: var(--color-primary);
 }
 
-.title {
-  margin: 0;
-  font-size: 1.75rem;
-  font-weight: 700;
-  line-height: 1.3;
-}
-
 .connection {
-  padding: 0.25rem 0.875rem;
   font-size: 0.875rem;
   font-weight: 700;
-  color: var(--color-ink-muted);
-  background: var(--color-sunk);
-  border-radius: 1rem;
-  box-shadow: var(--shadow-clay-sunk);
+  color: var(--color-danger);
 }
 
-.connectionOpen {
-  composes: connection;
-  color: var(--color-success);
-}
-
-.columns {
+.panel {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(20rem, 100%), 1fr));
-  gap: 1.5rem;
-  align-items: start;
+  gap: 1.25rem;
+  justify-items: center;
+  padding: 2rem 1.5rem;
+  text-align: center;
+  background: var(--gradient-clay);
+  border-radius: 2rem;
+  box-shadow: var(--shadow-clay-large);
+}
+
+.panel > * {
+  min-width: 0;
+}
+
+.title {
+  margin: 0;
+  font-size: 1.5rem;
+  font-weight: 700;
+  line-height: 1.4;
 }
 
 .qr {
-  justify-self: center;
   width: 100%;
-  max-width: 14rem;
+  max-width: 16rem;
   padding: 1rem;
   background: var(--color-qr-light);
   border-radius: 1.25rem;
   box-shadow: var(--shadow-clay);
 }
 
-.url {
-  font-family: ui-monospace, monospace;
-  font-size: 0.875rem;
-  color: var(--color-ink-muted);
-  text-align: center;
-  word-break: break-all;
+.qr svg {
+  max-width: none;
 }
 
 .count {
   display: flex;
   gap: 0.25rem;
   align-items: baseline;
-  margin: 0.5rem 0 0;
-  font-size: 1rem;
+  margin: 0;
   font-weight: 700;
 }
 
 .countNumber {
-  font-size: 2rem;
+  font-size: 2.5rem;
   line-height: 1;
   color: var(--color-primary);
 }
 
 .devices {
-  display: grid;
+  display: flex;
+  flex-wrap: wrap;
   gap: 0.5rem;
+  justify-content: center;
   padding: 0;
   margin: 0;
   list-style: none;
 }
 
+.devices:empty {
+  display: none;
+}
+
 .device {
   display: grid;
-  padding: 0.625rem 1rem;
+  padding: 0.375rem 0.875rem;
+  line-height: 1.4;
   background: var(--color-sunk);
-  border-radius: 1rem;
+  border-radius: 0.875rem;
   box-shadow: var(--shadow-clay-sunk);
 }
 
-.deviceOffline {
-  composes: device;
-  color: var(--color-ink-muted);
-}
-
 .deviceLabel {
+  font-size: 0.875rem;
   font-weight: 700;
 }
 
 .deviceMeta {
+  font-size: 0.75rem;
+  color: var(--color-ink-muted);
+}
+
+.next {
+  display: grid;
+  align-items: center;
+  width: 100%;
+  min-height: 3rem;
+}
+
+.note {
+  margin: 0;
   font-size: 0.875rem;
   color: var(--color-ink-muted);
 }
 
 .form {
   display: grid;
-  gap: 0.75rem;
+  gap: 1rem;
   width: 100%;
 }
 
 .field {
   display: grid;
   gap: 0.25rem;
+  text-align: left;
 }
 
 .choices {
@@ -136,20 +146,23 @@
   border: 0;
 }
 
-.legend {
-  padding: 0;
-  margin-bottom: 0.5rem;
-  font-weight: 700;
-}
-
 .choice {
+  position: relative;
   display: grid;
-  gap: 0.5rem;
-  padding: 0.5rem;
+  gap: 0.25rem;
+  padding: 0.375rem 0.375rem 0.5rem;
   cursor: pointer;
   background: var(--gradient-clay);
   border-radius: 1.125rem;
   box-shadow: var(--shadow-clay);
+}
+
+.choiceInput {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
 }
 
 .choice:has(input:checked) {
@@ -162,39 +175,52 @@
 }
 
 .choiceLabel {
-  display: flex;
-  gap: 0.375rem;
-  align-items: center;
-  min-height: 1.75rem;
   font-size: 0.875rem;
   font-weight: 700;
 }
 
-.choiceLabel input {
-  flex: none;
-  width: 1.125rem;
-  height: 1.125rem;
-  margin: 0;
-  accent-color: var(--color-primary);
+.choiceCheck {
+  position: absolute;
+  top: 0.75rem;
+  right: 0.75rem;
+  display: grid;
+  opacity: 0;
+}
+
+.choice:has(input:checked) .choiceCheck {
+  opacity: 1;
 }
 
 .thumb {
   width: 100%;
   aspect-ratio: 16 / 10;
   object-fit: cover;
-  border-radius: 0.75rem;
+  border-radius: 0.875rem;
 }
 
-.note {
-  font-size: 0.875rem;
-  color: var(--color-ink-muted);
+.secondary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  align-items: flex-start;
+  justify-content: center;
+  width: 100%;
 }
 
 .uploadPanel {
   padding-top: 1rem;
 }
 
-.solved {
+.progress {
+  font-size: 2rem;
   font-weight: 700;
-  color: var(--color-success);
+  line-height: 1.3;
+  color: var(--color-primary);
+}
+
+@media (forced-colors: active) {
+  .panel,
+  .choice {
+    border: 2px solid CanvasText;
+  }
 }
