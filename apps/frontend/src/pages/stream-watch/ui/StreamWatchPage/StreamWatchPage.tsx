@@ -1,7 +1,7 @@
 import { useActionState, useSyncExternalStore } from "react";
 
 import styles from "#/pages/stream-watch/ui/StreamWatchPage/StreamWatchPage.module.css";
-import { broadcastPath, VIDEO_TRACK } from "#/shared/lib/moq/index.ts";
+import { broadcastPath, DEFAULT_RELAY_URL, VIDEO_TRACK } from "#/shared/lib/moq/index.ts";
 import { Button, Hint, LiveStatus, Section } from "#/shared/ui/index.ts";
 
 import type { WatchController } from "#/pages/stream-watch/model/controller.ts";
@@ -40,18 +40,29 @@ export const StreamWatchPage = ({ streamId, controller }: StreamWatchPageProps) 
       <Section title="受信の設定" align="start">
         <form action={startAction} className={styles.form}>
           <label className={styles.field}>
-            relay の URL (subscribe 用トークン付き)
+            relay の URL
             <input
-              type="password"
+              type="url"
               name="relayUrl"
               required
               autoComplete="off"
-              placeholder="https://draft-18.cloudflare.mediaoverquic.com/<token>"
-              aria-describedby="relay-hint"
+              defaultValue={DEFAULT_RELAY_URL}
               className={styles.input}
             />
           </label>
-          <Hint id="relay-hint">subscribe 用のトークンを貼ります。保存はしません。</Hint>
+          <label className={styles.field}>
+            subscribe 用のトークン
+            <input
+              type="password"
+              name="relayToken"
+              autoComplete="off"
+              aria-describedby="relay-token-hint"
+              className={styles.input}
+            />
+          </label>
+          <Hint id="relay-token-hint">
+            URL の末尾に付けてつなぎます。認証のない relay なら空のままにします。保存はしません。
+          </Hint>
           <div className={styles.actions}>
             <Button type="submit" disabled={starting}>
               {active ? "つなぎ直す" : "受信を始める"}

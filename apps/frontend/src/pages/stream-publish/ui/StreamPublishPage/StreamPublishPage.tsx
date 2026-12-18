@@ -1,7 +1,7 @@
 import { useActionState, useSyncExternalStore } from "react";
 
 import styles from "#/pages/stream-publish/ui/StreamPublishPage/StreamPublishPage.module.css";
-import { broadcastPath, VIDEO_TRACK } from "#/shared/lib/moq/index.ts";
+import { broadcastPath, DEFAULT_RELAY_URL, VIDEO_TRACK } from "#/shared/lib/moq/index.ts";
 import { Button, Hint, LiveStatus, Section } from "#/shared/ui/index.ts";
 
 import type { PublishController } from "#/pages/stream-publish/model/controller.ts";
@@ -40,19 +40,28 @@ export const StreamPublishPage = ({ streamId, controller }: StreamPublishPagePro
         <Section title="配信の設定" align="start">
           <form action={startAction} className={styles.form}>
             <label className={styles.field}>
-              relay の URL (publish 用トークン付き)
+              relay の URL
               <input
-                type="password"
+                type="url"
                 name="relayUrl"
                 required
                 autoComplete="off"
-                placeholder="https://draft-18.cloudflare.mediaoverquic.com/<token>"
-                aria-describedby="relay-hint"
+                defaultValue={DEFAULT_RELAY_URL}
                 className={styles.input}
               />
             </label>
-            <Hint id="relay-hint">
-              publish できるトークンはこの画面にだけ貼ります。保存はしません。
+            <label className={styles.field}>
+              publish 用のトークン
+              <input
+                type="password"
+                name="relayToken"
+                autoComplete="off"
+                aria-describedby="relay-token-hint"
+                className={styles.input}
+              />
+            </label>
+            <Hint id="relay-token-hint">
+              URL の末尾に付けてつなぎます。このトークンはこの画面にだけ貼ります。保存はしません。
             </Hint>
             <fieldset className={styles.fieldset}>
               <legend>元の映像</legend>

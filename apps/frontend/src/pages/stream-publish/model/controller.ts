@@ -3,6 +3,7 @@ import { z } from "zod";
 import { openVideoCapture } from "#/pages/stream-publish/model/capture/index.ts";
 import { openFrameEncoder } from "#/pages/stream-publish/model/encoder/index.ts";
 import { openStreamPublisher } from "#/pages/stream-publish/model/stream-publisher/index.ts";
+import { relayEndpoint, relayFormSchema } from "#/shared/lib/moq/index.ts";
 
 import type { Size, VideoCapture } from "#/pages/stream-publish/model/contracts.ts";
 
@@ -19,8 +20,7 @@ export type PublishSnapshot = {
 const FRAME_RATE = 30;
 const GROUP_MS = 1000;
 
-const startFormSchema = z.object({
-  relayUrl: z.url({ protocol: /^https$/ }).max(2048),
+const startFormSchema = relayFormSchema.extend({
   source: z.enum(["pattern", "screen"]),
 });
 
@@ -85,7 +85,7 @@ export const createPublishController = (streamId: string) => {
           }
         },
         streamId,
-        url: new URL(input.data.relayUrl),
+        url: relayEndpoint(input.data),
       });
       cleanups.push(publisher.close);
 
