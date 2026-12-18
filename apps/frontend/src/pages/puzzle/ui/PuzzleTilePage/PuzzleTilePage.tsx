@@ -1,6 +1,6 @@
-import { useDeferredValue, useSyncExternalStore } from "react";
+import { useDeferredValue, useId, useSyncExternalStore } from "react";
 
-import { ArrowsOutIcon } from "@phosphor-icons/react";
+import { ArrowsOutIcon, CheckIcon } from "@phosphor-icons/react";
 import { PUZZLE_LIMITS } from "tiling-puzzle";
 
 import { CARD_SHORT_SIDE_MM } from "#/pages/puzzle/model/device-catalog.ts";
@@ -25,6 +25,7 @@ type PuzzleTilePageProps = {
 
 export const PuzzleTilePage = ({ roomId, client }: PuzzleTilePageProps) => {
   const tile = useDeferredValue(useSyncExternalStore(client.subscribe, client.getSnapshot));
+  const calibrationFormId = useId();
   const phase = tile.state?.phase ?? "lobby";
   const inPuzzle = tile.state?.puzzle?.placements.some((p) => p.id === client.deviceId) ?? false;
   const judgement = tile.state?.judgement;
@@ -78,16 +79,27 @@ export const PuzzleTilePage = ({ roomId, client }: PuzzleTilePageProps) => {
             </>
           }
           actions={
-            step === "fullscreen" && (
+            step === "fullscreen" ? (
               <Button
                 variant="primary"
+                icon={<ArrowsOutIcon weight="bold" aria-hidden="true" />}
                 onClick={() => {
                   client.enterFullscreen();
                 }}
               >
-                <ArrowsOutIcon weight="bold" aria-hidden="true" />
                 Go full screen
               </Button>
+            ) : (
+              step === "calibrate" && (
+                <Button
+                  type="submit"
+                  form={calibrationFormId}
+                  variant="primary"
+                  icon={<CheckIcon weight="bold" aria-hidden="true" />}
+                >
+                  Done
+                </Button>
+              )
             )
           }
         >
@@ -118,6 +130,7 @@ export const PuzzleTilePage = ({ roomId, client }: PuzzleTilePageProps) => {
           )}
           {step === "calibrate" && (
             <CardCalibration
+              formId={calibrationFormId}
               initialWidthPx={CARD_SHORT_SIDE_MM / tile.detection.size.mmPerPx}
               onConfirm={(widthPx) => {
                 client.calibrateWithCard(widthPx);
@@ -167,13 +180,13 @@ export const PuzzleTilePage = ({ roomId, client }: PuzzleTilePageProps) => {
           {tile.fullscreen === "off" && (
             <button
               type="button"
-              className={styles.fullscreenButton}
-              aria-label="Go full screen"
+              className={styles.fullscreenPrompt}
               onClick={() => {
                 client.enterFullscreen();
               }}
             >
-              <ClayBadge tone="primary" icon="expand" size="small" />
+              <ClayBadge tone="primary" icon="expand" size="large" />
+              <span className={styles.fullscreenLabel}>Go full screen</span>
             </button>
           )}
 

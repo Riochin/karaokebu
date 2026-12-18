@@ -5,17 +5,23 @@ import { ArrowsHorizontalIcon } from "@phosphor-icons/react";
 import { cardWidthForKey, clampCardWidth } from "#/pages/puzzle/model/device-catalog.ts";
 import styles from "#/pages/puzzle/ui/CardCalibration/CardCalibration.module.css";
 import { StudentIdIcon } from "#/pages/puzzle/ui/StudentIdIcon/index.ts";
-import { Button } from "#/shared/ui/index.ts";
 
 type CardCalibrationProps = {
+  formId: string;
   initialWidthPx: number;
   onConfirm: (cardWidthPx: number) => void;
 };
 
-export const CardCalibration = ({ initialWidthPx, onConfirm }: CardCalibrationProps) => {
+export const CardCalibration = ({ formId, initialWidthPx, onConfirm }: CardCalibrationProps) => {
   const [widthPx, setWidthPx] = useState(() => clampCardWidth(initialWidthPx, window.innerWidth));
   return (
-    <div className={styles.root}>
+    <form
+      id={formId}
+      className={styles.root}
+      action={() => {
+        onConfirm(widthPx);
+      }}
+    >
       <div
         className={styles.stage}
         role="slider"
@@ -62,14 +68,6 @@ export const CardCalibration = ({ initialWidthPx, onConfirm }: CardCalibrationPr
           </span>
         </div>
       </div>
-      <Button
-        variant="primary"
-        onClick={() => {
-          onConfirm(widthPx);
-        }}
-      >
-        Done
-      </Button>
-    </div>
+    </form>
   );
 };
