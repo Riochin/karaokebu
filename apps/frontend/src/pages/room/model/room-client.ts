@@ -43,8 +43,7 @@ import {
 } from "#/pages/room/model/physics.ts";
 import {
   createRealtimeSocket,
-  estimateClockOffset,
-  type ClockSample,
+  createServerClock,
   type ConnectionStatus,
   type RealtimeSocket,
 } from "#/shared/lib/realtime/index.ts";
@@ -82,7 +81,6 @@ type MotionEventConstructor = typeof DeviceMotionEvent & {
 
 const SETTINGS_KEY = "karaokebu:room-settings";
 const IDENTITY_KEY = "karaokebu:device";
-const CLOCK_SAMPLES = 5;
 
 export const SCREEN_WIDTH_RANGE_MM = { max: 2000, min: 20 };
 
@@ -149,8 +147,7 @@ export const createRoomClient = (roomId: string) => {
   let ball: Ball | null = null;
   let handoff: HandoffState = { lastSeq: 0, outgoing: null };
   let gravity: Vec | null = null;
-  let clockSamples: ClockSample[] = [];
-  let clockOffset = 0;
+  const clock = createServerClock();
   let trail: Vec[] = [];
   let pointerSamples: PointerSample[] = [];
   let socket: RealtimeSocket<ClientMessage> | null = null;
@@ -163,7 +160,7 @@ export const createRoomClient = (roomId: string) => {
     }
   };
 
-  const serverNow = () => Date.now() + clockOffset;
+  const serverNow = clock.now;
 
   const setBall = (next: Ball | null) => {
     ball = next;
@@ -220,11 +217,7 @@ export const createRoomClient = (roomId: string) => {
         return;
       }
       case "pong": {
-        clockSamples = [
-          ...clockSamples,
-          { receivedAt: Date.now(), sentAt: message.t0, serverTime: message.serverTime },
-        ].slice(-CLOCK_SAMPLES * 2);
-        clockOffset = estimateClockOffset(clockSamples) ?? clockOffset;
+        clock.receive(message);
         return;
       }
       case "handoff": {
@@ -279,7 +272,6 @@ export const createRoomClient = (roomId: string) => {
         },
       );
     };
-    const clockTimers = new Set<ReturnType<typeof setTimeout>>();
     const roomSocket = createRealtimeSocket<ServerMessage, ClientMessage>({
       closeCodes: CLOSE_CODE,
       onMessage: handleMessage,
@@ -290,13 +282,7 @@ export const createRoomClient = (roomId: string) => {
           secret: identity.secret,
           type: "hello",
         });
-        for (let i = 0; i < CLOCK_SAMPLES; i++) {
-          clockTimers.add(
-            setTimeout(() => {
-              roomSocket.send({ t0: Date.now(), type: "ping" });
-            }, i * 120),
-          );
-        }
+        clock.burst();
         acquireWakeLock();
       },
       onStatus: (status) => {
@@ -306,9 +292,9 @@ export const createRoomClient = (roomId: string) => {
       url: () =>
         hc<AppType>(window.location.origin).api.rooms[":roomId"].ws.$url({ param: { roomId } }),
     });
-    const resync = setInterval(() => {
-      roomSocket.send({ t0: Date.now(), type: "ping" });
-    }, 30_000);
+    const stopClock = clock.start((t0) => {
+      roomSocket.send({ t0, type: "ping" });
+    });
     socket = roomSocket;
     window.addEventListener("resize", resizeSelf);
     document.addEventListener("visibilitychange", acquireWakeLock);
@@ -316,10 +302,7 @@ export const createRoomClient = (roomId: string) => {
       stop = null;
       socket = null;
       roomSocket.dispose();
-      clearInterval(resync);
-      for (const timer of clockTimers) {
-        clearTimeout(timer);
-      }
+      stopClock();
       window.removeEventListener("resize", resizeSelf);
       document.removeEventListener("visibilitychange", acquireWakeLock);
       wakeLock?.release().catch(() => {});
