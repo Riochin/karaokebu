@@ -178,9 +178,11 @@ export const sizeFromMmPerPx = (
   const shortPx = Math.min(info.screenWidth, info.screenHeight);
   const longPx = Math.max(info.screenWidth, info.screenHeight);
   const screenWidthMm = shortPx * mmPerPx;
+  const platform = platformOf(info);
   const candidates = CATALOG.filter(
     (entry) =>
       entry.match.platform !== "Android" &&
+      entry.match.platform === platform &&
       entry.match.cssShort === shortPx &&
       entry.match.cssLong === longPx,
   ).toSorted(
