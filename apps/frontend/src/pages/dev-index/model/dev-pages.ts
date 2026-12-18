@@ -11,11 +11,6 @@ export const devPages: DevPage[] = [
     title: "Multi-tile streaming prototypes",
   },
   {
-    description: "Create a new room for rolling a ball across devices",
-    path: "/dev/rooms/new",
-    title: "Ball room",
-  },
-  {
     description: "Song list and form for checking API calls",
     path: "/dev/songs",
     title: "Songs",

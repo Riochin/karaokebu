@@ -13,8 +13,6 @@ export default [
       route("songs", "routes/dev/songs.tsx"),
       route("proto", "routes/dev/proto/index.tsx"),
       route("proto/mock", "routes/dev/proto/mock.tsx"),
-      route("rooms/new", "routes/dev/rooms-new.tsx"),
-      route("rooms/:roomId", "routes/dev/room.tsx"),
       route("streams/:streamId/publish", "routes/dev/stream-publish.tsx"),
       route("streams/:streamId/watch", "routes/dev/stream-watch.tsx"),
     ]),
