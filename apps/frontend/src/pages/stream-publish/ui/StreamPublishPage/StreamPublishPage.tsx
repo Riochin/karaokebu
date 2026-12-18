@@ -1,7 +1,7 @@
 import { useActionState, useSyncExternalStore } from "react";
 
-import { broadcastPath, VIDEO_TRACK } from "#/pages/stream-publish/model/stream-publisher/index.ts";
 import styles from "#/pages/stream-publish/ui/StreamPublishPage/StreamPublishPage.module.css";
+import { broadcastPath, VIDEO_TRACK } from "#/shared/lib/moq/index.ts";
 import { Button, Hint, LiveStatus, Section } from "#/shared/ui/index.ts";
 
 import type { PublishController } from "#/pages/stream-publish/model/controller.ts";

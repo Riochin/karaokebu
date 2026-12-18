@@ -5,7 +5,7 @@ import {
   encodeStreamFrame,
   RELAY_VERSIONS,
   VIDEO_TRACK,
-} from "#/pages/stream-publish/model/stream-publisher/stream-frame.ts";
+} from "#/shared/lib/moq/index.ts";
 
 import type { StreamPublisher } from "#/pages/stream-publish/model/contracts.ts";
 

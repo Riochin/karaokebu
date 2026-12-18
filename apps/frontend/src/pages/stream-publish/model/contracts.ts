@@ -1,3 +1,5 @@
+import type { DecoderSetup } from "#/shared/lib/moq/index.ts";
+
 export type Size = { width: number; height: number };
 
 export type CaptureKind = "pattern" | "screen";
@@ -10,8 +12,6 @@ export type VideoCapture = {
 };
 
 type EncodeRequest = { image: CanvasImageSource; capturedAt: number; keyFrame: boolean };
-
-export type DecoderSetup = { codec: string; codedWidth: number; codedHeight: number };
 
 export type EncodedFrame = {
   capturedAt: number;
