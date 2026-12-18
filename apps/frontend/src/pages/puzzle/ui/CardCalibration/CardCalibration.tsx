@@ -17,7 +17,7 @@ export const CardCalibration = ({ initialWidthPx, onConfirm }: CardCalibrationPr
   return (
     <div className={styles.root}>
       <p className={styles.guide}>
-        Hold your student ID upright on the picture, then touch its right edge.
+        Place your student ID on the picture, then touch its right edge.
       </p>
       <div
         className={styles.stage}
