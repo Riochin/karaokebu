@@ -15,7 +15,7 @@ type GroupSink = { writeFrame: (frame: TrackFrame) => void; finish: () => unknow
 
 type TrackSink = { appendGroup: (frame: TrackFrame) => GroupSink };
 
-type WriteInput = { payload: Uint8Array; capturedAt: number; key: boolean };
+type WriteInput = { payload: Uint8Array; key: boolean };
 
 type StreamPublisherOptions = {
   url: URL;
@@ -25,18 +25,19 @@ type StreamPublisherOptions = {
 
 export const createGroupWriter = (track: TrackSink) => {
   let group: GroupSink | null = null;
+  let groupKey = -1;
   return {
     finish: () => {
       group?.finish();
       group = null;
     },
-    write: ({ payload, capturedAt, key }: WriteInput) => {
-      const timestamp = Moq.Time.Timestamp.fromMillis(capturedAt);
+    write: ({ payload, key }: WriteInput) => {
       if (key) {
         group?.finish();
-        group = track.appendGroup({ payload, timestamp });
+        groupKey++;
+        group = track.appendGroup({ payload, timestamp: Moq.Time.Timestamp.unscaled(groupKey) });
       } else {
-        group?.writeFrame({ payload, timestamp });
+        group?.writeFrame({ payload, timestamp: Moq.Time.Timestamp.unscaled(groupKey) });
       }
     },
   };
@@ -78,9 +79,7 @@ export const openStreamPublisher = async ({
     closers.push(() => {
       route.close();
     });
-    const track = route.broadcast.createTrack(VIDEO_TRACK, {
-      timescale: Moq.Time.Timescale.MILLI,
-    });
+    const track = route.broadcast.createTrack(VIDEO_TRACK);
     if (!track) {
       throw new Error("映像の track を用意できませんでした");
     }
@@ -101,7 +100,6 @@ export const openStreamPublisher = async ({
       close,
       publish: (frame) => {
         writer.write({
-          capturedAt: frame.capturedAt,
           key: frame.key,
           payload: encodeStreamFrame(frame),
         });
