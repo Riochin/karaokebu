@@ -1,5 +1,5 @@
 import { data } from "react-router";
-import { streamIdSchema } from "room-protocol";
+import { roomIdSchema } from "room-protocol";
 
 import { createPublishController, StreamPublishPage } from "#/pages/stream-publish/index.ts";
 import { APP_NAME } from "#/shared/config/index.ts";
@@ -7,20 +7,20 @@ import { APP_NAME } from "#/shared/config/index.ts";
 import type { Route } from "./+types/stream-publish";
 
 export const meta = ({ params }: Route.MetaArgs) => [
-  { title: `Video stream ${params.streamId} | ${APP_NAME}` },
+  { title: `Video stream for room ${params.streamId} | ${APP_NAME}` },
 ];
 
 export const loader = ({ params }: Route.LoaderArgs) => {
-  const streamId = streamIdSchema.safeParse(params.streamId);
-  if (!streamId.success) {
-    throw data("Stream not found", { status: 404 });
+  const roomId = roomIdSchema.safeParse(params.streamId);
+  if (!roomId.success) {
+    throw data("Room not found", { status: 404 });
   }
-  return { streamId: streamId.data };
+  return { roomId: roomId.data };
 };
 
 export const clientLoader = async ({ serverLoader }: Route.ClientLoaderArgs) => {
   const loaded = await serverLoader();
-  return { ...loaded, controller: createPublishController(loaded.streamId) };
+  return { ...loaded, controller: createPublishController(loaded.roomId) };
 };
 
 clientLoader.hydrate = true as const;

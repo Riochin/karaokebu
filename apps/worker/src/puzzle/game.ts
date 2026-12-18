@@ -1,0 +1,76 @@
+import {
+  countGroups,
+  generateLayout,
+  isConnectedLayout,
+  PUZZLE_LIMITS,
+  puzzleStateSchema,
+  shrinkLayout,
+  tileDeviceSchema,
+} from "tiling-puzzle";
+import { z } from "zod";
+
+export const rosterSchema = z.array(
+  z.object({ device: tileDeviceSchema, id: z.uuid(), secret: z.string() }),
+);
+
+export type Roster = z.infer<typeof rosterSchema>;
+
+export const gameSchema = puzzleStateSchema.pick({
+  judgement: true,
+  links: true,
+  phase: true,
+  puzzle: true,
+  solvedAt: true,
+});
+
+export type Game = z.infer<typeof gameSchema>;
+
+export const LOBBY: Game = {
+  judgement: null,
+  links: [],
+  phase: "lobby",
+  puzzle: null,
+  solvedAt: null,
+};
+
+export const withoutTile = (
+  game: Game,
+  puzzle: NonNullable<Game["puzzle"]>,
+  { id, roster }: { id: string; roster: Roster },
+): Game => {
+  const specs = new Map(roster.map((t) => [t.id, t.device.spec]));
+  const kept = shrinkLayout(puzzle.placements, specs, id);
+  if (kept.length < PUZZLE_LIMITS.minTiles) {
+    return LOBBY;
+  }
+  if (!isConnectedLayout(kept, specs)) {
+    return {
+      judgement: null,
+      links: [],
+      phase: "playing",
+      puzzle: {
+        ...puzzle,
+        placements: generateLayout(
+          roster.flatMap((t) =>
+            kept.some((p) => p.id === t.id) ? [{ id: t.id, spec: t.device.spec }] : [],
+          ),
+          Math.random,
+        ),
+      },
+      solvedAt: null,
+    };
+  }
+  const links = game.links.filter((l) => l.a !== id && l.b !== id);
+  const solved =
+    countGroups(
+      kept.map((p) => p.id),
+      links,
+    ) === 1;
+  return {
+    ...game,
+    links,
+    phase: solved ? "solved" : "playing",
+    puzzle: { ...puzzle, placements: kept },
+    solvedAt: solved ? (game.solvedAt ?? Date.now()) : null,
+  };
+};
