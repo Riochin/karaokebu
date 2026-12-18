@@ -7,7 +7,7 @@ import { CARD_LONG_SIDE_MM } from "#/pages/puzzle/model/device-catalog.ts";
 import { CardCalibration } from "#/pages/puzzle/ui/CardCalibration/index.ts";
 import styles from "#/pages/puzzle/ui/PuzzleTilePage/PuzzleTilePage.module.css";
 import { APP_NAME } from "#/shared/config/index.ts";
-import { Button, ClayBadge, LiveStatus, VisuallyHidden } from "#/shared/ui/index.ts";
+import { Button, Card, ClayBadge, LiveStatus, VisuallyHidden } from "#/shared/ui/index.ts";
 
 import type { TileClient } from "#/pages/puzzle/model/tile-client.ts";
 
@@ -82,80 +82,78 @@ export const PuzzleTilePage = ({ roomId, client }: PuzzleTilePageProps) => {
       )}
 
       {(phase === "lobby" || !inPuzzle) && (
-        <div className={styles.panel}>
-          <ClayBadge
-            tone={
-              step === "ready"
-                ? phase === "lobby"
-                  ? "success"
-                  : "waiting"
-                : step === "connecting"
-                  ? "waiting"
-                  : "primary"
-            }
-            icon={
-              step === "ready"
-                ? phase === "lobby"
-                  ? "check"
-                  : "dots"
-                : step === "connecting"
-                  ? "dots"
-                  : "expand"
-            }
-          />
-          <LiveStatus className={styles.title}>
-            {
+        <div className={step === "calibrate" ? styles.stageWide : styles.stage}>
+          <Card className={styles.panel}>
+            <ClayBadge
+              tone={
+                step === "ready"
+                  ? phase === "lobby"
+                    ? "success"
+                    : "waiting"
+                  : step === "connecting"
+                    ? "waiting"
+                    : "primary"
+              }
+              icon={
+                step === "ready"
+                  ? phase === "lobby"
+                    ? "check"
+                    : "dots"
+                  : step === "connecting"
+                    ? "dots"
+                    : "expand"
+              }
+            />
+            <LiveStatus className={styles.title}>
               {
-                calibrate: "画面の大きさを合わせてください",
-                connecting: {
-                  connecting: "部屋に入っています…",
-                  open: "",
-                  reconnecting: "つなぎ直しています…",
-                  rejected: "部屋に入れませんでした",
-                  replaced: "別のタブで開いています",
-                }[tile.status],
-                fullscreen: "全画面にしてください",
-                ready:
-                  phase === "lobby"
-                    ? "準備できました"
-                    : full
-                      ? "いまは満員です"
-                      : "部屋に入っています…",
-              }[step]
-            }
-          </LiveStatus>
-          <div className={styles.action}>
-            {tile.status === "rejected" && <p>満員か、この部屋から外されました。</p>}
-            {step === "fullscreen" && (
-              <Button
-                variant="primary"
-                onClick={() => {
-                  client.enterFullscreen();
-                }}
-              >
-                <ArrowsOutIcon weight="bold" aria-hidden="true" />
-                全画面にする
-              </Button>
-            )}
-            {step === "calibrate" && (
-              <CardCalibration
-                initialWidthPx={CARD_LONG_SIDE_MM / tile.detection.size.mmPerPx}
-                onConfirm={(widthPx) => {
-                  client.calibrateWithCard(widthPx);
-                }}
-              />
-            )}
-            {step === "ready" && phase === "lobby" && <p>はじまるまでお待ちください。</p>}
-            {step === "ready" && phase !== "lobby" && full && <p>次の回までお待ちください。</p>}
-            {step === "ready" &&
-              phase === "lobby" &&
-              tile.fullscreen === "unsupported" &&
-              tile.detection.platform === "iPhone" && (
-                <p className={styles.note}>
-                  共有メニューの「ホーム画面に追加」から開き直すと、全画面で遊べます。
-                </p>
+                {
+                  calibrate: "画面の大きさを合わせる",
+                  connecting: {
+                    connecting: "部屋に入っています…",
+                    open: "",
+                    reconnecting: "つなぎ直しています…",
+                    rejected: "部屋に入れませんでした",
+                    replaced: "別のタブで開いています",
+                  }[tile.status],
+                  fullscreen: "全画面にしてください",
+                  ready:
+                    phase === "lobby"
+                      ? "準備できました"
+                      : full
+                        ? "いまは満員です"
+                        : "部屋に入っています…",
+                }[step]
+              }
+            </LiveStatus>
+            <div className={styles.action}>
+              {tile.status === "rejected" && <p>満員か、この部屋から外されました。</p>}
+              {step === "fullscreen" && (
+                <Button
+                  variant="primary"
+                  onClick={() => {
+                    client.enterFullscreen();
+                  }}
+                >
+                  <ArrowsOutIcon weight="bold" aria-hidden="true" />
+                  全画面にする
+                </Button>
               )}
-          </div>
+              {step === "calibrate" && (
+                <CardCalibration
+                  initialWidthPx={CARD_LONG_SIDE_MM / tile.detection.size.mmPerPx}
+                  onConfirm={(widthPx) => {
+                    client.calibrateWithCard(widthPx);
+                  }}
+                />
+              )}
+              {step === "ready" &&
+                phase === "lobby" &&
+                tile.fullscreen === "unsupported" &&
+                tile.detection.platform === "iPhone" && (
+                  <p>共有メニューの「ホーム画面に追加」から開き直すと、全画面で遊べます。</p>
+                )}
+            </div>
+          </Card>
         </div>
       )}
 

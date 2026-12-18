@@ -11,6 +11,7 @@ import "@fontsource/ibm-plex-sans-jp/700.css";
 
 import "#/shared/styles/tokens.css";
 import "#/app/styles/global.css";
+import { FluidBackdrop } from "#/shared/ui/index.ts";
 
 import type { Route } from "./+types/root";
 
@@ -23,6 +24,7 @@ export const Layout = ({ children }: { children: React.ReactNode }) => (
       <Links />
     </head>
     <body>
+      <FluidBackdrop />
       {children}
       <ScrollRestoration />
       <Scripts />
