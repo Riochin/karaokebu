@@ -12,7 +12,7 @@ import {
 import { z } from "zod";
 
 import {
-  CARD_LONG_SIDE_MM,
+  CARD_SHORT_SIDE_MM,
   detectDevice,
   displayNameOf,
   sizeFromMmPerPx,
@@ -385,7 +385,7 @@ export const createTileClient = (roomId: string) => {
       };
     },
     calibrateWithCard: (cardWidthPx: number) => {
-      localStorage.setItem(CARD_KEY, JSON.stringify({ mmPerPx: CARD_LONG_SIDE_MM / cardWidthPx }));
+      localStorage.setItem(CARD_KEY, JSON.stringify({ mmPerPx: CARD_SHORT_SIDE_MM / cardWidthPx }));
       refreshDevice();
     },
     deviceId: identity.id,

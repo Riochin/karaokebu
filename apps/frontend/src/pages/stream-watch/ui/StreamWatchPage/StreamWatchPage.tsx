@@ -24,23 +24,23 @@ export const StreamWatchPage = ({ streamId, controller }: StreamWatchPageProps) 
 
   return (
     <main className={styles.root}>
-      <h1 className={styles.title}>映像受信 {streamId}</h1>
+      <h1 className={styles.title}>Watch {streamId}</h1>
       <LiveStatus>
         {
           {
-            connecting: "relay につないでいます…",
-            failed: state.message || "受信していません",
-            idle: "受信していません",
-            live: "受信中",
-            waiting: "配信を待っています…",
+            connecting: "Connecting to the relay…",
+            failed: state.message || "Not watching",
+            idle: "Not watching",
+            live: "Watching",
+            waiting: "Waiting for the stream…",
           }[state.status]
         }
       </LiveStatus>
 
-      <Section title="受信の設定" align="start">
+      <Section title="Watch settings" align="start">
         <form action={startAction} className={styles.form}>
           <label className={styles.field}>
-            relay の URL
+            Relay URL
             <input
               type="url"
               name="relayUrl"
@@ -51,7 +51,7 @@ export const StreamWatchPage = ({ streamId, controller }: StreamWatchPageProps) 
             />
           </label>
           <label className={styles.field}>
-            subscribe 用のトークン
+            Subscribe token
             <input
               type="password"
               name="relayToken"
@@ -61,11 +61,11 @@ export const StreamWatchPage = ({ streamId, controller }: StreamWatchPageProps) 
             />
           </label>
           <Hint id="relay-token-hint">
-            URL の末尾に付けてつなぎます。認証のない relay なら空のままにします。保存はしません。
+            Added to the end of the URL. Leave it empty for a relay without auth. It is not saved.
           </Hint>
           <div className={styles.actions}>
             <Button type="submit" disabled={starting}>
-              {active ? "つなぎ直す" : "受信を始める"}
+              {active ? "Reconnect" : "Start watching"}
             </Button>
             {active && (
               <Button
@@ -73,7 +73,7 @@ export const StreamWatchPage = ({ streamId, controller }: StreamWatchPageProps) 
                   controller.stop();
                 }}
               >
-                止める
+                Stop
               </Button>
             )}
           </div>
@@ -81,20 +81,20 @@ export const StreamWatchPage = ({ streamId, controller }: StreamWatchPageProps) 
         </form>
       </Section>
 
-      <Section title="受信した映像" align="start">
+      <Section title="Received video" align="start">
         {active ? (
           <canvas
             ref={controller.attachCanvas}
             width={1280}
             height={720}
             className={styles.screen}
-            aria-label="受信した映像"
+            aria-label="Received video"
           />
         ) : (
-          <p>受信を始めると、ここに映像が出ます。</p>
+          <p>The video appears here once you start watching.</p>
         )}
         <p className={styles.mono}>
-          broadcast: {broadcastPath(streamId)} ・ track: {VIDEO_TRACK}
+          broadcast: {broadcastPath(streamId)} · track: {VIDEO_TRACK}
           {state.resolution && (
             <>
               <br />
@@ -104,9 +104,9 @@ export const StreamWatchPage = ({ streamId, controller }: StreamWatchPageProps) 
           {state.stats && (
             <>
               <br />
-              {state.stats.fps} fps ・ 遅れ{" "}
+              {state.stats.fps} fps · delay{" "}
               {state.stats.delayMs === null ? "-" : `${Math.round(state.stats.delayMs)} ms`}{" "}
-              (端末の時計の差を含む) ・ 捨てたフレーム {state.stats.dropped}
+              (includes clock difference between devices) · dropped {state.stats.dropped}
             </>
           )}
         </p>

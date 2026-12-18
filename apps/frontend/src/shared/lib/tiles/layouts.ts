@@ -31,7 +31,7 @@ export const layoutPresets: LayoutPreset[] = [
       place("p5", "phone", { rotated: true, x: 0, y: landscapeStepY * 2 }),
     ],
     id: "l-shape",
-    label: "L 字 (スマホ 5 台)",
+    label: "L shape (5 phones)",
   },
   {
     devices: [
@@ -41,7 +41,7 @@ export const layoutPresets: LayoutPreset[] = [
       place("t1", "tablet", { rotated: false, x: landscapeStepX, y: 0 }),
     ],
     id: "column-tablet",
-    label: "縦 3 台 + タブレット",
+    label: "3 stacked phones + tablet",
   },
   {
     devices: [
@@ -51,7 +51,7 @@ export const layoutPresets: LayoutPreset[] = [
       place("p4", "phone", { rotated: false, x: portraitStepX * 3, y: 0 }),
     ],
     id: "row",
-    label: "横一列 (スマホ 4 台)",
+    label: "Row (4 phones)",
   },
   {
     devices: [
@@ -61,7 +61,7 @@ export const layoutPresets: LayoutPreset[] = [
       place("p4", "phone", { rotated: true, x: 0, y: landscapeStepY * 3 }),
     ],
     id: "column",
-    label: "縦一列 (スマホ 4 台)",
+    label: "Column (4 phones)",
   },
   {
     devices: [
@@ -71,11 +71,11 @@ export const layoutPresets: LayoutPreset[] = [
       place("p4", "phone", { rotated: false, x: portraitStepX * 3, y: portraitStepY * 1.5 }),
     ],
     id: "stairs",
-    label: "階段状 (スマホ 4 台)",
+    label: "Staircase (4 phones)",
   },
   {
     devices: [place("p1", "phone", { rotated: false, x: 0, y: 0 })],
     id: "single",
-    label: "1 台だけ",
+    label: "Single phone",
   },
 ];

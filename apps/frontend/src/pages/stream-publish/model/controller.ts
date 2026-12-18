@@ -56,7 +56,7 @@ export const createPublishController = (streamId: string) => {
   const start = async (form: FormData) => {
     const input = startFormSchema.safeParse(Object.fromEntries(form));
     if (!input.success) {
-      return "relay の URL (https) を確かめてください";
+      return "Check the relay URL (https)";
     }
     stop();
     update({ message: "", status: "starting" });
@@ -80,7 +80,7 @@ export const createPublishController = (streamId: string) => {
           if (isCurrent()) {
             stop(
               "failed",
-              `relay との接続が切れました${error ? ` (${describeError(error)})` : ""}`,
+              `Lost the connection to the relay${error ? ` (${describeError(error)})` : ""}`,
             );
           }
         },
@@ -94,7 +94,7 @@ export const createPublishController = (streamId: string) => {
         frameRate: FRAME_RATE,
         onError: (error) => {
           console.error("Publishing failed", error);
-          stop("failed", `配信が止まりました (${describeError(error)})`);
+          stop("failed", `The stream stopped (${describeError(error)})`);
         },
         onFrame: (frame) => {
           publisher.publish(frame);
@@ -141,7 +141,7 @@ export const createPublishController = (streamId: string) => {
       console.error("Failed to start publishing", error);
       close();
       update({ status: "failed" });
-      return `配信を始められませんでした (${describeError(error)})`;
+      return `Could not start the stream (${describeError(error)})`;
     }
   };
 

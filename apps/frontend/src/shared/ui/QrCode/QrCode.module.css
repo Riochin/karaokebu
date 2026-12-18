@@ -6,9 +6,9 @@
 }
 
 .light {
-  fill: var(--color-qr-light);
+  fill: var(--color-surface);
 }
 
 .dark {
-  fill: var(--color-qr-dark);
+  fill: var(--color-on-surface);
 }

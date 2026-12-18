@@ -2,32 +2,33 @@
   display: inline-grid;
   flex: none;
   place-items: center;
-  color: var(--color-on-primary);
+  color: var(--color-ink);
   border-radius: 50%;
 }
 
 .success {
   composes: badge;
   background: var(--gradient-clay-success);
-  box-shadow: var(--shadow-clay-success);
+  box-shadow: var(--shadow-clay-status);
 }
 
 .danger {
   composes: badge;
   background: var(--gradient-clay-danger);
-  box-shadow: var(--shadow-clay-danger);
+  box-shadow: var(--shadow-clay-status);
 }
 
 .waiting {
   composes: badge;
   background: var(--gradient-clay-waiting);
-  box-shadow: var(--shadow-clay-waiting);
+  box-shadow: var(--shadow-clay-status);
 }
 
 .primary {
   composes: badge;
-  background: var(--gradient-clay-primary);
-  box-shadow: var(--shadow-clay-primary);
+  color: var(--color-on-surface);
+  background: var(--gradient-clay);
+  box-shadow: var(--shadow-clay);
 }
 
 .small {

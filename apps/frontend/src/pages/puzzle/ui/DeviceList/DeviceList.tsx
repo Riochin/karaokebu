@@ -23,7 +23,7 @@ export const DeviceList = ({ tiles, statusOf, onRemove }: DeviceListProps) => (
           <button
             type="button"
             className={styles.remove}
-            aria-label={`${tile.label}${status ? ` (${status})` : ""} を外す`}
+            aria-label={`Remove ${tile.label}${status ? ` (${status})` : ""}`}
             onClick={() => {
               onRemove(tile.id);
             }}

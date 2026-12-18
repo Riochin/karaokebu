@@ -7,7 +7,7 @@ import { APP_NAME } from "#/shared/config/index.ts";
 import type { Route } from "./+types/stream-watch";
 
 export const meta = ({ params }: Route.MetaArgs) => [
-  { title: `映像受信 ${params.streamId} | ${APP_NAME}` },
+  { title: `Watch ${params.streamId} | ${APP_NAME}` },
 ];
 
 export const loader = ({ params }: Route.LoaderArgs) => {
@@ -25,7 +25,7 @@ export const clientLoader = async ({ serverLoader }: Route.ClientLoaderArgs) => 
 
 clientLoader.hydrate = true as const;
 
-export const HydrateFallback = () => <p>受信ページを準備しています…</p>;
+export const HydrateFallback = () => <p>Getting the watch page ready…</p>;
 
 const StreamWatch = ({ loaderData }: Route.ComponentProps) => <StreamWatchPage {...loaderData} />;
 

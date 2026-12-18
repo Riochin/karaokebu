@@ -5,8 +5,10 @@ import styles from "#/pages/proto-index/ui/ProtoIndexPage/ProtoIndexPage.module.
 
 export const ProtoIndexPage = () => (
   <main className={styles.root}>
-    <h1 className={styles.title}>マルチタイル配信 プロトタイプ</h1>
-    <p>来場者のスマホを机に並べると、全部で 1 枚の画面になる。そのアイデアごとの試作品。</p>
+    <h1 className={styles.title}>Multi-tile streaming prototypes</h1>
+    <p>
+      Phones laid on a table by visitors become one screen. These are prototypes of ideas for it.
+    </p>
     <ul className={styles.list}>
       {prototypes.map((prototype) => (
         <li key={prototype.slug} className={styles.item}>
@@ -17,6 +19,6 @@ export const ProtoIndexPage = () => (
         </li>
       ))}
     </ul>
-    <Link to="/dev">開発用のページ一覧へ</Link>
+    <Link to="/dev">Back to dev pages</Link>
   </main>
 );

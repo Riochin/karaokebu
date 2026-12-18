@@ -1,0 +1,32 @@
+.spinner {
+  display: block;
+  border: 0.1875em solid currentcolor;
+  border-top-color: transparent;
+  border-radius: 50%;
+  animation: spin 0.7s linear infinite;
+}
+
+.small {
+  composes: spinner;
+  width: 1.25em;
+  height: 1.25em;
+}
+
+.large {
+  composes: spinner;
+  width: 3rem;
+  height: 3rem;
+  border-width: 0.25rem;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spinner {
+    animation-duration: 2s;
+  }
+}

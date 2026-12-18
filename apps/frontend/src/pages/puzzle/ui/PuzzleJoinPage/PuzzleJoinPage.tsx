@@ -1,10 +1,10 @@
 import { useId, useSyncExternalStore } from "react";
 
-import { ArrowLeftIcon, QrCodeIcon } from "@phosphor-icons/react";
-import { Form, Navigate } from "react-router";
+import { QrCodeIcon } from "@phosphor-icons/react";
+import { Form, Link, Navigate, useNavigation } from "react-router";
 
 import styles from "#/pages/puzzle/ui/PuzzleJoinPage/PuzzleJoinPage.module.css";
-import { Button, Card, ClayBadge, LinkButton, LiveStatus } from "#/shared/ui/index.ts";
+import { Button, ClayBadge, LiveStatus, Screen } from "#/shared/ui/index.ts";
 
 import type { JoinScanner } from "#/pages/puzzle/model/join.ts";
 
@@ -17,19 +17,66 @@ export const PuzzleJoinPage = ({ scanner, rejected }: PuzzleJoinPageProps) => {
   const scan = useSyncExternalStore(scanner.subscribe, scanner.getSnapshot);
   const codeId = useId();
   const errorId = useId();
+  const navigation = useNavigation();
 
   return (
-    <main className={styles.root}>
+    <>
       {scan.roomId !== null && <Navigate to={`/puzzles/${scan.roomId}`} replace />}
-      <Card as="section" className={styles.panel}>
-        <h1 className={styles.title}>部屋に参加する</h1>
+      <Screen
+        heading={<h1>Join a room</h1>}
+        actions={
+          <>
+            <Form
+              method="post"
+              className={styles.form}
+              onSubmit={() => {
+                document.documentElement.dataset.direction = "forward";
+              }}
+            >
+              <label htmlFor={codeId} className={styles.label}>
+                Room code
+              </label>
+              <div className={styles.field}>
+                <input
+                  id={codeId}
+                  className={styles.input}
+                  name="code"
+                  required
+                  maxLength={40}
+                  autoCapitalize="none"
+                  autoComplete="off"
+                  autoCorrect="off"
+                  spellCheck={false}
+                  aria-invalid={rejected}
+                  aria-describedby={errorId}
+                />
+                <Button type="submit" pending={navigation.state !== "idle"}>
+                  Join
+                </Button>
+              </div>
+              <p id={errorId} className={styles.error} role="alert">
+                {rejected && "That code isn't valid"}
+              </p>
+            </Form>
+            <Link
+              to="/"
+              className={styles.back}
+              onClick={() => {
+                document.documentElement.dataset.direction = "back";
+              }}
+            >
+              Back
+            </Link>
+          </>
+        }
+      >
         <div className={styles.finder}>
           <video
             ref={scanner.attachVideo}
             className={styles.video}
             muted
             playsInline
-            aria-label="QRコードを写すカメラの映像"
+            aria-label="Camera view for scanning the QR code"
           />
           {scan.camera === "idle" && (
             <div className={styles.finderAction}>
@@ -40,7 +87,7 @@ export const PuzzleJoinPage = ({ scanner, rejected }: PuzzleJoinPageProps) => {
                 }}
               >
                 <QrCodeIcon weight="bold" aria-hidden="true" />
-                QRコードを読み取る
+                Scan QR code
               </Button>
             </div>
           )}
@@ -55,47 +102,17 @@ export const PuzzleJoinPage = ({ scanner, rejected }: PuzzleJoinPageProps) => {
             </div>
           )}
         </div>
-        <LiveStatus className={styles.status}>
+        <LiveStatus>
           {
             {
               idle: "",
-              scanning: "QRコードを写してください",
-              starting: "カメラを準備しています…",
-              unavailable: "カメラを使えません",
+              scanning: "Point the camera at the QR code",
+              starting: "Starting the camera…",
+              unavailable: "Camera unavailable",
             }[scan.camera]
           }
         </LiveStatus>
-        <Form method="post" className={styles.form}>
-          <label htmlFor={codeId} className={styles.label}>
-            部屋のコード
-          </label>
-          <div className={styles.field}>
-            <input
-              id={codeId}
-              className={styles.input}
-              name="code"
-              required
-              maxLength={40}
-              autoCapitalize="none"
-              autoComplete="off"
-              autoCorrect="off"
-              spellCheck={false}
-              aria-invalid={rejected}
-              aria-describedby={errorId}
-            />
-            <Button type="submit">参加する</Button>
-          </div>
-          <p id={errorId} className={styles.error} role="alert">
-            {rejected && "コードが正しくありません"}
-          </p>
-        </Form>
-      </Card>
-      <div className={styles.back}>
-        <LinkButton to="/">
-          <ArrowLeftIcon weight="bold" aria-hidden="true" />
-          もどる
-        </LinkButton>
-      </div>
-    </main>
+      </Screen>
+    </>
   );
 };

@@ -222,7 +222,7 @@ export const TileWall = ({
               width: body.width * view.scale,
             }}
             {...(arranging && {
-              "aria-label": `${device.id} を動かす (ダブルクリックで回転)`,
+              "aria-label": `Move ${device.id} (double-click to rotate)`,
               onDoubleClick: () => {
                 toggleRotation(device.id);
               },

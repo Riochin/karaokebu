@@ -17,12 +17,12 @@ import type { AppType } from "backend";
 import type { ImageChoice } from "tiling-puzzle";
 
 export const SAMPLE_IMAGES = [
-  { id: "lake", label: "湖とボート", thumb: lakeThumb, url: lake },
-  { id: "beach", label: "夕暮れの砂浜", thumb: beachThumb, url: beach },
-  { id: "stars", label: "星空と雪山", thumb: starsThumb, url: stars },
-  { id: "aurora", label: "オーロラ", thumb: auroraThumb, url: aurora },
-  { id: "forest", label: "森の小道", thumb: forestThumb, url: forest },
-  { id: "peaks", label: "山と湖", thumb: peaksThumb, url: peaks },
+  { id: "lake", label: "Lake and boat", thumb: lakeThumb, url: lake },
+  { id: "beach", label: "Beach at sunset", thumb: beachThumb, url: beach },
+  { id: "stars", label: "Starry peaks", thumb: starsThumb, url: stars },
+  { id: "aurora", label: "Aurora", thumb: auroraThumb, url: aurora },
+  { id: "forest", label: "Forest path", thumb: forestThumb, url: forest },
+  { id: "peaks", label: "Mountain lake", thumb: peaksThumb, url: peaks },
 ] as const;
 
 export const imageUrl = (roomId: string, choice: ImageChoice) => {

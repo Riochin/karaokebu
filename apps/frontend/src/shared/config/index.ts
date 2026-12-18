@@ -1,1 +1,1 @@
-export const APP_NAME = "ならべる";
+export const APP_NAME = "Tidy";
