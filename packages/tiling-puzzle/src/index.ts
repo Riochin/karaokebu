@@ -1,3 +1,4 @@
+export { fitOutput, planCrops, type CropTile, type Size, type TileCrop } from "#/crop.ts";
 export {
   bodyRect,
   EDGES,
