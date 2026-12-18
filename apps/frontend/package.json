@@ -13,6 +13,7 @@
     "typecheck": "pnpm --filter worker exec react-router typegen && tsc"
   },
   "dependencies": {
+    "@moq/net": "0.22.1",
     "hono": "5.0.0",
     "isbot": "5.2.5",
     "react": "19.3.1",
