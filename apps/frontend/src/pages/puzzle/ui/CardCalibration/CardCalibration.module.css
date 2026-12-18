@@ -6,10 +6,12 @@
 }
 
 .stage {
+  height: min(30rem, 60dvh);
   overflow: hidden;
   touch-action: pan-y;
   cursor: pointer;
   user-select: none;
+  mask-image: linear-gradient(to bottom, var(--color-surface) 55%, transparent);
 }
 
 .stage:focus-visible {
@@ -20,6 +22,7 @@
 .card {
   position: relative;
   max-width: 100%;
+  height: 100%;
   border-right: 2px solid var(--color-accent);
 }
 
