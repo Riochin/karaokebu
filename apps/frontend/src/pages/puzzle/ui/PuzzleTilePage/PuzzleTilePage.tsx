@@ -1,6 +1,8 @@
 import { useSyncExternalStore } from "react";
 
-import { CARD_LONG_SIDE_MM } from "#/pages/puzzle/model/device-catalog.ts";
+import { PUZZLE_LIMITS } from "tiling-puzzle";
+
+import { CARD_LONG_SIDE_MM, modelNamesOf } from "#/pages/puzzle/model/device-catalog.ts";
 import { CardCalibration } from "#/pages/puzzle/ui/CardCalibration/index.ts";
 import styles from "#/pages/puzzle/ui/PuzzleTilePage/PuzzleTilePage.module.css";
 import { APP_NAME } from "#/shared/config/index.ts";
@@ -23,6 +25,8 @@ export const PuzzleTilePage = ({ roomId, client }: PuzzleTilePageProps) => {
   );
   const linked =
     tile.state?.links.some((l) => l.a === client.deviceId || l.b === client.deviceId) ?? false;
+  const modelNames = modelNamesOf(tile.detection.size.label);
+  const full = (tile.state?.puzzle?.placements.length ?? 0) >= PUZZLE_LIMITS.maxTiles;
   const step =
     tile.status === "open"
       ? tile.fullscreen === "off"
@@ -77,11 +81,27 @@ export const PuzzleTilePage = ({ roomId, client }: PuzzleTilePageProps) => {
         </button>
       )}
 
-      {phase === "lobby" && (
+      {(phase === "lobby" || !inPuzzle) && (
         <div className={styles.panel}>
           <ClayBadge
-            tone={step === "ready" ? "success" : step === "connecting" ? "waiting" : "primary"}
-            icon={step === "ready" ? "check" : step === "connecting" ? "dots" : "expand"}
+            tone={
+              step === "ready"
+                ? phase === "lobby"
+                  ? "success"
+                  : "waiting"
+                : step === "connecting"
+                  ? "waiting"
+                  : "primary"
+            }
+            icon={
+              step === "ready"
+                ? phase === "lobby"
+                  ? "check"
+                  : "dots"
+                : step === "connecting"
+                  ? "dots"
+                  : "expand"
+            }
           />
           <LiveStatus className={styles.title}>
             {
@@ -95,12 +115,17 @@ export const PuzzleTilePage = ({ roomId, client }: PuzzleTilePageProps) => {
                   replaced: "別のタブで開いています",
                 }[tile.status],
                 fullscreen: "全画面にしてください",
-                ready: "準備できました",
+                ready:
+                  phase === "lobby"
+                    ? "準備できました"
+                    : full
+                      ? "いまは満員です"
+                      : "部屋に入っています…",
               }[step]
             }
           </LiveStatus>
           <div className={styles.action}>
-            {tile.status === "rejected" && <p>満員か、すでにはじまっています。</p>}
+            {tile.status === "rejected" && <p>満員か、この部屋から外されました。</p>}
             {step === "fullscreen" && (
               <Button
                 variant="primary"
@@ -119,24 +144,35 @@ export const PuzzleTilePage = ({ roomId, client }: PuzzleTilePageProps) => {
                 }}
               />
             )}
-            {step === "ready" && <p>はじまるまでお待ちください。</p>}
+            {step === "ready" && phase === "lobby" && <p>はじまるまでお待ちください。</p>}
+            {step === "ready" && phase !== "lobby" && full && <p>次の回までお待ちください。</p>}
+            {step === "ready" && phase === "lobby" && modelNames.length > 1 && (
+              <label className={styles.model}>
+                機種
+                <select
+                  className={styles.modelSelect}
+                  value={modelNames.includes(tile.device.label) ? tile.device.label : ""}
+                  onChange={(event) => {
+                    client.chooseModel(event.target.value);
+                  }}
+                >
+                  <option value="">選ばない</option>
+                  {modelNames.map((name) => (
+                    <option key={name} value={name}>
+                      {name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
             {step === "ready" &&
+              phase === "lobby" &&
               tile.fullscreen === "unsupported" &&
               tile.detection.platform === "iPhone" && (
                 <p className={styles.note}>
                   共有メニューの「ホーム画面に追加」から開き直すと、全画面で遊べます。
                 </p>
               )}
-          </div>
-        </div>
-      )}
-
-      {phase !== "lobby" && !inPuzzle && (
-        <div className={styles.panel}>
-          <ClayBadge tone="waiting" icon="dots" />
-          <p className={styles.title}>いまは遊んでいる途中です</p>
-          <div className={styles.action}>
-            <p>次の回までお待ちください。</p>
           </div>
         </div>
       )}

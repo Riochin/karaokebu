@@ -141,6 +141,12 @@ export type Detection = {
 
 const MM_PER_INCH = 25.4;
 
+export const modelNamesOf = (label: string) => {
+  const parts = label.split(" / ");
+  const [brand] = label.split(" ");
+  return parts.map((part) => (part.startsWith(brand) ? part : `${brand} ${part}`));
+};
+
 const screenShortMm = (entry: CatalogEntry) => (entry.pixelShort / entry.ppi) * MM_PER_INCH;
 
 const platformOf = ({ userAgent, maxTouchPoints }: ScreenInfo): Detection["platform"] => {
@@ -200,13 +206,16 @@ export const detectDevice = (info: ScreenInfo): Detection => {
   );
   const [only] = matches;
   if (matches.length === 1) {
+    const reported = modelNamesOf(only.name).find(
+      (name) => name.toLowerCase() === info.model.trim().toLowerCase(),
+    );
     return {
       candidates: [only.name],
       platform,
       size: {
         bodyHeightMm: only.bodyHeightMm,
         bodyWidthMm: only.bodyWidthMm,
-        label: only.name,
+        label: reported ?? only.name,
         mmPerPx: screenShortMm(only) / shortPx,
         sizeSource: "catalog",
       },

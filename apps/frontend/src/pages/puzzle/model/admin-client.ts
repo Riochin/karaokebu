@@ -101,6 +101,9 @@ export const createAdminClient = (roomId: string) => {
 
   return {
     getSnapshot: () => snapshot,
+    remove: (id: string) => {
+      socket?.send({ id, type: "remove" });
+    },
     reset: () => {
       socket?.send({ type: "reset" });
     },

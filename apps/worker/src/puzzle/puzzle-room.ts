@@ -4,16 +4,20 @@ import {
   addLinks,
   countGroups,
   EDGES,
+  extendLayout,
   generateLayout,
+  isConnectedLayout,
   parsePuzzleClientMessage,
   PUZZLE_LIMITS,
   resolvePinches,
   puzzleStateSchema,
+  shrinkLayout,
   tileDeviceSchema,
   type PuzzleClientMessage,
   type PuzzleServerMessage,
   type PinchStroke,
   type PuzzleState,
+  type TileDevice,
 } from "tiling-puzzle";
 import { z } from "zod";
 
@@ -72,6 +76,48 @@ const send = (ws: WebSocket, message: PuzzleServerMessage) => {
   } catch (error) {
     console.warn("Failed to send to a puzzle socket", error);
   }
+};
+
+const withoutTile = (
+  game: Game,
+  puzzle: NonNullable<Game["puzzle"]>,
+  { id, roster }: { id: string; roster: Roster },
+): Game => {
+  const specs = new Map(roster.map((t) => [t.id, t.device.spec]));
+  const kept = shrinkLayout(puzzle.placements, specs, id);
+  if (kept.length < PUZZLE_LIMITS.minTiles) {
+    return LOBBY;
+  }
+  if (!isConnectedLayout(kept, specs)) {
+    return {
+      judgement: null,
+      links: [],
+      phase: "playing",
+      puzzle: {
+        ...puzzle,
+        placements: generateLayout(
+          roster.flatMap((t) =>
+            kept.some((p) => p.id === t.id) ? [{ id: t.id, spec: t.device.spec }] : [],
+          ),
+          Math.random,
+        ),
+      },
+      solvedAt: null,
+    };
+  }
+  const links = game.links.filter((l) => l.a !== id && l.b !== id);
+  const solved =
+    countGroups(
+      kept.map((p) => p.id),
+      links,
+    ) === 1;
+  return {
+    ...game,
+    links,
+    phase: solved ? "solved" : "playing",
+    puzzle: { ...puzzle, placements: kept },
+    solvedAt: solved ? (game.solvedAt ?? Date.now()) : null,
+  };
 };
 
 export class PuzzleRoom extends DurableObject<Env> {
@@ -160,7 +206,7 @@ export class PuzzleRoom extends DurableObject<Env> {
         return;
       }
       case "device": {
-        if (attachment.role === "tile" && this.game().phase === "lobby") {
+        if (attachment.role === "tile" && !this.inPuzzle(attachment.id)) {
           this.saveRoster(
             this.roster().map((t) =>
               t.id === attachment.id ? { device: message.device, id: t.id, secret: t.secret } : t,
@@ -179,6 +225,18 @@ export class PuzzleRoom extends DurableObject<Env> {
       case "reset": {
         if (attachment.role === "admin") {
           this.reset();
+        }
+        return;
+      }
+      case "enter": {
+        if (attachment.role === "tile") {
+          this.enter(attachment.id);
+        }
+        return;
+      }
+      case "remove": {
+        if (attachment.role === "admin") {
+          this.remove(message.id);
         }
         return;
       }
@@ -234,11 +292,7 @@ export class PuzzleRoom extends DurableObject<Env> {
       ws.close(CLOSE_CODE.rejected, "device id is used by another client");
       return;
     }
-    if (!known && this.game().phase !== "lobby") {
-      ws.close(CLOSE_CODE.rejected, "the game has already started");
-      return;
-    }
-    if (!known && roster.length >= PUZZLE_LIMITS.maxTiles) {
+    if (!known && this.connectedTileIds(ws).size >= PUZZLE_LIMITS.maxTiles) {
       ws.close(CLOSE_CODE.rejected, "room is full");
       return;
     }
@@ -250,7 +304,7 @@ export class PuzzleRoom extends DurableObject<Env> {
       }
     }
     const entry = { device: hello.device, id: hello.id, secret: hello.secret };
-    const keepSpec = known && this.game().phase !== "lobby";
+    const keepSpec = known && this.inPuzzle(hello.id);
     this.saveRoster(
       known ? roster.map((t) => (t.id === hello.id && !keepSpec ? entry : t)) : [...roster, entry],
     );
@@ -260,7 +314,7 @@ export class PuzzleRoom extends DurableObject<Env> {
 
   private leave(ws: WebSocket) {
     const attachment = readAttachment(ws);
-    if (attachment.role === "tile" && this.game().phase === "lobby") {
+    if (attachment.role === "tile" && !this.inPuzzle(attachment.id)) {
       const stillConnected = this.openSockets(ws).some((other) => {
         const a = readAttachment(other);
         return a.role === "tile" && a.id === attachment.id;
@@ -299,6 +353,86 @@ export class PuzzleRoom extends DurableObject<Env> {
       },
       solvedAt: null,
     });
+    this.broadcast();
+  }
+
+  private inPuzzle(id: string) {
+    return this.game().puzzle?.placements.some((p) => p.id === id) ?? false;
+  }
+
+  private enter(id: string) {
+    const game = this.game();
+    const roster = this.roster();
+    const joining = roster.find((t) => t.id === id);
+    if (!joining || !game.puzzle || game.puzzle.placements.some((p) => p.id === id)) {
+      return;
+    }
+    const connected = this.connectedTileIds();
+    const sameDevice = (device: TileDevice) =>
+      device.label === joining.device.label &&
+      device.resolution.width === joining.device.resolution.width &&
+      device.resolution.height === joining.device.resolution.height &&
+      device.spec.bodyWidthMm === joining.device.spec.bodyWidthMm &&
+      device.spec.bodyHeightMm === joining.device.spec.bodyHeightMm;
+    const absent = roster.find(
+      (t) =>
+        t.id !== id &&
+        !connected.has(t.id) &&
+        game.puzzle?.placements.some((p) => p.id === t.id) &&
+        sameDevice(t.device),
+    );
+    if (absent) {
+      const renamed = (other: string) => (other === absent.id ? id : other);
+      this.saveRoster(roster.filter((t) => t.id !== absent.id));
+      this.saveGame({
+        ...game,
+        links: addLinks(
+          [],
+          game.links.map((l) => ({ a: renamed(l.a), b: renamed(l.b) })),
+        ),
+        puzzle: {
+          ...game.puzzle,
+          placements: game.puzzle.placements.map((p) => ({ ...p, id: renamed(p.id) })),
+        },
+      });
+      this.broadcast();
+      return;
+    }
+    if (game.puzzle.placements.length >= PUZZLE_LIMITS.maxTiles) {
+      return;
+    }
+    const specs = new Map(roster.map((t) => [t.id, t.device.spec]));
+    this.saveGame({
+      ...game,
+      phase: "playing",
+      puzzle: {
+        ...game.puzzle,
+        placements: extendLayout(
+          { placements: game.puzzle.placements, specs },
+          { id, spec: joining.device.spec },
+          Math.random,
+        ),
+      },
+      solvedAt: null,
+    });
+    this.broadcast();
+  }
+
+  private remove(id: string) {
+    const game = this.game();
+    const roster = this.roster().filter((t) => t.id !== id);
+    this.saveRoster(roster);
+    for (const ws of this.openSockets()) {
+      const attachment = readAttachment(ws);
+      if (attachment.role === "tile" && attachment.id === id) {
+        ws.serializeAttachment({ role: "none" } satisfies Attachment);
+        ws.close(CLOSE_CODE.rejected, "removed by the admin");
+      }
+    }
+    if (game.puzzle?.placements.some((p) => p.id === id)) {
+      this.ctx.storage.kv.delete("pinches");
+      this.saveGame(withoutTile(game, game.puzzle, { id, roster }));
+    }
     this.broadcast();
   }
 
