@@ -1,3 +1,14 @@
+.root {
+  display: grid;
+  gap: 1rem;
+  width: 100%;
+  text-align: left;
+}
+
+.guide {
+  margin: 0;
+}
+
 .card {
   max-width: 100%;
   aspect-ratio: 85.6 / 53.98;
@@ -10,9 +21,11 @@
   display: grid;
   gap: 0.25rem;
   width: 100%;
+  font-weight: 700;
 }
 
 .slider {
   width: 100%;
   min-height: 2.75rem;
+  accent-color: var(--color-primary);
 }

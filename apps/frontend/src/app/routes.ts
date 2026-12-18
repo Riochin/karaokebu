@@ -7,6 +7,7 @@ export default [
   route("rooms/new", "routes/rooms-new.tsx"),
   route("rooms/:roomId", "routes/room.tsx"),
   route("puzzles/new", "routes/puzzles-new.tsx"),
+  route("puzzles/join", "routes/puzzles-join.tsx"),
   route("puzzles/:roomId", "routes/puzzle-tile.tsx"),
   route("puzzles/:roomId/admin", "routes/puzzle-admin.tsx"),
   route("streams/:streamId/publish", "routes/stream-publish.tsx"),

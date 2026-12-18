@@ -1,7 +1,7 @@
 import { useState } from "react";
 
 import styles from "#/pages/puzzle/ui/CardCalibration/CardCalibration.module.css";
-import { Button, Section } from "#/shared/ui/index.ts";
+import { Button } from "#/shared/ui/index.ts";
 
 type CardCalibrationProps = {
   initialWidthPx: number;
@@ -11,14 +11,13 @@ type CardCalibrationProps = {
 export const CardCalibration = ({ initialWidthPx, onConfirm }: CardCalibrationProps) => {
   const [widthPx, setWidthPx] = useState(initialWidthPx);
   return (
-    <Section title="カードを当てて画面の大きさを合わせる" align="start">
-      <p>
-        クレジットカードや交通系 IC
-        カードを横向きにして、左端を緑の枠の左端にそろえて画面に置いてください。枠の右端がカードの右端と重なるように、スライダーで幅を合わせます。
+    <div className={styles.root}>
+      <p className={styles.guide}>
+        交通系ICカードなどを横向きで枠の左端にそろえて置き、枠の右端がカードの右端に重なるように幅を合わせてください。
       </p>
       <div className={styles.card} style={{ width: `${widthPx}px` }} aria-hidden="true" />
       <label className={styles.field}>
-        枠の幅 ({widthPx.toFixed(1)} px)
+        枠の幅
         <input
           className={styles.slider}
           type="range"
@@ -32,12 +31,13 @@ export const CardCalibration = ({ initialWidthPx, onConfirm }: CardCalibrationPr
         />
       </label>
       <Button
+        variant="primary"
         onClick={() => {
           onConfirm(widthPx);
         }}
       >
         この幅で決める
       </Button>
-    </Section>
+    </div>
   );
 };

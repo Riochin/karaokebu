@@ -1,0 +1,32 @@
+import { redirect } from "react-router";
+
+import { createJoinScanner, PuzzleJoinPage, roomIdFromJoinText } from "#/pages/puzzle/index.ts";
+import { APP_NAME } from "#/shared/config/index.ts";
+
+import type { Route } from "./+types/puzzles-join";
+
+export const meta = () => [{ title: `部屋に参加する | ${APP_NAME}` }];
+
+export const action = async ({ request }: Route.ActionArgs) => {
+  const form = await request.formData();
+  const code = form.get("code");
+  const roomId = typeof code === "string" ? roomIdFromJoinText(code) : null;
+  if (roomId === null) {
+    return { rejected: true };
+  }
+  return redirect(`/puzzles/${roomId}`);
+};
+
+export const clientLoader = () => ({ scanner: createJoinScanner() });
+
+clientLoader.hydrate = true as const;
+
+export const shouldRevalidate = () => false;
+
+export const HydrateFallback = () => <p>参加の準備をしています…</p>;
+
+const PuzzlesJoin = ({ actionData, loaderData }: Route.ComponentProps) => (
+  <PuzzleJoinPage scanner={loaderData.scanner} rejected={actionData?.rejected ?? false} />
+);
+
+export default PuzzlesJoin;

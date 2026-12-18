@@ -11,6 +11,7 @@ describe("parsePuzzleClientMessage", () => {
     const tile = {
       device: {
         label: "iPhone",
+        resolution: { height: 2556, width: 1179 },
         sizeSource: "catalog",
         spec: { bodyHeightMm: 147, bodyWidthMm: 71, viewHeightMm: 120, viewWidthMm: 65 },
       },

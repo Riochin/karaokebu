@@ -22,8 +22,11 @@ const tileSpecSchema = z.object({
   viewWidthMm: mm,
 });
 
+const pixels = z.number().int().min(1).max(20_000);
+
 export const tileDeviceSchema = z.object({
   label: z.string().min(1).max(40),
+  resolution: z.object({ height: pixels, width: pixels }),
   sizeSource: z.enum(["catalog", "card", "estimate"]),
   spec: tileSpecSchema,
 });

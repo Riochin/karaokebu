@@ -2,11 +2,12 @@ import { data } from "react-router";
 import { roomIdSchema } from "room-protocol";
 
 import { createPublishController, StreamPublishPage } from "#/pages/stream-publish/index.ts";
+import { APP_NAME } from "#/shared/config/index.ts";
 
 import type { Route } from "./+types/stream-publish";
 
 export const meta = ({ params }: Route.MetaArgs) => [
-  { title: `映像配信 ${params.streamId} | karaokebu` },
+  { title: `映像配信 ${params.streamId} | ${APP_NAME}` },
 ];
 
 export const loader = ({ params }: Route.LoaderArgs) => {
