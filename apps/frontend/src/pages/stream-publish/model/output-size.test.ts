@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { fitOutput } from "#/pages/stream/model/output-size.ts";
+import { fitOutput } from "#/pages/stream-publish/model/output-size.ts";
 
 describe("fitOutput", () => {
   it("keeps small sources at their own size, rounded down to even pixels", () => {

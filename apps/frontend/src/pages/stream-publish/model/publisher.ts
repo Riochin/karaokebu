@@ -1,10 +1,13 @@
 import { z } from "zod";
 
-import { createFrameEncoder, isEncoderSupported } from "#/pages/stream/model/frame-encoder.ts";
-import { fitOutput, type Size } from "#/pages/stream/model/output-size.ts";
-import { openRelayTrack } from "#/pages/stream/model/relay-track.ts";
-import { encodeStreamFrame } from "#/pages/stream/model/stream-frame.ts";
-import { openVideoSource, type VideoSource } from "#/pages/stream/model/video-source.ts";
+import {
+  createFrameEncoder,
+  isEncoderSupported,
+} from "#/pages/stream-publish/model/frame-encoder.ts";
+import { fitOutput, type Size } from "#/pages/stream-publish/model/output-size.ts";
+import { openRelayTrack } from "#/pages/stream-publish/model/relay-track.ts";
+import { encodeStreamFrame } from "#/pages/stream-publish/model/stream-frame.ts";
+import { openVideoSource, type VideoSource } from "#/pages/stream-publish/model/video-source.ts";
 
 type EncodeStats = { frames: number; dropped: number; kbps: number };
 

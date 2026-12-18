@@ -1,7 +1,7 @@
 import { data } from "react-router";
 import { roomIdSchema } from "room-protocol";
 
-import { createPublisher, StreamPublishPage } from "#/pages/stream/index.ts";
+import { createPublisher, StreamPublishPage } from "#/pages/stream-publish/index.ts";
 
 import type { Route } from "./+types/stream-publish";
 

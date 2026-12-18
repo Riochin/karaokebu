@@ -1,6 +1,10 @@
 import * as Moq from "@moq/net";
 
-import { broadcastPath, RELAY_VERSIONS, VIDEO_TRACK } from "#/pages/stream/model/stream-frame.ts";
+import {
+  broadcastPath,
+  RELAY_VERSIONS,
+  VIDEO_TRACK,
+} from "#/pages/stream-publish/model/stream-frame.ts";
 
 type TrackFrame = { payload: Uint8Array; timestamp: Moq.Time.Timestamp };
 

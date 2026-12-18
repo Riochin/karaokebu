@@ -1,10 +1,10 @@
 import { useActionState, useSyncExternalStore } from "react";
 
-import { broadcastPath, VIDEO_TRACK } from "#/pages/stream/model/stream-frame.ts";
-import styles from "#/pages/stream/ui/StreamPublishPage/StreamPublishPage.module.css";
+import { broadcastPath, VIDEO_TRACK } from "#/pages/stream-publish/model/stream-frame.ts";
+import styles from "#/pages/stream-publish/ui/StreamPublishPage/StreamPublishPage.module.css";
 import { Button, Hint, LiveStatus, Section } from "#/shared/ui/index.ts";
 
-import type { Publisher } from "#/pages/stream/model/publisher.ts";
+import type { Publisher } from "#/pages/stream-publish/model/publisher.ts";
 
 type StreamPublishPageProps = {
   streamId: string;

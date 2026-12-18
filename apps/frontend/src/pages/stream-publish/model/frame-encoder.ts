@@ -1,5 +1,5 @@
-import type { Size } from "#/pages/stream/model/output-size.ts";
-import type { DecoderSetup, StreamFrame } from "#/pages/stream/model/stream-frame.ts";
+import type { Size } from "#/pages/stream-publish/model/output-size.ts";
+import type { DecoderSetup, StreamFrame } from "#/pages/stream-publish/model/stream-frame.ts";
 
 type FrameEncoderOptions = {
   output: Size;

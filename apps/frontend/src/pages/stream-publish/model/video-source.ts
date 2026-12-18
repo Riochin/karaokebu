@@ -1,6 +1,6 @@
-import { drawPattern } from "#/pages/stream/lib/draw-pattern.ts";
+import { drawPattern } from "#/pages/stream-publish/lib/draw-pattern.ts";
 
-import type { Size } from "#/pages/stream/model/output-size.ts";
+import type { Size } from "#/pages/stream-publish/model/output-size.ts";
 
 export type VideoSource = {
   image: CanvasImageSource;
