@@ -1,5 +1,5 @@
 import { data } from "react-router";
-import { roomIdSchema } from "room-protocol";
+import { streamIdSchema } from "room-protocol";
 
 import { createWatchController, StreamWatchPage } from "#/pages/stream-watch/index.ts";
 import { APP_NAME } from "#/shared/config/index.ts";
@@ -12,7 +12,7 @@ export const meta = ({ params }: Route.MetaArgs) => [
 ];
 
 export const loader = ({ params, request }: Route.LoaderArgs) => {
-  const streamId = roomIdSchema.safeParse(params.streamId);
+  const streamId = streamIdSchema.safeParse(params.streamId);
   if (!streamId.success) {
     throw data("Stream not found", { status: 404 });
   }

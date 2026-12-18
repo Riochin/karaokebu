@@ -8,6 +8,22 @@
   background: var(--gradient-fluid);
 }
 
+.ink {
+  color: transparent;
+  background: var(--texture-grain), var(--color-ink-fluid);
+  background-clip: text;
+  background-blend-mode: soft-light;
+  mix-blend-mode: color-dodge;
+}
+
+@media (prefers-contrast: more), (forced-colors: active) {
+  .ink {
+    color: var(--color-ink);
+    background: none;
+    mix-blend-mode: normal;
+  }
+}
+
 @media (forced-colors: active) {
   .backdrop {
     display: none;

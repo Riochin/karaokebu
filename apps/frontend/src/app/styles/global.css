@@ -2,6 +2,7 @@
 *::before,
 *::after {
   box-sizing: border-box;
+  cursor: default !important;
 }
 
 body {
@@ -55,6 +56,28 @@ body::before {
 [data-direction="back"]::view-transition-new(.screenEnter) {
   animation-name: screen-out;
   animation-direction: reverse;
+}
+
+::view-transition-new(.brandEnter) {
+  animation: 0.3s ease-out both brand-in;
+}
+
+::view-transition-old(.brandExit) {
+  animation: 0.3s ease-in both brand-out;
+}
+
+@keyframes brand-in {
+  from {
+    opacity: 0;
+    translate: 0 -4rem;
+  }
+}
+
+@keyframes brand-out {
+  to {
+    opacity: 0;
+    translate: 0 -4rem;
+  }
 }
 
 @keyframes screen-out {

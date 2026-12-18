@@ -7,7 +7,14 @@ import { CARD_SHORT_SIDE_MM } from "#/pages/puzzle/model/device-catalog.ts";
 import { CardCalibration } from "#/pages/puzzle/ui/CardCalibration/index.ts";
 import styles from "#/pages/puzzle/ui/PuzzleTilePage/PuzzleTilePage.module.css";
 import { APP_NAME } from "#/shared/config/index.ts";
-import { Button, ClayBadge, LiveStatus, Screen, VisuallyHidden } from "#/shared/ui/index.ts";
+import {
+  BackButton,
+  Button,
+  ClayBadge,
+  LiveStatus,
+  Screen,
+  VisuallyHidden,
+} from "#/shared/ui/index.ts";
 
 import type { TileClient } from "#/pages/puzzle/model/tile-client.ts";
 
@@ -41,6 +48,7 @@ export const PuzzleTilePage = ({ roomId, client }: PuzzleTilePageProps) => {
       {phase === "lobby" || !inPuzzle ? (
         <Screen
           step={step}
+          back={<BackButton to="/puzzles/join" />}
           heading={
             <>
               <VisuallyHidden as="h1">
@@ -105,7 +113,9 @@ export const PuzzleTilePage = ({ roomId, client }: PuzzleTilePageProps) => {
               }
             />
           )}
-          {tile.status === "rejected" && <p>The room is full, or you were removed.</p>}
+          {tile.status === "rejected" && (
+            <p className={styles.note}>The room is full, or you were removed.</p>
+          )}
           {step === "calibrate" && (
             <CardCalibration
               initialWidthPx={CARD_SHORT_SIDE_MM / tile.detection.size.mmPerPx}
@@ -118,7 +128,7 @@ export const PuzzleTilePage = ({ roomId, client }: PuzzleTilePageProps) => {
             phase === "lobby" &&
             tile.fullscreen === "unsupported" &&
             tile.detection.platform === "iPhone" && (
-              <p>
+              <p className={styles.note}>
                 To play full screen, tap Share, choose “Add to Home Screen”, then open it from
                 there.
               </p>

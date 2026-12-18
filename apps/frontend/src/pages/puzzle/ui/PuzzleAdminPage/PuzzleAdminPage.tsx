@@ -14,11 +14,12 @@ import { imageUrl, SAMPLE_IMAGES } from "#/pages/puzzle/model/images.ts";
 import { DeviceList } from "#/pages/puzzle/ui/DeviceList/index.ts";
 import { LayoutPreview } from "#/pages/puzzle/ui/LayoutPreview/index.ts";
 import styles from "#/pages/puzzle/ui/PuzzleAdminPage/PuzzleAdminPage.module.css";
+import { RoomCode } from "#/pages/puzzle/ui/RoomCode/index.ts";
 import {
+  BackButton,
   Button,
   ClayBadge,
   Disclosure,
-  LinkButton,
   LiveStatus,
   QrCode,
   Screen,
@@ -101,13 +102,26 @@ export const PuzzleAdminPage = ({ roomId, joinUrl, client }: PuzzleAdminPageProp
           </h1>
         )
       }
+      back={
+        view === "gather" ? (
+          <BackButton to="/" />
+        ) : view === "picture" ? (
+          <BackButton to="?" />
+        ) : (
+          <BackButton
+            onClick={() => {
+              client.reset();
+            }}
+          />
+        )
+      }
       actions={
         <>
           {view === "gather" && canStart && (
-            <LinkButton to="?step=picture" variant="primary">
+            <Button to="?step=picture" variant="primary">
               <ImageIcon weight="bold" aria-hidden="true" />
               Choose a picture
-            </LinkButton>
+            </Button>
           )}
           {view === "picture" && (
             <>
@@ -115,10 +129,6 @@ export const PuzzleAdminPage = ({ roomId, joinUrl, client }: PuzzleAdminPageProp
                 Start with {connected.length} phones
               </Button>
               <LiveStatus>{startMessage}</LiveStatus>
-              <LinkButton to="?">
-                <QrCodeIcon weight="bold" aria-hidden="true" />
-                Add a phone
-              </LinkButton>
             </>
           )}
           {(view === "playing" || view === "solved") && state?.puzzle && (
@@ -136,14 +146,6 @@ export const PuzzleAdminPage = ({ roomId, joinUrl, client }: PuzzleAdminPageProp
                 <ShuffleIcon weight="bold" aria-hidden="true" />
                 {view === "solved" ? "Play again" : "Shuffle and restart"}
               </Button>
-              <Button
-                onClick={() => {
-                  client.reset();
-                }}
-              >
-                <ImageIcon weight="bold" aria-hidden="true" />
-                Change picture
-              </Button>
             </form>
           )}
         </>
@@ -154,7 +156,7 @@ export const PuzzleAdminPage = ({ roomId, joinUrl, client }: PuzzleAdminPageProp
           <div className={styles.qr}>
             <QrCode value={joinUrl} label={`QR code for the join URL: ${joinUrl}`} />
           </div>
-          <p className={styles.code}>{roomId}</p>
+          <RoomCode roomId={roomId} />
           <DeviceList
             tiles={connected}
             onRemove={(id) => {
@@ -267,7 +269,7 @@ export const PuzzleAdminPage = ({ roomId, joinUrl, client }: PuzzleAdminPageProp
             <div className={styles.qr}>
               <QrCode value={joinUrl} label={`QR code for the join URL: ${joinUrl}`} />
             </div>
-            <p className={styles.code}>{roomId}</p>
+            <RoomCode roomId={roomId} />
           </Disclosure>
         </>
       )}
