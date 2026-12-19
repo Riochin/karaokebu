@@ -3,11 +3,16 @@
   display: grid;
   width: 11.5rem;
   padding: 2.5rem 0.625rem 0.5rem;
+  margin-top: auto;
   color: var(--color-ink);
   border: 2px solid currentcolor;
   border-top: 0;
   border-radius: 0 0 2rem 2rem;
   mask-image: linear-gradient(to bottom, transparent, var(--color-ink) 2.5rem);
+}
+
+:has(+ .phone) {
+  margin-top: auto;
 }
 
 .sheet {
