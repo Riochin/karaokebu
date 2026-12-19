@@ -1,28 +1,110 @@
-.note {
-  composes: ink from "#/shared/ui/FluidBackdrop/FluidBackdrop.module.css";
+.browser {
+  box-sizing: border-box;
   display: grid;
-  gap: 0.75rem;
-  justify-items: center;
+  gap: 0.5rem;
+  width: min(100%, 17rem);
+  padding: 0.75rem 0.75rem 0.25rem;
+  color: var(--color-ink);
+  background: var(--color-well);
+  border-radius: var(--radius-l);
 }
 
-.icon {
-  display: grid;
-  place-items: center;
-  width: 4rem;
-  height: 4rem;
-  color: var(--color-ink);
+.row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.625rem 0.875rem;
+  font-size: 0.875rem;
+  font-weight: 700;
   background: var(--color-glass);
   border-radius: var(--radius-m);
-  box-shadow: var(--shadow-glass);
 }
 
-.icon svg {
-  width: 2rem;
-  height: 2rem;
+.bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-around;
+  height: 2.75rem;
+}
+
+.browser svg {
+  flex: none;
+  width: 1.5rem;
+  height: 1.5rem;
+}
+
+.idle {
+  opacity: 0.4;
+}
+
+.share {
+  position: relative;
+  display: grid;
+}
+
+.finger {
+  position: absolute;
+  right: -0.625rem;
+  bottom: -0.5rem;
+  box-sizing: border-box;
+  width: 1.25rem;
+  height: 1.25rem;
+  background: var(--color-surface);
+  border: 1.5px solid var(--color-on-surface);
+  border-radius: 50%;
+  opacity: 0;
+  animation: tap 3.6s ease-in-out infinite;
+}
+
+.rowFinger {
+  composes: finger;
+  right: 0.375rem;
+  bottom: 0.125rem;
+  animation-delay: 1.5s;
+}
+
+@keyframes tap {
+  0%,
+  3% {
+    opacity: 0;
+    translate: 0.5rem 0.5rem;
+  }
+
+  11% {
+    opacity: 0.95;
+    scale: 1;
+    translate: 0 0;
+  }
+
+  17% {
+    opacity: 0.95;
+    scale: 0.8;
+    translate: 0 0;
+  }
+
+  23% {
+    opacity: 0.95;
+    scale: 1;
+    translate: 0 0;
+  }
+
+  31%,
+  100% {
+    opacity: 0;
+    translate: 0 0;
+  }
 }
 
 @media (forced-colors: active) {
-  .icon {
+  .browser,
+  .row {
     border: 2px solid CanvasText;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .finger {
+    animation: none;
   }
 }
