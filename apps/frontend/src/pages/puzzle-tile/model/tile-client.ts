@@ -27,6 +27,7 @@ import {
   drawScene,
   physicalInsets,
   physicalViewSize,
+  TRAIL_LIFE_MS,
   type Screen,
 } from "#/pages/puzzle-tile/model/render.ts";
 import {
@@ -133,6 +134,7 @@ export const createTileClient = (roomId: string) => {
   const clock = createServerClock();
   let media: { key: string; current: PuzzleMedia | null } | null = null;
   let stroke: { points: Vec[]; startAt: number } | null = null;
+  let trail: { x: number; y: number; at: number; first: boolean }[] = [];
   let enterTimer: ReturnType<typeof setTimeout> | null = null;
   const timers: { help?: ReturnType<typeof setTimeout> } = {};
   let helpDismissed = false;
@@ -425,6 +427,8 @@ export const createTileClient = (roomId: string) => {
           canvas.height = height;
         }
         const { judgement } = state;
+        const now = performance.now();
+        trail = trail.filter((point) => now - point.at < TRAIL_LIFE_MS);
         const own = judgement?.results.findLast((r) =>
           r.strokes.some((pinched) => pinched.deviceId === identity.id),
         );
@@ -441,6 +445,7 @@ export const createTileClient = (roomId: string) => {
           self,
           sinceSolvedMs: state.solvedAt === null ? null : clock.now() - state.solvedAt,
           specs: new Map(state.tiles.map((t) => [t.id, t.spec])),
+          trail: trail.map(({ at, ...point }) => ({ ...point, ageMs: now - at })),
         });
       };
       frame = requestAnimationFrame(loop);
@@ -477,6 +482,9 @@ export const createTileClient = (roomId: string) => {
         clientX,
         clientY,
       );
+      if (phase === "down" || stroke) {
+        trail.push({ at: performance.now(), first: phase === "down", x: clientX, y: clientY });
+      }
       if (phase === "down") {
         restartHelpTimer();
         stroke = { points: [point], startAt: clock.now() };
