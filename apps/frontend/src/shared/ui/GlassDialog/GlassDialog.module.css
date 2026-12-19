@@ -47,7 +47,7 @@
   padding-bottom: calc(7rem + env(safe-area-inset-bottom));
 }
 
-.close {
+button.close {
   position: fixed;
   bottom: calc(2rem + env(safe-area-inset-bottom));
   left: 50%;
