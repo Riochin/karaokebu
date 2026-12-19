@@ -14,5 +14,6 @@
   display: grid;
   grid-template-columns: subgrid;
   grid-column: 2 / 4;
-  text-align: left;
+  column-gap: 0.75rem;
+  text-align: center;
 }
