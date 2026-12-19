@@ -41,7 +41,7 @@ export type PublishSnapshot = {
   work: WorkStats | null;
 };
 
-const FRAME_RATE = 30;
+const FRAME_RATE = 60;
 
 const startFormSchema = z.object({ source: z.enum(["pattern", "screen", "camera", "file"]) });
 
