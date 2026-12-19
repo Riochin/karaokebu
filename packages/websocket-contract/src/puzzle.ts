@@ -14,6 +14,8 @@ export const PUZZLE_LIMITS = {
   sockets: 24,
 } as const;
 
+export const RESTART_COUNTDOWN_MS = 3000;
+
 const mm = z.number().min(10).max(600);
 const time = z.number().nonnegative();
 

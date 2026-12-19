@@ -112,6 +112,31 @@
   box-shadow: var(--shadow-clay);
 }
 
+.countdown {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  display: grid;
+  place-content: center;
+  pointer-events: none;
+}
+
+.countdownNumber {
+  display: grid;
+  place-items: center;
+  width: 10rem;
+  height: 10rem;
+  font-size: 6rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  color: var(--color-on-surface);
+  background: var(--gradient-clay);
+  border-radius: 50%;
+  box-shadow: var(--shadow-clay);
+  animation: pop-in 0.5s ease-out;
+}
+
 .bufferingText {
   padding: 0.25rem 1rem;
   margin: 0;
@@ -237,10 +262,15 @@
     opacity: 1;
     animation: fade-out 0.01s 10s forwards;
   }
+
+  .countdownNumber {
+    animation: none;
+  }
 }
 
 @media (forced-colors: active) {
   .notice,
+  .countdownNumber,
   .bufferingBadge,
   .bufferingText,
   .clearedText {

@@ -1,4 +1,11 @@
-import { countGroups, EDGES, generateLayout, isConnectedLayout, shrinkLayout } from "tiling-puzzle";
+import {
+  ARRANGEMENTS,
+  countGroups,
+  EDGES,
+  generateLayout,
+  isConnectedLayout,
+  shrinkLayout,
+} from "tiling-puzzle";
 import { PUZZLE_LIMITS, puzzleStateSchema, tileDeviceSchema } from "websocket-contract";
 import { z } from "zod";
 
@@ -25,18 +32,21 @@ export const rosterSchema = z.array(
 
 export type Roster = z.infer<typeof rosterSchema>;
 
-export const gameSchema = puzzleStateSchema.pick({
-  judgement: true,
-  links: true,
-  phase: true,
-  puzzle: true,
-  solvedAt: true,
-  streamStopped: true,
-});
+export const gameSchema = puzzleStateSchema
+  .pick({
+    judgement: true,
+    links: true,
+    phase: true,
+    puzzle: true,
+    solvedAt: true,
+    streamStopped: true,
+  })
+  .extend({ arrangement: z.enum(ARRANGEMENTS).default("packed") });
 
 export type Game = z.infer<typeof gameSchema>;
 
 export const LOBBY: Game = {
+  arrangement: "packed",
   judgement: null,
   links: [],
   phase: "lobby",
@@ -60,6 +70,7 @@ export const withoutTile = (
   }
   if (!isConnectedLayout(kept, specs)) {
     return {
+      arrangement: game.arrangement,
       judgement: null,
       links: [],
       phase: "playing",
@@ -69,8 +80,7 @@ export const withoutTile = (
           roster.flatMap((t) =>
             kept.some((p) => p.id === t.id) ? [{ id: t.id, spec: t.device.spec }] : [],
           ),
-          Math.random,
-          puzzle.mediaAspect,
+          { arrangement: game.arrangement, mediaAspect: puzzle.mediaAspect, random: Math.random },
         ),
       },
       solvedAt: null,

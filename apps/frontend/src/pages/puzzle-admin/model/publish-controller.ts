@@ -256,11 +256,14 @@ export const createPublishController = (roomId: string) => {
           return;
         }
         const { capture, output } = session;
-        const height = Math.round((capture.size.height * canvas.width) / capture.size.width);
-        if (canvas.height !== height) {
+        const shown = Math.round(canvas.clientWidth * window.devicePixelRatio);
+        const width = shown === 0 ? canvas.width : Math.min(capture.size.width, shown);
+        const height = Math.round((capture.size.height * width) / capture.size.width);
+        if (canvas.width !== width || canvas.height !== height) {
+          canvas.width = width;
           canvas.height = height;
         }
-        ctx.drawImage(output(), 0, 0, canvas.width, canvas.height);
+        ctx.drawImage(output(), 0, 0, width, height);
       });
       return () => {
         cancelAnimationFrame(frame);

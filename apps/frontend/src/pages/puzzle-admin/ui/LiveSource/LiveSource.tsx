@@ -53,7 +53,6 @@ export const LiveSource = ({
             publisher={publisher}
             publishing={publishing}
             label={source === "camera" ? "Camera preview" : "Video preview"}
-            resolution={640}
             crops={cropsShown}
           >
             {crops === "toggle" && (

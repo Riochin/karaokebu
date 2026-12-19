@@ -472,8 +472,9 @@ export class PuzzleRoom extends DurableObject<PuzzleRoomEnv> {
   private broadcast(exclude?: WebSocket) {
     const sockets = this.openSockets(exclude);
     const connected = this.connectedTileIds(exclude);
+    const { arrangement: _arrangement, ...game } = this.game();
     const state: PuzzleState = {
-      ...this.game(),
+      ...game,
       adminConnected: sockets.some((ws) => readAttachment(ws).role === "admin"),
       tiles: this.roster().map(
         ({ device: { label, resolution, sizeSource, spec }, id, ready }) => ({

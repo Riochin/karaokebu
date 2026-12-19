@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   MOQ_RELAY_URL,
   parsePuzzleServerMessage,
+  RESTART_COUNTDOWN_MS,
   type PuzzleServerMessage,
   type TileDevice,
 } from "websocket-contract";
@@ -273,6 +274,23 @@ describe("PuzzleRoom stream plan", () => {
     reading.send({ type: "ready" });
     admin.send(start);
     expect(admin.ws.last("state")?.phase).toBe("playing");
+  });
+
+  it("starts at once from the lobby and three seconds later when a game is already running", () => {
+    const room = openRoom();
+    const admin = room.admin();
+    room.tile(1);
+    room.tile(2);
+    admin.send(start);
+    expect(admin.ws.last("state")?.puzzle?.startedAt).toBe(10_200);
+
+    vi.setSystemTime(20_000);
+    admin.send(start);
+    expect(admin.ws.last("state")?.puzzle?.startedAt).toBe(20_000 + RESTART_COUNTDOWN_MS);
+
+    admin.send({ type: "reset" });
+    admin.send(start);
+    expect(admin.ws.last("state")?.puzzle?.startedAt).toBe(20_000);
   });
 
   it("keeps a tile out of a running game until it has finished the guide", () => {

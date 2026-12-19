@@ -276,7 +276,7 @@ export const PuzzleAdminPage = ({
                   disabled={!canStart}
                   icon={<ShuffleIcon weight="bold" aria-hidden="true" />}
                 >
-                  {view === "solved" ? "Play again" : "Shuffle"}
+                  {view === "solved" ? "Shuffle and replay!" : "Shuffle"}
                 </Button>
               </form>
             )}
