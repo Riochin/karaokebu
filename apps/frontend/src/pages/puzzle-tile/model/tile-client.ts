@@ -10,6 +10,7 @@ import {
 import { z } from "zod";
 
 import { mediaUrl, socketUrl } from "#/entities/puzzle/index.ts";
+import { createCountdown } from "#/pages/puzzle-tile/model/countdown.ts";
 import {
   CARD_SHORT_SIDE_MM,
   detectDevice,
@@ -48,6 +49,7 @@ export type TileSnapshot = {
   detection: Detection;
   device: TileDevice;
   mediaStatus: "none" | "loading" | "ready" | "error";
+  countdown: number | null;
   fullscreen: "unsupported" | "on" | "off" | "standalone";
   screenAngle: number;
   guided: boolean;
@@ -162,6 +164,7 @@ export const createTileClient = (roomId: string) => {
 
   const initialDetection = resolveDetection();
   const store = createStore<TileSnapshot>({
+    countdown: null,
     detection: initialDetection,
     device: deviceFor(initialDetection),
     fullscreen: fullscreenState(),
@@ -267,6 +270,13 @@ export const createTileClient = (roomId: string) => {
     );
   };
 
+  const countdown = createCountdown(clock.now, (seconds) => {
+    update({ countdown: seconds });
+    if (seconds !== null) {
+      playFeedback("touch");
+    }
+  });
+
   const handleMessage = (message: PuzzleServerMessage) => {
     if (message.type === "pong") {
       clock.receive(message);
@@ -282,6 +292,7 @@ export const createTileClient = (roomId: string) => {
       const { type: _type, ...state } = message;
       const previous = store.getSnapshot().state;
       update({ state });
+      countdown.sync(state.puzzle?.startedAt ?? 0);
       if (previous && state.solvedAt !== null && previous.solvedAt === null) {
         playFeedback("solved");
       } else if (previous && state.judgement && state.judgement.at !== previous.judgement?.at) {
@@ -333,6 +344,7 @@ export const createTileClient = (roomId: string) => {
             ? { state: null, status, stream: null }
             : { status },
         );
+        countdown.sync(store.getSnapshot().state?.puzzle?.startedAt ?? 0);
       },
       parse: parsePuzzleServerMessage,
       url: () => socketUrl(roomId),
@@ -364,6 +376,7 @@ export const createTileClient = (roomId: string) => {
       if (enterTimer !== null) {
         clearTimeout(enterTimer);
       }
+      countdown.stop();
       document.removeEventListener("visibilitychange", acquireWakeLock);
       wakeLock?.release().catch(() => {});
     };
@@ -418,6 +431,12 @@ export const createTileClient = (roomId: string) => {
         if (canvas.width !== width || canvas.height !== height) {
           canvas.width = width;
           canvas.height = height;
+        }
+        if (clock.now() < state.puzzle.startedAt) {
+          ctx.setTransform(1, 0, 0, 1, 0, 0);
+          ctx.fillStyle = "#000";
+          ctx.fillRect(0, 0, width, height);
+          return;
         }
         const { judgement } = state;
         const now = performance.now();
