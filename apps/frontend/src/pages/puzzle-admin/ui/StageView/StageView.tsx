@@ -16,9 +16,17 @@ type StageViewProps = {
   label: string;
   crops: boolean;
   children?: ReactNode;
+  footer?: ReactNode;
 };
 
-export const StageView = ({ publisher, publishing, label, crops, children }: StageViewProps) => {
+export const StageView = ({
+  publisher,
+  publishing,
+  label,
+  crops,
+  children,
+  footer,
+}: StageViewProps) => {
   const [drag, setDrag] = useState<{
     anchor: Vec;
     crops: readonly TileCrop[];
@@ -33,7 +41,10 @@ export const StageView = ({ publisher, publishing, label, crops, children }: Sta
     <div className={styles.area}>
       <div
         className={styles.stage}
-        style={{ aspectRatio: aspect, width: `min(100cqw, 100cqh * ${aspect})` }}
+        style={{
+          aspectRatio: aspect,
+          width: `min(100cqw, (100cqh - var(--stage-reserve, 0px)) * ${aspect})`,
+        }}
         data-camera-off={publishing.kind === "camera" && publishing.paused ? "" : undefined}
       >
         <canvas ref={publisher.attachSourcePreview} className={styles.preview} aria-label={label} />
@@ -90,6 +101,7 @@ export const StageView = ({ publisher, publishing, label, crops, children }: Sta
         )}
         <div className={styles.actions}>{children}</div>
       </div>
+      {footer}
     </div>
   );
 };
