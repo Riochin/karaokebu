@@ -118,7 +118,7 @@ const placeTiles = (
   return normalize(placed);
 };
 
-const SEARCH_VISITS = 100_000;
+const SEARCH_VISITS = 20_000;
 
 const packTiles = (tiles: readonly LayoutTile[], random: () => number): Placement[] | null => {
   const cells = tiles.map(({ spec }) => ({
