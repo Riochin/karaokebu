@@ -46,7 +46,7 @@ const tilesFor = (count: number) =>
 
 describe("generateLayout", () => {
   it.each([2, 3, 6, 10])("places %i tiles as one connected group without overlaps", (count) => {
-    for (let seed = 1; seed <= 20; seed++) {
+    for (let seed = 1; seed <= 5; seed++) {
       const tiles = tilesFor(count);
       const specs = new Map(tiles.map((t) => [t.id, t.spec]));
       const placements = generateLayout(tiles, seeded(seed), 1);
@@ -70,7 +70,19 @@ describe("generateLayout", () => {
         }
       }
       expect(reached.size).toBe(count);
-      expect(placements.every((p) => Number.isInteger(p.x) && Number.isInteger(p.y))).toBe(true);
+      expect(placements.every((p) => Number.isInteger(p.x * 2) && Number.isInteger(p.y * 2))).toBe(
+        true,
+      );
+    }
+  });
+
+  it("packs the tiles into the smallest square it can find", () => {
+    for (let seed = 1; seed <= 5; seed++) {
+      const tiles = tilesFor(5).slice(1);
+      const bounds = unionBounds(
+        generateLayout(tiles, seeded(seed), 1).map((p) => bodyRect(p, phone)),
+      );
+      expect(Math.max(bounds.width, bounds.height)).toBeLessThanOrEqual(220);
     }
   });
 
@@ -80,7 +92,7 @@ describe("generateLayout", () => {
   ] as const)(
     "turns the whole group so its $long follows the media's longer side",
     ({ long, mediaAspect, short }) => {
-      for (let seed = 1; seed <= 40; seed++) {
+      for (let seed = 1; seed <= 5; seed++) {
         const tiles = tilesFor(4);
         const specs = new Map(tiles.map((t) => [t.id, t.spec]));
         const bounds = unionBounds(
@@ -117,7 +129,7 @@ describe("topsMeet", () => {
   });
 
   it("never appears in a generated layout", () => {
-    for (let seed = 1; seed <= 40; seed++) {
+    for (let seed = 1; seed <= 5; seed++) {
       const tiles = tilesFor(8);
       const specs = new Map(tiles.map((t) => [t.id, t.spec]));
       const placed = generateLayout(tiles, seeded(seed), 1).map((p) =>

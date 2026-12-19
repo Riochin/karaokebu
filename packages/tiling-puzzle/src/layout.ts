@@ -15,6 +15,7 @@ import {
   type Rect,
   type TileSpec,
 } from "#/geometry.ts";
+import { packRects } from "#/packing.ts";
 
 export type LayoutTile = { id: string; spec: TileSpec };
 
@@ -117,6 +118,36 @@ const placeTiles = (
   return normalize(placed);
 };
 
+const SEARCH_VISITS = 100_000;
+
+const packTiles = (tiles: readonly LayoutTile[], random: () => number): Placement[] | null => {
+  const cells = tiles.map(({ spec }) => ({
+    height: Math.ceil(spec.bodyHeightMm),
+    width: Math.ceil(spec.bodyWidthMm),
+  }));
+  const { rects } = packRects(cells, SEARCH_VISITS);
+  const combinations = 2 ** tiles.length;
+  const first = Math.floor(random() * combinations);
+  for (let step = 0; step < combinations; step++) {
+    const flips = (first + step) % combinations;
+    const placed = tiles.map(({ id, spec }, i): Placed => {
+      const { rotation, x, y } = rects[i];
+      const { height, width } = cells[i];
+      const placement: Placement = {
+        id,
+        rotation: ROTATIONS[rotation / 90 + (Math.floor(flips / 2 ** i) % 2) * 2],
+        x: x + (rotation === 90 ? height : width) / 2,
+        y: y + (rotation === 90 ? width : height) / 2,
+      };
+      return { placement, rect: bodyRect(placement, spec) };
+    });
+    if (placed.every((a, i) => placed.slice(i + 1).every((b) => !topsMeet(a, b)))) {
+      return normalize(placed);
+    }
+  }
+  return null;
+};
+
 const placedFrom = (
   placements: readonly Placement[],
   specs: ReadonlyMap<string, TileSpec>,
@@ -145,11 +176,8 @@ export const generateLayout = (
   mediaAspect: number,
 ): Placement[] => {
   const specs = new Map(tiles.map((t) => [t.id, t.spec]));
-  const upright = placeTiles(
-    [],
-    tiles.toSorted(() => random() - 0.5),
-    random,
-  );
+  const shuffled = tiles.toSorted(() => random() - 0.5);
+  const upright = packTiles(shuffled, random) ?? placeTiles([], shuffled, random);
   const turned = normalize(
     placedFrom(
       upright.map(({ id, rotation, x, y }) => ({
