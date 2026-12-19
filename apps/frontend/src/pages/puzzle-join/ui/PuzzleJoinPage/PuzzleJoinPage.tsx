@@ -152,9 +152,7 @@ export const PuzzleJoinPage = ({ scanner, numpad, rejection }: PuzzleJoinPagePro
           <p id={errorId} className={styles.error} role="alert">
             {rejection &&
               !alerted &&
-              { invalid: "That code isn't valid", missing: "No room has that code" }[
-                rejection.rejected
-              ]}
+              { invalid: "That code isn't valid", missing: "Wrong number!" }[rejection.rejected]}
           </p>
           <dialog ref={padRef} className={styles.pad} aria-labelledby={padTitleId}>
             <h2 id={padTitleId} className={styles.padTitle}>
@@ -221,11 +219,11 @@ export const PuzzleJoinPage = ({ scanner, numpad, rejection }: PuzzleJoinPagePro
             className={styles.pad}
           >
             <h2 id={alertTitleId} className={styles.padTitle}>
-              No room has that code
+              Wrong number!
             </h2>
             <form method="dialog">
-              <Button type="submit" variant="primary">
-                OK
+              <Button type="submit" className={styles.alertClose} aria-label="Close">
+                <XIcon weight="bold" aria-hidden="true" />
               </Button>
             </form>
           </dialog>
