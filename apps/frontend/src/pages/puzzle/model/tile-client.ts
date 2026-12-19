@@ -1,14 +1,13 @@
 import { hc } from "hono/client";
-import { CLOSE_CODE } from "room-protocol";
+import { pinchEdge, type Vec } from "tiling-puzzle";
 import {
+  CLOSE_CODE,
   parsePuzzleServerMessage,
-  pinchEdge,
   type PuzzleClientMessage,
   type PuzzleServerMessage,
   type PuzzleState,
   type TileDevice,
-  type Vec,
-} from "tiling-puzzle";
+} from "websocket-contract";
 import { z } from "zod";
 
 import {

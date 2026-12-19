@@ -1,7 +1,8 @@
 import { z } from "zod";
 
-import { EDGES, ROTATIONS } from "#/geometry.ts";
-import { PINCH_OUTCOMES } from "#/pinch.ts";
+const EDGES = ["top", "right", "bottom", "left"] as const;
+const ROTATIONS = [0, 90, 180, 270] as const;
+const PINCH_OUTCOMES = ["linked", "flipped", "apart", "alone"] as const;
 
 export const PUZZLE_LIMITS = {
   imageBytes: 1_500_000,

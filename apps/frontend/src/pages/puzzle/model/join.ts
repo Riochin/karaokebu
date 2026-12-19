@@ -1,4 +1,4 @@
-import { roomIdSchema } from "room-protocol";
+import { roomIdSchema } from "websocket-contract";
 
 export type JoinScannerSnapshot = {
   camera: "idle" | "starting" | "scanning" | "unavailable";

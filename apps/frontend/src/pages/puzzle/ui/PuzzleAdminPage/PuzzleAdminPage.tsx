@@ -11,7 +11,8 @@ import {
   XIcon,
 } from "@phosphor-icons/react";
 import { Link, useSearchParams } from "react-router";
-import { countGroups, PUZZLE_LIMITS } from "tiling-puzzle";
+import { countGroups } from "tiling-puzzle";
+import { PUZZLE_LIMITS } from "websocket-contract";
 
 import { mediaUrl, SAMPLE_IMAGES } from "#/pages/puzzle/model/media.ts";
 import { DeviceList } from "#/pages/puzzle/ui/DeviceList/index.ts";

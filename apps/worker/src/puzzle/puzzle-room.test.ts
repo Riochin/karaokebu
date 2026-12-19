@@ -1,5 +1,9 @@
-import { parsePuzzleServerMessage, type PuzzleServerMessage, type TileDevice } from "tiling-puzzle";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  parsePuzzleServerMessage,
+  type PuzzleServerMessage,
+  type TileDevice,
+} from "websocket-contract";
 
 import { PuzzleRoom } from "#/puzzle/puzzle-room.ts";
 

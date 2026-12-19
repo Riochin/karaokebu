@@ -1,5 +1,5 @@
 import { data, type ShouldRevalidateFunctionArgs } from "react-router";
-import { roomIdSchema } from "room-protocol";
+import { roomIdSchema } from "websocket-contract";
 
 import { createAdminClient, PuzzleAdminPage } from "#/pages/puzzle/index.ts";
 import { APP_NAME } from "#/shared/config/index.ts";

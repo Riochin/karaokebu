@@ -1,6 +1,5 @@
 import { Hono } from "hono";
-import { roomIdSchema } from "room-protocol";
-import { PUZZLE_LIMITS } from "tiling-puzzle";
+import { PUZZLE_LIMITS, roomIdSchema } from "websocket-contract";
 import { z } from "zod";
 
 import { validator } from "#/lib/validator.ts";

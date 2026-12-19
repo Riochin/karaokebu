@@ -1,14 +1,14 @@
 import { hc } from "hono/client";
-import { CLOSE_CODE } from "room-protocol";
 import {
+  CLOSE_CODE,
+  type ImageChoice,
   imageChoiceSchema,
   parsePuzzleServerMessage,
   PUZZLE_LIMITS,
-  type ImageChoice,
   type PuzzleClientMessage,
   type PuzzleServerMessage,
   type PuzzleState,
-} from "tiling-puzzle";
+} from "websocket-contract";
 import { z } from "zod";
 
 import { loadImage, uploadUrl } from "#/pages/puzzle/model/media.ts";
