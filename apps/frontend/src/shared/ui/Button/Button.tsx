@@ -52,7 +52,7 @@ export const Button = ({
         {icon && <span className={styles.icon}>{icon}</span>}
         {children}
       </span>
-      {pending && <Spinner className={styles.spinner} />}
+      <Spinner className={styles.spinner} />
     </button>
   ) : (
     <Link
@@ -69,7 +69,7 @@ export const Button = ({
         {icon && <span className={styles.icon}>{icon}</span>}
         {children}
       </span>
-      {navigating && <Spinner className={styles.spinner} />}
+      <Spinner className={styles.spinner} />
     </Link>
   );
 };
