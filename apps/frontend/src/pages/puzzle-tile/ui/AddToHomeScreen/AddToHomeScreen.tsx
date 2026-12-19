@@ -12,7 +12,7 @@ import styles from "#/pages/puzzle-tile/ui/AddToHomeScreen/AddToHomeScreen.modul
 export const AddToHomeScreen = () => (
   <div className={styles.guide}>
     <p className={styles.lead}>
-      For a bigger screen... <span aria-hidden="true">↓</span>
+      To go full screen... <span aria-hidden="true">↓</span>
     </p>
     <div
       className={styles.phone}
