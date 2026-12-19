@@ -115,6 +115,7 @@ export const attachFluidCanvas = (canvas: HTMLCanvasElement) => {
   const resolution = gl.getUniformLocation(program, "resolution");
   const time = gl.getUniformLocation(program, "time");
   const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+  const timeOffset = Math.random() * 1000;
   let frame = 0;
   let drawnAt = 0;
 
@@ -124,7 +125,7 @@ export const attachFluidCanvas = (canvas: HTMLCanvasElement) => {
       return;
     }
     drawnAt = now;
-    gl.uniform1f(time, reducedMotion.matches ? 0 : now / 1000);
+    gl.uniform1f(time, timeOffset + (reducedMotion.matches ? 0 : now / 1000));
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   };
   const restart = () => {
