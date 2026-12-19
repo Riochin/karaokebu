@@ -28,6 +28,7 @@ export {
 export {
   addLinks,
   countGroups,
+  ownPinches,
   resolvePinches,
   type Link,
   type PinchOutcome,

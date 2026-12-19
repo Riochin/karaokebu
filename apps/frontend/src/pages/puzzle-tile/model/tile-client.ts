@@ -1,4 +1,4 @@
-import { pinchEdge, type Vec } from "tiling-puzzle";
+import { ownPinches, pinchEdge, type Vec } from "tiling-puzzle";
 import {
   CLOSE_CODE,
   parsePuzzleServerMessage,
@@ -133,8 +133,8 @@ export const createTileClient = (roomId: string) => {
   let socket: RealtimeSocket<PuzzleClientMessage> | null = null;
   const clock = createServerClock();
   let media: { key: string; current: PuzzleMedia | null } | null = null;
-  let stroke: { points: Vec[]; startAt: number } | null = null;
-  let trail: { x: number; y: number; at: number; first: boolean }[] = [];
+  const strokes = new Map<number, { points: Vec[]; startAt: number; x: number; y: number }>();
+  let trail: { x: number; y: number; fromX: number; fromY: number; at: number }[] = [];
   let enterTimer: ReturnType<typeof setTimeout> | null = null;
 
   const resolveDetection = () => {
@@ -279,9 +279,7 @@ export const createTileClient = (roomId: string) => {
       if (previous && state.solvedAt !== null && previous.solvedAt === null) {
         playFeedback("solved");
       } else if (previous && state.judgement && state.judgement.at !== previous.judgement?.at) {
-        const own = state.judgement.results.findLast((r) =>
-          r.strokes.some((pinched) => pinched.deviceId === identity.id),
-        );
+        const own = ownPinches(state.judgement.results, identity.id);
         if (own) {
           playFeedback(own.outcome === "linked" ? "linked" : "missed");
         }
@@ -361,12 +359,7 @@ export const createTileClient = (roomId: string) => {
     };
   });
 
-  const finishStroke = () => {
-    const current = stroke;
-    stroke = null;
-    if (!current) {
-      return;
-    }
+  const finishStroke = (current: { points: Vec[]; startAt: number }) => {
     const { detection, fullscreen } = store.getSnapshot();
     const { mmPerPx } = detection.size;
     const screenNow = currentScreen(mmPerPx);
@@ -419,17 +412,10 @@ export const createTileClient = (roomId: string) => {
         const { judgement } = state;
         const now = performance.now();
         trail = trail.filter((point) => now - point.at < TRAIL_LIFE_MS);
-        const own = judgement?.results.findLast((r) =>
-          r.strokes.some((pinched) => pinched.deviceId === identity.id),
-        );
-        const ownEdge = own?.strokes.find((pinched) => pinched.deviceId === identity.id)?.edge;
+        const own = judgement && ownPinches(judgement.results, identity.id);
         drawScene(ctx, view, {
-          links: state.links,
           media: media?.current?.frame(clock.now() - state.puzzle.startedAt) ?? null,
-          pinch:
-            judgement && own && ownEdge
-              ? { edge: ownEdge, outcome: own.outcome, sinceMs: clock.now() - judgement.at }
-              : null,
+          pinch: judgement && own ? { ...own, sinceMs: clock.now() - judgement.at } : null,
           placements: state.puzzle.placements,
           reducedMotion: reducedMotion.matches,
           self,
@@ -463,31 +449,40 @@ export const createTileClient = (roomId: string) => {
     },
     getSnapshot: store.getSnapshot,
     subscribe,
-    trackPointer: (phase: "down" | "move" | "up" | "cancel", clientX: number, clientY: number) => {
+    trackPointer: (
+      phase: "down" | "move" | "up" | "cancel",
+      { pointerId, clientX, clientY }: { pointerId: number; clientX: number; clientY: number },
+    ) => {
       const point = cssToPhysicalMm(
         currentScreen(store.getSnapshot().detection.size.mmPerPx),
         clientX,
         clientY,
       );
-      if (phase === "down" || stroke) {
-        trail.push({ at: performance.now(), first: phase === "down", x: clientX, y: clientY });
-      }
-      if (phase === "down") {
-        playFeedback("touch");
-        stroke = { points: [point], startAt: clock.now() };
-        return;
-      }
+      const stroke =
+        phase === "down"
+          ? { points: [], startAt: clock.now(), x: clientX, y: clientY }
+          : strokes.get(pointerId);
       if (!stroke) {
         return;
       }
+      trail.push({
+        at: performance.now(),
+        fromX: stroke.x,
+        fromY: stroke.y,
+        x: clientX,
+        y: clientY,
+      });
       const kept =
         stroke.points.length >= 1500
           ? [...stroke.points.slice(0, 50), ...stroke.points.slice(-1000)]
           : stroke.points;
-      stroke.points = [...kept, point];
-      if (phase !== "move") {
+      strokes.set(pointerId, { ...stroke, points: [...kept, point], x: clientX, y: clientY });
+      if (phase === "down") {
+        playFeedback("touch");
+      } else if (phase !== "move") {
+        strokes.delete(pointerId);
         unlockFeedback();
-        finishStroke();
+        finishStroke({ ...stroke, points: [...kept, point] });
       }
     },
   };
