@@ -33,8 +33,10 @@ export const PuzzleJoinPage = ({ scanner, numpad, rejection }: PuzzleJoinPagePro
   const [code, setCode] = useState("");
   const [answered, setAnswered] = useState(rejection);
   const [attempt, setAttempt] = useState(0);
+  const [retyped, setRetyped] = useState(false);
   if (rejection !== answered) {
     setAnswered(rejection);
+    setRetyped(false);
     if (rejection?.rejected === "missing") {
       setCode("");
       setAttempt(attempt + 1);
@@ -137,10 +139,11 @@ export const PuzzleJoinPage = ({ scanner, numpad, rejection }: PuzzleJoinPagePro
               pattern="[0-9]*"
               autoComplete="off"
               enterKeyHint="go"
-              aria-invalid={rejection !== null && !alerted}
+              aria-invalid={rejection !== null && !alerted && !retyped}
               aria-describedby={errorId}
               value={code}
               onChange={(event) => {
+                setRetyped(true);
                 setCode(event.currentTarget.value.replaceAll(/\D/g, "").slice(0, 4));
               }}
               onClick={() => {
@@ -150,7 +153,12 @@ export const PuzzleJoinPage = ({ scanner, numpad, rejection }: PuzzleJoinPagePro
               }}
             />
           </div>
-          <p id={errorId} className={styles.error} role="alert">
+          <p
+            id={errorId}
+            className={styles.error}
+            role="alert"
+            data-shown={rejection && !alerted && !retyped ? "" : undefined}
+          >
             {rejection &&
               !alerted &&
               { invalid: "That code isn't valid", missing: "Wrong number!" }[rejection.rejected]}

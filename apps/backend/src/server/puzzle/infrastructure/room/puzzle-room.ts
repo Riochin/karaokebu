@@ -109,7 +109,7 @@ export class PuzzleRoom extends DurableObject<PuzzleRoomEnv> {
     this.ctx.acceptWebSocket(server);
     server.serializeAttachment({ role: "none" } satisfies Attachment);
     if (full) {
-      server.close(CLOSE_CODE.rejected, "room is full");
+      server.close(CLOSE_CODE.full, "room is full");
     }
     return new Response(null, { status: 101, webSocket: client });
   }
@@ -243,12 +243,12 @@ export class PuzzleRoom extends DurableObject<PuzzleRoomEnv> {
         this.broadcast(exclude);
       },
       connectedTileIds: () => this.connectedTileIds(exclude),
-      disconnectTile: (id, reason) => {
+      disconnectTile: (id) => {
         for (const ws of this.openSockets()) {
           const attachment = readAttachment(ws);
           if (attachment.role === "tile" && attachment.id === id) {
             ws.serializeAttachment({ role: "none" } satisfies Attachment);
-            ws.close(CLOSE_CODE.rejected, reason);
+            ws.close(CLOSE_CODE.removed, "removed by the admin");
           }
         }
       },
@@ -422,7 +422,10 @@ export class PuzzleRoom extends DurableObject<PuzzleRoomEnv> {
   private joinTile(ws: WebSocket, hello: Extract<PuzzleClientMessage, { role: "tile" }>) {
     const joined = new JoinTileUsecase(this.room(ws)).execute(hello);
     if (!joined.ok) {
-      ws.close(CLOSE_CODE.rejected, joined.reason);
+      ws.close(
+        joined.reason === "room is full" ? CLOSE_CODE.full : CLOSE_CODE.rejected,
+        joined.reason,
+      );
       return;
     }
     for (const other of this.openSockets(ws)) {

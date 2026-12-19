@@ -1,0 +1,4 @@
+.message {
+  composes: ink from "#/shared/ui/FluidBackdrop/FluidBackdrop.module.css";
+  font-weight: 700;
+}

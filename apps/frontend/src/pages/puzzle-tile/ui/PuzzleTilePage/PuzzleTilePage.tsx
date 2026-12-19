@@ -5,6 +5,7 @@ import { ownPinches } from "tiling-puzzle";
 import { PUZZLE_LIMITS } from "websocket-contract";
 
 import { CARD_SHORT_SIDE_MM } from "#/pages/puzzle-tile/model/device-catalog.ts";
+import { AddToHomeScreen } from "#/pages/puzzle-tile/ui/AddToHomeScreen/index.ts";
 import { CardCalibration } from "#/pages/puzzle-tile/ui/CardCalibration/index.ts";
 import styles from "#/pages/puzzle-tile/ui/PuzzleTilePage/PuzzleTilePage.module.css";
 import { APP_NAME } from "#/shared/config/index.ts";
@@ -36,6 +37,7 @@ export const PuzzleTilePage = ({ roomId, client }: PuzzleTilePageProps) => {
   const judgement = tile.state?.judgement;
   const ownResult = judgement && ownPinches(judgement.results, client.deviceId);
   const full = (tile.state?.puzzle?.placements.length ?? 0) >= PUZZLE_LIMITS.maxTiles;
+  const refused = tile.status === "rejected" || tile.status === "full" || tile.status === "removed";
   const step =
     tile.status === "open"
       ? tile.fullscreen === "off"
@@ -64,9 +66,11 @@ export const PuzzleTilePage = ({ roomId, client }: PuzzleTilePageProps) => {
                     calibrate: "Adjust to your student ID",
                     connecting: {
                       connecting: "Joining the room…",
+                      full: "Couldn't join",
                       open: "",
                       reconnecting: "Reconnecting…",
-                      rejected: "Couldn't join the room",
+                      rejected: "Couldn't join",
+                      removed: "Couldn't join",
                       replaced: "Open in another tab",
                     }[tile.status],
                     fullscreen: "Go full screen to start",
@@ -125,24 +129,27 @@ export const PuzzleTilePage = ({ roomId, client }: PuzzleTilePageProps) => {
                   ? phase === "lobby"
                     ? "success"
                     : "waiting"
-                  : step === "connecting"
-                    ? "waiting"
-                    : "primary"
+                  : refused
+                    ? "danger"
+                    : step === "connecting"
+                      ? "waiting"
+                      : "primary"
               }
               icon={
                 step === "ready"
                   ? phase === "lobby"
                     ? "check"
                     : "dots"
-                  : step === "connecting"
-                    ? "dots"
-                    : "expand"
+                  : refused
+                    ? "cross"
+                    : step === "connecting"
+                      ? "dots"
+                      : "expand"
               }
             />
           )}
-          {tile.status === "rejected" && (
-            <p className={styles.note}>The room is full, or you were removed.</p>
-          )}
+          {tile.status === "full" && <p className={styles.note}>This room is full.</p>}
+          {tile.status === "removed" && <p className={styles.note}>You were removed.</p>}
           {step === "calibrate" && (
             <CardCalibration
               formId={calibrationFormId}
@@ -155,12 +162,7 @@ export const PuzzleTilePage = ({ roomId, client }: PuzzleTilePageProps) => {
           {step === "ready" &&
             phase === "lobby" &&
             tile.fullscreen === "unsupported" &&
-            tile.detection.platform === "iPhone" && (
-              <p className={styles.note}>
-                To play full screen, tap Share, choose “Add to Home Screen”, then open it from
-                there.
-              </p>
-            )}
+            tile.detection.platform === "iPhone" && <AddToHomeScreen />}
         </Screen>
       ) : (
         <main
@@ -266,8 +268,10 @@ export const PuzzleTilePage = ({ roomId, client }: PuzzleTilePageProps) => {
                 ? "Couldn't load the picture or video"
                 : {
                     connecting: "Reconnecting…",
+                    full: "This room is full",
                     reconnecting: "Reconnecting…",
-                    rejected: "Couldn't join the room",
+                    rejected: "Couldn't join",
+                    removed: "You were removed",
                     replaced: "Open in another tab",
                   }[tile.status]}
             </p>

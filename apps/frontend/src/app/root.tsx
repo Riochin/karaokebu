@@ -5,6 +5,7 @@ import {
   Links,
   Meta,
   Outlet,
+  redirect,
   Scripts,
   ScrollRestoration,
   useLocation,
@@ -16,8 +17,14 @@ import "#/app/styles/fonts.css";
 import "#/app/styles/global.css";
 import faviconUrl from "#/app/favicon.png";
 import ogImageUrl from "#/app/og-image.png";
+import { ErrorPage } from "#/pages/error/index.ts";
 import { APP_DESCRIPTION, APP_NAME } from "#/shared/config/index.ts";
 import { FluidBackdrop } from "#/shared/ui/index.ts";
+import {
+  inAppBrowserOf,
+  lineExternalUrl,
+  OpenInBrowserDialog,
+} from "#/widgets/open-in-browser/index.ts";
 
 import type { Route } from "./+types/root";
 
@@ -32,15 +39,20 @@ export const links: Route.LinksFunction = () => [
   })),
 ];
 
-export const loader = ({ request }: Route.LoaderArgs) => ({
-  origin: new URL(request.url).origin,
-});
+export const loader = ({ request }: Route.LoaderArgs) => {
+  const url = new URL(request.url);
+  const inAppBrowser = inAppBrowserOf((request.headers.get("User-Agent") ?? "").slice(0, 1000));
+  if (inAppBrowser?.app === "line" && !url.searchParams.has("openExternalBrowser")) {
+    throw redirect(lineExternalUrl(url).href);
+  }
+  return { inAppBrowser, origin: url.origin };
+};
 
 export const shouldRevalidate = () => false;
 
 export const Layout = ({ children }: { children: React.ReactNode }) => {
-  const origin = useRouteLoaderData<typeof loader>("root")?.origin;
-  const { pathname } = useLocation();
+  const { inAppBrowser, origin } = useRouteLoaderData<typeof loader>("root") ?? {};
+  const { pathname, search } = useLocation();
   return (
     <html lang="en">
       <head>
@@ -72,6 +84,12 @@ export const Layout = ({ children }: { children: React.ReactNode }) => {
       <body>
         <FluidBackdrop />
         {children}
+        {inAppBrowser && origin !== undefined && (
+          <OpenInBrowserDialog
+            browser={inAppBrowser}
+            url={new URL(`${pathname}${search}`, origin)}
+          />
+        )}
         <ScrollRestoration />
         <Scripts />
       </body>
@@ -86,18 +104,18 @@ export default App;
 export const ErrorBoundary = ({ error }: Route.ErrorBoundaryProps) => {
   if (isRouteErrorResponse(error)) {
     return (
-      <main>
-        <h1>{error.status}</h1>
-        <p>{error.statusText}</p>
-      </main>
+      <ErrorPage
+        heading={String(error.status)}
+        message={error.status === 404 ? "Page not found" : error.statusText}
+      />
     );
   }
   return (
-    <main>
-      <h1>Error</h1>
-      <p>
-        {import.meta.env.DEV && error instanceof Error ? error.message : "Something went wrong"}
-      </p>
-    </main>
+    <ErrorPage
+      heading="Error"
+      message={
+        import.meta.env.DEV && error instanceof Error ? error.message : "Something went wrong"
+      }
+    />
   );
 };

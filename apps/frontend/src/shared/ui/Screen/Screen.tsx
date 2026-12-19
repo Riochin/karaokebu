@@ -41,7 +41,11 @@ export const Screen = ({
           <Logo />
         </Link>
       )}
-      {status}
+      {status && (
+        <ViewTransition enter="fadeEnter" exit="fadeExit" update="none">
+          <div className={styles.status}>{status}</div>
+        </ViewTransition>
+      )}
     </header>
     <ViewTransition key={step} enter="screenEnter" exit="screenExit" update="none">
       <main className={fit ? `${styles.body} ${styles.fit}` : styles.body}>

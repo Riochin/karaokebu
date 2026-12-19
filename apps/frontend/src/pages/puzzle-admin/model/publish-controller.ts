@@ -57,9 +57,6 @@ type Session = {
   stop: () => void;
 };
 
-const describeError = (error: unknown) =>
-  error instanceof Error ? `${error.name}: ${error.message}` : String(error);
-
 export const createPublishController = (roomId: string) => {
   const secretKey = `karaokebu:puzzle-publisher:${roomId}`;
   const secret = localStorage.getItem(secretKey) ?? crypto.randomUUID();
@@ -96,10 +93,7 @@ export const createPublishController = (roomId: string) => {
     current.encoders.prepare(plan, store.getSnapshot().anchor).catch((error: unknown) => {
       console.error("Failed to prepare the new crop plan", error);
       if (session === current) {
-        stop(
-          "failed",
-          `Could not switch to layout ${plan.layoutVersion} (${describeError(error)})`,
-        );
+        stop("failed", "Couldn't switch the layout");
       }
     });
   };
@@ -155,10 +149,8 @@ export const createPublishController = (roomId: string) => {
       const publisher = await openStreamPublisher({
         onClosed: (error) => {
           if (isCurrent()) {
-            stop(
-              "failed",
-              `Lost the connection to the relay${error ? ` (${describeError(error)})` : ""}`,
-            );
+            console.error("Lost the connection to the relay", error);
+            stop("failed", "Lost the connection to the relay");
           }
         },
         relayCat,
@@ -171,7 +163,7 @@ export const createPublishController = (roomId: string) => {
         frameRate: FRAME_RATE,
         onError: (track, error) => {
           console.error(`Publishing ${track} failed`, error);
-          stop("failed", `${track} stopped (${describeError(error)})`);
+          stop("failed", "The video stopped");
         },
         onFrame: publisher.publish,
         onSwitch: (crops) => {
@@ -215,7 +207,7 @@ export const createPublishController = (roomId: string) => {
       console.error("Failed to start publishing", error);
       cleanup.run();
       update({ status: "failed" });
-      return `Could not start the stream (${describeError(error)})`;
+      return "Couldn't start the stream";
     }
   };
 

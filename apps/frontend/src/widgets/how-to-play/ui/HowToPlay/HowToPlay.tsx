@@ -16,7 +16,7 @@ const PHONE = { height: 86, width: 48 };
 const LARGE_PHONE = { height: 108, width: 62 };
 const TABLET = { height: 122, width: 92 };
 
-const CYCLE_SECONDS = 14;
+const CYCLE_SECONDS = 7.2;
 const APPROACH = 14;
 
 const SCENES: Scene[] = [
@@ -28,17 +28,17 @@ const SCENES: Scene[] = [
     ],
   },
   {
-    mark: "cross",
-    pieces: [
-      { device: LARGE_PHONE, turn: -90, y: -16 },
-      { device: SMALL_PHONE, turn: 90, y: 16 },
-    ],
-  },
-  {
     mark: "check",
     pieces: [
       { device: SMALL_PHONE, turn: -90, y: 0 },
       { device: LARGE_PHONE, turn: 90, y: 0 },
+    ],
+  },
+  {
+    mark: "cross",
+    pieces: [
+      { device: LARGE_PHONE, turn: -90, y: -16 },
+      { device: SMALL_PHONE, turn: 90, y: 16 },
     ],
   },
 ];
@@ -53,7 +53,7 @@ export const HowToPlay = () => {
         {SCENES.map((scene, index) => (
           <span
             key={scene.pieces[0].y + scene.mark}
-            className={styles.mark}
+            className={scene.mark === "check" ? styles.matchedMark : styles.mark}
             style={{ animationDelay: `${(index * CYCLE_SECONDS) / SCENES.length}s` }}
           >
             <ClayBadge tone={scene.mark === "check" ? "success" : "danger"} icon={scene.mark} />

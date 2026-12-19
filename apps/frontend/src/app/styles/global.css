@@ -52,6 +52,14 @@ body::before {
   animation: 0.3s ease-in-out both screen-in;
 }
 
+::view-transition-old(.fadeExit) {
+  animation: 0.3s ease-in-out both fade-out;
+}
+
+::view-transition-new(.fadeEnter) {
+  animation: 0.3s ease-in-out both fade-in;
+}
+
 [data-direction="back"]::view-transition-old(.screenExit),
 [data-direction="back"]::view-transition-old(.ink):only-child {
   animation-name: screen-in;
@@ -79,6 +87,18 @@ body::before {
 ::view-transition-group(.logoShare) {
   animation-duration: 0.3s;
   animation-timing-function: ease-in-out;
+}
+
+@keyframes fade-out {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
 }
 
 @keyframes screen-out {
