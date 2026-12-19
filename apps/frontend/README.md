@@ -17,6 +17,17 @@ React Router (Framework モード, SSR) の画面。[Feature-Sliced Design](http
 
 `widgets` / `features` / `entities` は必要になったら作る。
 
+いまあるスライス:
+
+| スライス             | 内容                                                                                                                  |
+| -------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| `pages/home`         | トップ画面 (`/`)                                                                                                      |
+| `pages/puzzle-join`  | 参加コードの入力と QR の読み取り (`/puzzles/join`)                                                                    |
+| `pages/puzzle-tile`  | 参加者の画面 (`/puzzles/:roomId`)。端末サイズの判定、描画、ピンチの検出                                               |
+| `pages/puzzle-admin` | 管理者の画面 (`/puzzles/:roomId/admin`)。部屋の操作、画像のアップロード、ライブ映像の配信                             |
+| `entities/puzzle`    | 参加者と管理者の両方が使う、部屋の API の URL とサンプル画像                                                          |
+| `shared/lib`         | `store.ts` (`useSyncExternalStore` で読むストア)、`realtime.ts` (WebSocket と時刻合わせ)、`moq/` (映像の送受信の形式) |
+
 - スライスは `ui/` / `api/` / `model/` / `lib/` などのセグメントに分け、スライス直下の `index.ts` を公開 API とする。スライスの外からは `#/pages/home/index.ts` のように `index.ts` 経由で import する
 - ルートモジュール (`src/app/routes/*.tsx`) は loader / action / meta を持ち、表示は `pages` のコンポーネントに渡すだけにする (`./+types/*` の型はルートモジュールでしか使えないため)
 - backend の API 呼び出しは loader / action で `context.get(apiContext)` (`#/shared/api/index.ts`)。クライアントは worker が `RouterContextProvider` に入れる
@@ -32,7 +43,7 @@ React Router (Framework モード, SSR) の画面。[Feature-Sliced Design](http
   - `font-weight` は `400` / `700` のみ
   - `rem` の小数は 1/8 刻み (`.125` / `.25` / `.375` / `.5` / `.625` / `.75` / `.875`) のみ。`0.3rem` や `1.1rem` はエラー
   - 色は `src/shared/styles/tokens.css` に CSS 変数 (`--color-*`) として定義し、各 CSS では `var(--color-*)` で参照する。それ以外のファイルで `#fff` や `rgb()` などを書くとエラー
-- ボタン・見出し付きの区画など、複数の画面で使う UI は `src/shared/ui/` のコンポーネント (`Button` (`to` を渡すとリンクになる) / `Section` など) を使う。足りなければ feature 内で作らず `shared/ui/` に追加する
+- ボタン・画面の枠など、複数の画面で使う UI は `src/shared/ui/` のコンポーネント (`Button` (`to` を渡すとリンクになる) / `Screen` など) を使う。足りなければ feature 内で作らず `shared/ui/` に追加する
 
 ```
 src/pages/home/

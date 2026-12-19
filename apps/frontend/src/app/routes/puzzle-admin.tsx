@@ -1,8 +1,12 @@
 import { data, type ShouldRevalidateFunctionArgs } from "react-router";
 import { roomIdSchema } from "websocket-contract";
 
-import { createPublishController } from "#/features/publish-stream/index.ts";
-import { createAdminClient, MEDIA_MODES, PuzzleAdminPage } from "#/pages/puzzle/index.ts";
+import {
+  createAdminClient,
+  createPublishController,
+  MEDIA_MODES,
+  PuzzleAdminPage,
+} from "#/pages/puzzle-admin/index.ts";
 import { APP_NAME } from "#/shared/config/index.ts";
 import { LoadingScreen } from "#/shared/ui/index.ts";
 

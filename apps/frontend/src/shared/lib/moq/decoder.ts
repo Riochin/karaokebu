@@ -1,7 +1,5 @@
 import type { DecoderSetup, StreamFrame } from "#/shared/lib/moq/stream-frame.ts";
 
-const MAX_DECODE_QUEUE = 60;
-
 const sameSetup = (a: DecoderSetup | null, b: DecoderSetup) =>
   a?.codec === b.codec && a.codedWidth === b.codedWidth && a.codedHeight === b.codedHeight;
 
@@ -9,14 +7,11 @@ export const openFrameDecoder = (onError: (error: unknown) => void) => {
   let latest: VideoFrame | null = null;
   let setup: DecoderSetup | null = null;
   let waitingForKey = true;
-  const counts = { decoded: 0, delaySum: 0, dropped: 0 };
   const decoder = new VideoDecoder({
     error: onError,
     output: (frame) => {
       latest?.close();
       latest = frame;
-      counts.decoded++;
-      counts.delaySum += Date.now() - frame.timestamp / 1000;
     },
   });
 
@@ -38,9 +33,8 @@ export const openFrameDecoder = (onError: (error: unknown) => void) => {
         setup = frameSetup;
       }
       const key = frameSetup !== null;
-      if (!setup || (!key && (waitingForKey || decoder.decodeQueueSize > MAX_DECODE_QUEUE))) {
+      if (!setup || (!key && (waitingForKey || decoder.decodeQueueSize > 60))) {
         waitingForKey = true;
-        counts.dropped++;
         return;
       }
       waitingForKey = false;
@@ -53,12 +47,6 @@ export const openFrameDecoder = (onError: (error: unknown) => void) => {
       );
     },
     latest: () => latest,
-    takeCounts: () => {
-      const taken = { ...counts };
-      counts.decoded = 0;
-      counts.delaySum = 0;
-      return taken;
-    },
   };
 };
 

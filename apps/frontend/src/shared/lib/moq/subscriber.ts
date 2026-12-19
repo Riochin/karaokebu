@@ -1,5 +1,6 @@
 import * as Moq from "@moq/net";
 
+import { createCleanup } from "#/shared/lib/cleanup.ts";
 import {
   broadcastPath,
   decodeStreamFrame,
@@ -24,25 +25,16 @@ export const openStreamSubscriber = async ({
   onFrame,
   onClosed,
 }: StreamSubscriberOptions): Promise<StreamSubscriber> => {
-  const closers: (() => void)[] = [];
-  const close = () => {
-    for (const closer of closers.splice(0).toReversed()) {
-      try {
-        closer();
-      } catch (error) {
-        console.warn("Failed to close the relay subscription", error);
-      }
-    }
-  };
+  const cleanup = createCleanup("the relay subscription");
   const fail = (error: unknown) => {
-    if (closers.length > 0) {
-      close();
+    if (cleanup.isPending()) {
+      cleanup.run();
       onClosed(error);
     }
   };
   try {
     const origin = new Moq.Origin.Producer();
-    closers.push(() => {
+    cleanup.add(() => {
       origin.close();
     });
     const connection = await Moq.Connection.connect({
@@ -50,13 +42,13 @@ export const openStreamSubscriber = async ({
       url,
       versions: RELAY_VERSIONS,
     });
-    closers.push(() => {
+    cleanup.add(() => {
       connection.close().catch(() => {});
     });
     connection.closed.then(fail, fail);
 
     const following = origin.consume().follow(Moq.Path.from(broadcastPath(streamId)));
-    closers.push(() => {
+    cleanup.add(() => {
       following.close();
     });
     following.closed.then(fail, fail);
@@ -103,7 +95,7 @@ export const openStreamSubscriber = async ({
           }
         });
     };
-    closers.push(() => {
+    cleanup.add(() => {
       current.track?.close();
     });
     const stopWatching = following.active.watch((broadcast) => {
@@ -115,11 +107,11 @@ export const openStreamSubscriber = async ({
         readGroups(current.track);
       }
     });
-    closers.push(stopWatching);
+    cleanup.add(stopWatching);
 
-    return { close };
+    return { close: cleanup.run };
   } catch (error) {
-    close();
+    cleanup.run();
     throw error;
   }
 };

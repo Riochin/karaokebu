@@ -1,0 +1,23 @@
+.dialog {
+  composes: dialog from "#/shared/ui/GlassDialog/GlassDialog.module.css";
+}
+
+.title {
+  composes: addTitle from "#/pages/puzzle-admin/ui/PuzzleAdminPage/PuzzleAdminPage.module.css";
+}
+
+.message {
+  margin: 0;
+}
+
+.choose {
+  composes: videoReplace from "#/pages/puzzle-admin/ui/PuzzleAdminPage/PuzzleAdminPage.module.css";
+}
+
+.input {
+  composes: choiceInput from "#/pages/puzzle-admin/ui/PuzzleAdminPage/PuzzleAdminPage.module.css";
+}
+
+.close {
+  composes: addClose from "#/pages/puzzle-admin/ui/PuzzleAdminPage/PuzzleAdminPage.module.css";
+}
