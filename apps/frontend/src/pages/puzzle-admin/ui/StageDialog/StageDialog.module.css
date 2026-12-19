@@ -30,6 +30,26 @@
   view-transition-name: match-element;
 }
 
+:root[data-stage-morph="open"]::view-transition-group(host-stage-dialog) {
+  animation: 0.25s both stage-dialog-blur-in;
+}
+
+:root[data-stage-morph="close"]::view-transition-group(host-stage-dialog) {
+  animation: 0.25s both stage-dialog-blur-out;
+}
+
+@keyframes stage-dialog-blur-in {
+  from {
+    backdrop-filter: blur(0) saturate(1);
+  }
+}
+
+@keyframes stage-dialog-blur-out {
+  to {
+    backdrop-filter: blur(0) saturate(1);
+  }
+}
+
 .dialog::backdrop {
   background: none;
 }
