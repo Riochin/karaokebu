@@ -23,7 +23,7 @@ export default defineConfig(() => ({
     name: isProduction ? "karaokebu" : "karaokebu-dev",
     observability: {
       enabled: true,
-      logs: { destinations: ["newrelic-logs"] },
+      logs: { destinations: ["newrelic-logs"], enabled: true },
       traces: { destinations: ["newrelic-traces"], enabled: true },
     },
     previewUrls: !isProduction,
