@@ -10,7 +10,7 @@ type BackButtonProps = {
 
 export const BackButton = ({ to, onClick }: BackButtonProps) => (
   <Button to={to} direction="back" className={styles.back} onClick={onClick}>
-    <CaretLeftIcon weight="bold" aria-hidden="true" />
+    <CaretLeftIcon weight="bold" aria-hidden="true" className={styles.caret} />
     <span className={styles.label}>Back</span>
   </Button>
 );
