@@ -223,3 +223,73 @@ resource "newrelic_nrql_alert_condition" "requests" {
     threshold_occurrences = "all"
   }
 }
+
+locals {
+  discord_webhook_prefix = "https://discord.com/api/webhooks/"
+  notifies_discord       = nonsensitive(var.discord_webhook_url != "")
+}
+
+resource "newrelic_notification_destination" "discord" {
+  count = local.notifies_discord ? 1 : 0
+
+  name = "${var.worker_name} Discord"
+  type = "WEBHOOK"
+
+  property {
+    key   = "source"
+    value = "terraform"
+  }
+
+  secure_url {
+    prefix        = local.discord_webhook_prefix
+    secure_suffix = trimprefix(var.discord_webhook_url, local.discord_webhook_prefix)
+  }
+}
+
+resource "newrelic_notification_channel" "discord" {
+  count = local.notifies_discord ? 1 : 0
+
+  name           = "${var.worker_name} Discord"
+  type           = "WEBHOOK"
+  destination_id = newrelic_notification_destination.discord[0].id
+  product        = "IINT"
+
+  property {
+    key   = "payload"
+    label = "Payload Template"
+    value = <<-EOT
+      {
+        "username": "New Relic (${var.worker_name})",
+        "embeds": [
+          {
+            "title": {{ json issueTitle }},
+            "url": {{ json issuePageUrl }},
+            "description": {{ json state }}
+          }
+        ]
+      }
+    EOT
+  }
+}
+
+resource "newrelic_workflow" "discord" {
+  count = local.notifies_discord ? 1 : 0
+
+  name                  = "${var.worker_name} Discord"
+  muting_rules_handling = "NOTIFY_ALL_ISSUES"
+
+  issues_filter {
+    name = "policy"
+    type = "FILTER"
+
+    predicate {
+      attribute = "labels.policyIds"
+      operator  = "EXACTLY_MATCHES"
+      values    = [newrelic_alert_policy.this.id]
+    }
+  }
+
+  destination {
+    channel_id = newrelic_notification_channel.discord[0].id
+  }
+}
