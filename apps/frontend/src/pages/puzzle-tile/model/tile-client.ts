@@ -424,6 +424,7 @@ export const createTileClient = (roomId: string) => {
         trail = trail.filter((point) => now - point.at < TRAIL_LIFE_MS);
         const own = judgement && ownPinches(judgement.results, identity.id);
         drawScene(ctx, view, {
+          links: state.links,
           media: media?.current?.frame(clock.now() - state.puzzle.startedAt) ?? null,
           pinch: judgement && own ? { ...own, sinceMs: clock.now() - judgement.at } : null,
           placements: state.puzzle.placements,
