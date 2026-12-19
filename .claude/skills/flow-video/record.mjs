@@ -156,7 +156,10 @@ await joinRoom(p1);
 await joinRoom(p2);
 await sleep(1000);
 
-await tap(admin.page, admin.page.getByRole("link", { name: "Choose a picture" }));
+await tap(admin.page, admin.page.getByRole("link", { name: "Choose what to show" }));
+await admin.page.getByRole("heading", { name: "Choose what to show" }).waitFor();
+await sleep(1500);
+await tap(admin.page, admin.page.getByRole("link", { name: /^Picture/ }));
 await admin.page.getByRole("heading", { name: "Choose a picture" }).waitFor();
 await sleep(1500);
 await tap(admin.page, admin.page.locator('label:has(input[name="image"])').nth(1));
