@@ -5,24 +5,31 @@
   z-index: -2;
   width: 100vw;
   height: 100lvh;
-  background: var(--gradient-fluid);
+  pointer-events: none;
   view-transition-name: backdrop;
 }
 
+.fluid {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: var(--gradient-fluid);
+}
+
+.grain {
+  position: absolute;
+  inset: 0;
+  background-image: var(--texture-grain);
+  mix-blend-mode: overlay;
+  opacity: 0.4;
+}
+
 .ink {
-  color: transparent;
-  background: var(--texture-grain), var(--color-ink-fluid);
-  background-clip: text;
-  background-blend-mode: soft-light;
   mix-blend-mode: color-dodge;
-  view-transition-name: match-element;
-  view-transition-class: var(--ink-transition-class, none);
 }
 
 @media (prefers-contrast: more), (forced-colors: active) {
   .ink {
-    color: var(--color-ink);
-    background: none;
     mix-blend-mode: normal;
   }
 }

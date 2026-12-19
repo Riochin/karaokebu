@@ -3,6 +3,7 @@ import { ViewTransition, type ReactNode } from "react";
 import { Link } from "react-router";
 
 import { APP_NAME } from "#/shared/config/index.ts";
+import { Ink } from "#/shared/ui/Ink/index.ts";
 import { Logo } from "#/shared/ui/Logo/index.ts";
 import styles from "#/shared/ui/Screen/Screen.module.css";
 
@@ -49,7 +50,11 @@ export const Screen = ({
     </header>
     <ViewTransition key={step} enter="screenEnter" exit="screenExit" update="none">
       <main className={fit ? `${styles.body} ${styles.fit}` : styles.body}>
-        {heading && <div className={styles.heading}>{heading}</div>}
+        {heading && (
+          <div className={styles.heading}>
+            <Ink block>{heading}</Ink>
+          </div>
+        )}
         <div className={styles.content}>{children}</div>
         {(back ?? actions) && (
           <div className={back ? styles.actionsWithBack : styles.actions}>
