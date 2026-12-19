@@ -6,6 +6,10 @@ terraform {
       source  = "cloudflare/cloudflare"
       version = "5.30.0"
     }
+    newrelic = {
+      source  = "newrelic/newrelic"
+      version = "3.104.2"
+    }
   }
 
   backend "s3" {

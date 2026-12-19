@@ -1,20 +1,22 @@
 # terraform
 
-Worker が使う、Worker 以外の Cloudflare のリソースを定義する。Worker そのもの (スクリプト、Durable Object、プレビュー、secret) は `apps/worker/cloudflare.config.ts` と `cf deploy` / `cf previews` が持つ。
+Worker が使う、Worker 以外の Cloudflare のリソースと、New Relic のダッシュボード・アラートを定義する。Worker そのもの (スクリプト、Durable Object、プレビュー、secret) は `apps/worker/cloudflare.config.ts` と `cf deploy` / `cf previews` が持つ。
 
 ```
 terraform/
 ├── environments/          環境ごとのルート。state も環境ごとに分ける
 │   ├── dev/
 │   └── production/
+├── modules/
+│   └── newrelic/          Worker 1 つぶんのダッシュボードとアラート
 └── scripts/
     └── bootstrap-state.sh  state を置く R2 バケットを cf CLI で作る (最初の 1 回だけ)
 ```
 
-| 環境         | 作るもの                         | 使う Worker                                    |
-| ------------ | -------------------------------- | ---------------------------------------------- |
-| `dev`        | MoQ relay `karaokebu-dev`        | `karaokebu-dev` と、そのプレビュー `pr-<番号>` |
-| `production` | MoQ relay `karaokebu-production` | `karaokebu`                                    |
+| 環境         | 作るもの                                                                           | 使う Worker                                    |
+| ------------ | ---------------------------------------------------------------------------------- | ---------------------------------------------- |
+| `dev`        | MoQ relay `karaokebu-dev`、New Relic のダッシュボードとアラート `karaokebu-dev`    | `karaokebu-dev` と、そのプレビュー `pr-<番号>` |
+| `production` | MoQ relay `karaokebu-production`、New Relic のダッシュボードとアラート `karaokebu` | `karaokebu`                                    |
 
 ## 最初の 1 回
 
@@ -33,6 +35,8 @@ AWS_SECRET_ACCESS_KEY=<R2 のトークンの値の SHA-256>
 AWS_ENDPOINT_URL_S3=https://<アカウント ID>.r2.cloudflarestorage.com
 TF_VAR_cloudflare_account_id=<アカウント ID>
 CLOUDFLARE_API_TOKEN=<Terraform を動かすトークン>
+NEW_RELIC_API_KEY=<New Relic のユーザー API キー (NRAK- で始まる)>
+NEW_RELIC_ACCOUNT_ID=<New Relic のアカウント ID>
 ```
 
 ## 普段の使い方
@@ -48,7 +52,16 @@ terraform apply
 
 ## GitHub Actions
 
-`.github/workflows/terraform.yml` が、PR では `fmt` と `validate` だけを、`main` への push と手動実行では dev と production を順に `apply` する。secret はデプロイのワークフローと同じリポジトリの secret (`CLOUDFLARE_API_TOKEN` / `AWS_ACCESS_KEY_ID` / `AWS_SECRET_ACCESS_KEY` / `CLOUDFLARE_ACCOUNT_ID`) を読む。
+`.github/workflows/terraform.yml` が、PR では `fmt` と `validate` だけを、`main` への push と手動実行では dev と production を順に `apply` する。secret はデプロイのワークフローと同じリポジトリの secret (`CLOUDFLARE_API_TOKEN` / `AWS_ACCESS_KEY_ID` / `AWS_SECRET_ACCESS_KEY` / `CLOUDFLARE_ACCOUNT_ID` / `NEW_RELIC_API_KEY` / `NEW_RELIC_ACCOUNT_ID`) を読む。
+
+## New Relic
+
+Worker のログとトレースは OpenTelemetry で New Relic に届く (送り先の作り方は `dev-workflow` スキル)。`modules/newrelic` が、Worker の名前 (`service.name`) で絞ったダッシュボードとアラートを環境ごとに作る。
+
+- ダッシュボード: `/api/*` のルートごとの所要時間・件数・ステータス (アクセスログの `route` / `durationMs` / `status` から)、Worker 全体の所要時間と異常終了 (トレースから)
+- アラート: API の p95、5xx の件数、エラーログの件数、リクエスト数が、いつもの値 (ベースライン) から外れたときに開く。通知先はまだ付けていないので、New Relic の画面に出るだけ
+
+ダッシュボードの URL は `terraform output newrelic_dashboard_url` で出る。
 
 ## relay のトークン
 
