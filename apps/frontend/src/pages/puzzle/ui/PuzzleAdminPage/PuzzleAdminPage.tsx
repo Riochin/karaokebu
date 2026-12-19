@@ -101,239 +101,379 @@ export const PuzzleAdminPage = ({
       : null;
 
   return (
-    <Screen
-      step={view === "picture" ? mode : view}
-      fit={view !== "picture" && view !== "choose"}
-      status={
-        <>
-          <LiveStatus className={styles.connection}>
-            {
+    <>
+      <Screen
+        step={view === "picture" ? mode : view}
+        fit={view !== "picture" && view !== "choose"}
+        status={
+          <>
+            <LiveStatus className={styles.connection}>
               {
-                connecting: "Connecting…",
-                open: "",
-                reconnecting: "Connection lost. Reconnecting…",
-                rejected: "Someone else is hosting this room",
-                replaced: "Open in another tab",
-              }[admin.status]
-            }
-          </LiveStatus>
-          {(view === "playing" || view === "solved") && (
-            <Button
-              className={styles.addCompact}
-              popoverTarget={addPhoneId}
-              icon={<QrCodeIcon weight="bold" aria-hidden="true" />}
-            >
-              Add a phone
-            </Button>
-          )}
-        </>
-      }
-      heading={
-        view === "gather" ? (
-          <h1 aria-live="polite">
-            {connected.length} {connected.length === 1 ? "phone" : "phones"} joined
-          </h1>
-        ) : (
-          <h1>
-            {
-              {
-                choose: "Choose what to show",
-                picture: {
-                  live: "Go live",
-                  picture: "Choose a picture",
-                  video: "Choose a video",
-                }[mode],
-                playing: "Line up & connect",
-                solved: "Solved!",
-              }[view]
-            }
-          </h1>
-        )
-      }
-      back={
-        view === "gather" ? (
-          <BackButton to="/" />
-        ) : view === "picture" ? (
-          <BackButton to={`${adminPath}/media`} />
-        ) : view === "choose" ? (
-          <BackButton to={adminPath} />
-        ) : (
-          <BackButton
-            onClick={() => {
-              client.reset();
-            }}
-          />
-        )
-      }
-      actions={
-        <>
-          {view === "gather" && canStart && (
-            <Button
-              to={`${adminPath}/media`}
-              variant="primary"
-              icon={<ImageIcon weight="bold" aria-hidden="true" />}
-            >
-              Choose what to show
-            </Button>
-          )}
-          {view === "picture" && (
-            <>
+                {
+                  connecting: "Connecting…",
+                  open: "",
+                  reconnecting: "Connection lost. Reconnecting…",
+                  rejected: "Someone else is hosting this room",
+                  replaced: "Open in another tab",
+                }[admin.status]
+              }
+            </LiveStatus>
+            {(view === "playing" || view === "solved") && (
               <Button
-                type="submit"
-                form={startFormId}
+                className={styles.addCompact}
+                popoverTarget={addPhoneId}
+                icon={<QrCodeIcon weight="bold" aria-hidden="true" />}
+              >
+                Add a phone
+              </Button>
+            )}
+          </>
+        }
+        heading={
+          view === "gather" ? (
+            <h1 aria-live="polite">
+              {connected.length} {connected.length === 1 ? "phone" : "phones"} joined
+            </h1>
+          ) : (
+            <h1>
+              {
+                {
+                  choose: "Choose what to show",
+                  picture: {
+                    live: "Go live",
+                    picture: "Choose a picture",
+                    video: "Choose a video",
+                  }[mode],
+                  playing: "Line up & connect",
+                  solved: "Solved!",
+                }[view]
+              }
+            </h1>
+          )
+        }
+        back={
+          view === "gather" ? (
+            <BackButton to="/" />
+          ) : view === "picture" ? (
+            <BackButton to={`${adminPath}/media`} />
+          ) : view === "choose" ? (
+            <BackButton to={adminPath} />
+          ) : (
+            <BackButton
+              onClick={() => {
+                client.reset();
+              }}
+            />
+          )
+        }
+        actions={
+          <>
+            {view === "gather" && canStart && (
+              <Button
+                to={`${adminPath}/media`}
                 variant="primary"
-                pending={starting}
-                disabled={
-                  (mode === "video" && admin.uploads.video === null) ||
-                  (mode === "live" && publishing.status !== "live")
-                }
-                icon={<PlayIcon weight="bold" aria-hidden="true" />}
+                icon={<ImageIcon weight="bold" aria-hidden="true" />}
               >
-                Start with {connected.length} phones
+                Choose what to show
               </Button>
-              <LiveStatus>{startMessage}</LiveStatus>
-            </>
-          )}
-          {(view === "playing" || view === "solved") && state?.puzzle && (
-            <form action={startAction} className={styles.restart}>
-              <input
-                type="hidden"
-                name="image"
-                value={
-                  state.puzzle.image.kind === "sample"
-                    ? state.puzzle.image.id
-                    : state.puzzle.image.kind
-                }
+            )}
+            {view === "picture" && (
+              <>
+                <Button
+                  type="submit"
+                  form={startFormId}
+                  variant="primary"
+                  pending={starting}
+                  disabled={
+                    (mode === "video" && admin.uploads.video === null) ||
+                    (mode === "live" && publishing.status !== "live")
+                  }
+                  icon={<PlayIcon weight="bold" aria-hidden="true" />}
+                >
+                  Start with {connected.length} phones
+                </Button>
+                <LiveStatus>{startMessage}</LiveStatus>
+              </>
+            )}
+            {(view === "playing" || view === "solved") && state?.puzzle && (
+              <form action={startAction} className={styles.restart}>
+                <input
+                  type="hidden"
+                  name="image"
+                  value={
+                    state.puzzle.image.kind === "sample"
+                      ? state.puzzle.image.id
+                      : state.puzzle.image.kind
+                  }
+                />
+                <Button
+                  type="submit"
+                  variant={view === "solved" ? "primary" : "secondary"}
+                  pending={starting}
+                  disabled={!canStart}
+                  icon={<ShuffleIcon weight="bold" aria-hidden="true" />}
+                >
+                  {view === "solved" ? "Play again" : "Shuffle and restart"}
+                </Button>
+              </form>
+            )}
+          </>
+        }
+      >
+        {view === "gather" && (
+          <>
+            <div className={styles.qr}>
+              <QrCode value={joinUrl} label={`QR code for the join URL: ${joinUrl}`} />
+            </div>
+            <RoomCode roomId={roomId} />
+            <div className={styles.joined}>
+              <DeviceList
+                tiles={connected}
+                statusOf={(tile) => (tile.ready ? "" : "Reading the guide")}
+                onRemove={(id) => {
+                  client.remove(id);
+                }}
               />
-              <Button
-                type="submit"
-                variant={view === "solved" ? "primary" : "secondary"}
-                pending={starting}
-                disabled={!canStart}
-                icon={<ShuffleIcon weight="bold" aria-hidden="true" />}
+            </div>
+          </>
+        )}
+
+        {view === "choose" && (
+          <nav aria-label="What to show" className={styles.kinds}>
+            {[
+              {
+                icon: <ImageIcon weight="duotone" aria-hidden="true" />,
+                label: "Picture",
+                to: "picture",
+              },
+              {
+                icon: <FilmStripIcon weight="duotone" aria-hidden="true" />,
+                label: "Video",
+                to: "video",
+              },
+              {
+                icon: <BroadcastIcon weight="duotone" aria-hidden="true" />,
+                label: "Live",
+                to: "live",
+              },
+            ].map((kind) => (
+              <Link
+                key={kind.to}
+                to={`${adminPath}/media/${kind.to}`}
+                prefetch="intent"
+                className={styles.kind}
+                onClick={() => {
+                  document.documentElement.dataset.direction = "forward";
+                }}
               >
-                {view === "solved" ? "Play again" : "Shuffle and restart"}
-              </Button>
+                <span className={styles.kindIcon}>{kind.icon}</span>
+                {kind.label}
+              </Link>
+            ))}
+          </nav>
+        )}
+
+        {view === "picture" && mode === "live" && (
+          <>
+            <form id={startFormId} action={startAction} hidden>
+              <input type="hidden" name="image" value="live" />
             </form>
-          )}
-        </>
-      }
-    >
-      {view === "gather" && (
-        <>
-          <div className={styles.qr}>
-            <QrCode value={joinUrl} label={`QR code for the join URL: ${joinUrl}`} />
-          </div>
-          <RoomCode roomId={roomId} />
-          <div className={styles.joined}>
+            <LiveCamera publisher={publisher} publishing={publishing} />
+          </>
+        )}
+
+        {view === "picture" && mode === "video" && (
+          <>
+            <form id={startFormId} action={startAction} hidden>
+              <input type="hidden" name="image" value="video" />
+            </form>
+            {admin.uploads.video !== null && (
+              <video
+                src={mediaUrl(roomId, { kind: "video", version: admin.uploads.video }) ?? ""}
+                className={styles.videoPreview}
+                aria-label="Your video"
+                muted
+                loop
+                autoPlay
+                playsInline
+              />
+            )}
+            <form action={uploadAction} className={styles.videoUpload}>
+              <label
+                className={admin.uploads.video === null ? styles.videoTile : styles.videoReplace}
+                aria-busy={uploading}
+              >
+                <input
+                  className={styles.choiceInput}
+                  type="file"
+                  name="file"
+                  accept="video/mp4,video/webm,video/quicktime"
+                  onChange={(event) => {
+                    event.currentTarget.form?.requestSubmit();
+                  }}
+                />
+                {admin.uploads.video === null ? (
+                  <>
+                    {uploading ? (
+                      <Spinner size="large" />
+                    ) : (
+                      <FilmStripIcon weight="duotone" aria-hidden="true" />
+                    )}
+                    <span className={styles.videoTileLabel}>
+                      {uploading ? "Uploading…" : "Choose a video"}
+                    </span>
+                  </>
+                ) : (
+                  <>
+                    <UploadSimpleIcon weight="bold" aria-hidden="true" />
+                    {uploading ? "Uploading…" : "Use another video"}
+                  </>
+                )}
+              </label>
+            </form>
+          </>
+        )}
+
+        {view === "picture" && mode === "picture" && (
+          <>
+            <form id={startFormId} action={startAction} className={styles.form}>
+              <fieldset className={styles.choices}>
+                <legend>
+                  <VisuallyHidden>Picture</VisuallyHidden>
+                </legend>
+                {SAMPLE_IMAGES.map((sample, i) => (
+                  <label key={sample.id} className={styles.choice}>
+                    <input
+                      className={styles.choiceInput}
+                      type="radio"
+                      name="image"
+                      value={sample.id}
+                      defaultChecked={i === 0}
+                    />
+                    <img src={sample.thumb} alt="" className={styles.thumb} />
+                    <span className={styles.choiceLabel}>{sample.label}</span>
+                    <span className={styles.choiceCheck}>
+                      <ClayBadge tone="primary" icon="check" size="small" />
+                    </span>
+                  </label>
+                ))}
+                {admin.uploads.image !== null && (
+                  <label className={styles.choice}>
+                    <input
+                      className={styles.choiceInput}
+                      type="radio"
+                      name="image"
+                      value="upload"
+                    />
+                    <img
+                      src={mediaUrl(roomId, { kind: "upload", version: admin.uploads.image }) ?? ""}
+                      alt=""
+                      className={styles.thumb}
+                    />
+                    <span className={styles.choiceLabel}>Your upload</span>
+                    <span className={styles.choiceCheck}>
+                      <ClayBadge tone="primary" icon="check" size="small" />
+                    </span>
+                  </label>
+                )}
+              </fieldset>
+            </form>
+            <Disclosure
+              summary="Use your own image"
+              icon={<UploadSimpleIcon weight="bold" aria-hidden="true" />}
+              panelClassName={styles.uploadPanel}
+            >
+              <form action={uploadAction} className={styles.form}>
+                <label className={styles.field}>
+                  Image to upload
+                  <input type="file" name="file" accept="image/*" required />
+                </label>
+                <Button
+                  type="submit"
+                  pending={uploading}
+                  icon={<UploadSimpleIcon weight="bold" aria-hidden="true" />}
+                >
+                  Upload
+                </Button>
+              </form>
+            </Disclosure>
+          </>
+        )}
+
+        {(view === "playing" || view === "solved") && state?.puzzle && (
+          <>
+            {view === "solved" && <ClayBadge tone="success" icon="check" />}
+            <LiveStatus className={styles.progress}>
+              {view === "solved"
+                ? solvedSeconds !== null &&
+                  `Time: ${Math.floor(solvedSeconds / 60)}m ${solvedSeconds % 60}s`
+                : `${remaining} to go`}
+            </LiveStatus>
+            {state.puzzle.image.kind === "live" && (
+              <LiveCamera publisher={publisher} publishing={publishing} />
+            )}
+            {view === "solved" ? (
+              <div className={styles.solution}>
+                <LayoutPreview
+                  placements={state.puzzle.placements}
+                  tiles={state.tiles}
+                  media={previewMedia}
+                />
+              </div>
+            ) : (
+              <label key={state.puzzle.startedAt} className={styles.solutionToggle}>
+                <input
+                  type="checkbox"
+                  className={styles.solutionInput}
+                  aria-label="Show the answer"
+                />
+                <span className={styles.solutionCover}>
+                  <EyeIcon weight="bold" aria-hidden="true" />
+                  Reveal the answer
+                </span>
+                <span className={styles.solutionPreview}>
+                  <LayoutPreview
+                    placements={state.puzzle.placements}
+                    tiles={state.tiles}
+                    media={previewMedia}
+                  />
+                </span>
+              </label>
+            )}
             <DeviceList
-              tiles={connected}
-              statusOf={(tile) => (tile.ready ? "" : "Reading the guide")}
+              tiles={state.tiles}
+              statusOf={(tile) =>
+                placedIds.includes(tile.id)
+                  ? tile.connected
+                    ? ""
+                    : "Offline"
+                  : tile.ready
+                    ? "Waiting"
+                    : "Reading the guide"
+              }
               onRemove={(id) => {
                 client.remove(id);
               }}
             />
-          </div>
-        </>
-      )}
-
-      {view === "choose" && (
-        <nav aria-label="What to show" className={styles.kinds}>
-          {[
-            {
-              icon: <ImageIcon weight="duotone" aria-hidden="true" />,
-              label: "Picture",
-              to: "picture",
-            },
-            {
-              icon: <FilmStripIcon weight="duotone" aria-hidden="true" />,
-              label: "Video",
-              to: "video",
-            },
-            {
-              icon: <BroadcastIcon weight="duotone" aria-hidden="true" />,
-              label: "Live",
-              to: "live",
-            },
-          ].map((kind) => (
-            <Link
-              key={kind.to}
-              to={`${adminPath}/media/${kind.to}`}
-              prefetch="intent"
-              className={styles.kind}
-              onClick={() => {
-                document.documentElement.dataset.direction = "forward";
-              }}
-            >
-              <span className={styles.kindIcon}>{kind.icon}</span>
-              {kind.label}
-            </Link>
-          ))}
-        </nav>
-      )}
-
-      {view === "picture" && mode === "live" && (
-        <>
-          <form id={startFormId} action={startAction} hidden>
-            <input type="hidden" name="image" value="live" />
-          </form>
-          <LiveCamera publisher={publisher} publishing={publishing} />
-        </>
-      )}
-
-      {view === "picture" && mode === "video" && (
-        <>
-          <form id={startFormId} action={startAction} hidden>
-            <input type="hidden" name="image" value="video" />
-          </form>
-          {admin.uploads.video !== null && (
-            <video
-              src={mediaUrl(roomId, { kind: "video", version: admin.uploads.video }) ?? ""}
-              className={styles.videoPreview}
-              aria-label="Your video"
-              muted
-              loop
-              autoPlay
-              playsInline
-            />
-          )}
-          <form action={uploadAction} className={styles.videoUpload}>
-            <label
-              className={admin.uploads.video === null ? styles.videoTile : styles.videoReplace}
-              aria-busy={uploading}
-            >
-              <input
-                className={styles.choiceInput}
-                type="file"
-                name="file"
-                accept="video/mp4,video/webm,video/quicktime"
-                onChange={(event) => {
-                  event.currentTarget.form?.requestSubmit();
-                }}
-              />
-              {admin.uploads.video === null ? (
-                <>
-                  {uploading ? (
-                    <Spinner size="large" />
-                  ) : (
-                    <FilmStripIcon weight="duotone" aria-hidden="true" />
-                  )}
-                  <span className={styles.videoTileLabel}>
-                    {uploading ? "Uploading…" : "Choose a video"}
-                  </span>
-                </>
-              ) : (
-                <>
-                  <UploadSimpleIcon weight="bold" aria-hidden="true" />
-                  {uploading ? "Uploading…" : "Use another video"}
-                </>
-              )}
-            </label>
-          </form>
-        </>
-      )}
-
-      {view === "picture" && upload.message !== "" && (
+            <div id={addPhoneId} popover="auto" className={styles.addDialog}>
+              <h2 className={styles.addTitle}>Add a phone</h2>
+              <div className={styles.qr}>
+                <QrCode value={joinUrl} label={`QR code for the join URL: ${joinUrl}`} />
+              </div>
+              <RoomCode roomId={roomId} surface="glass" />
+              <Button
+                className={styles.addClose}
+                popoverTarget={addPhoneId}
+                popoverTargetAction="hide"
+                aria-label="Close"
+              >
+                <XIcon weight="bold" aria-hidden="true" />
+              </Button>
+            </div>
+          </>
+        )}
+      </Screen>
+      {upload.message !== "" && (
         <UploadErrorDialog
           key={upload.at}
           kind={mode === "video" ? "video" : "image"}
@@ -341,140 +481,6 @@ export const PuzzleAdminPage = ({
           uploadAction={uploadAction}
         />
       )}
-
-      {view === "picture" && mode === "picture" && (
-        <>
-          <form id={startFormId} action={startAction} className={styles.form}>
-            <fieldset className={styles.choices}>
-              <legend>
-                <VisuallyHidden>Picture</VisuallyHidden>
-              </legend>
-              {SAMPLE_IMAGES.map((sample, i) => (
-                <label key={sample.id} className={styles.choice}>
-                  <input
-                    className={styles.choiceInput}
-                    type="radio"
-                    name="image"
-                    value={sample.id}
-                    defaultChecked={i === 0}
-                  />
-                  <img src={sample.thumb} alt="" className={styles.thumb} />
-                  <span className={styles.choiceLabel}>{sample.label}</span>
-                  <span className={styles.choiceCheck}>
-                    <ClayBadge tone="primary" icon="check" size="small" />
-                  </span>
-                </label>
-              ))}
-              {admin.uploads.image !== null && (
-                <label className={styles.choice}>
-                  <input className={styles.choiceInput} type="radio" name="image" value="upload" />
-                  <img
-                    src={mediaUrl(roomId, { kind: "upload", version: admin.uploads.image }) ?? ""}
-                    alt=""
-                    className={styles.thumb}
-                  />
-                  <span className={styles.choiceLabel}>Your upload</span>
-                  <span className={styles.choiceCheck}>
-                    <ClayBadge tone="primary" icon="check" size="small" />
-                  </span>
-                </label>
-              )}
-            </fieldset>
-          </form>
-          <Disclosure
-            summary="Use your own image"
-            icon={<UploadSimpleIcon weight="bold" aria-hidden="true" />}
-            panelClassName={styles.uploadPanel}
-          >
-            <form action={uploadAction} className={styles.form}>
-              <label className={styles.field}>
-                Image to upload
-                <input type="file" name="file" accept="image/*" required />
-              </label>
-              <Button
-                type="submit"
-                pending={uploading}
-                icon={<UploadSimpleIcon weight="bold" aria-hidden="true" />}
-              >
-                Upload
-              </Button>
-            </form>
-          </Disclosure>
-        </>
-      )}
-
-      {(view === "playing" || view === "solved") && state?.puzzle && (
-        <>
-          {view === "solved" && <ClayBadge tone="success" icon="check" />}
-          <LiveStatus className={styles.progress}>
-            {view === "solved"
-              ? solvedSeconds !== null &&
-                `Time: ${Math.floor(solvedSeconds / 60)}m ${solvedSeconds % 60}s`
-              : `${remaining} to go`}
-          </LiveStatus>
-          {state.puzzle.image.kind === "live" && (
-            <LiveCamera publisher={publisher} publishing={publishing} />
-          )}
-          {view === "solved" ? (
-            <div className={styles.solution}>
-              <LayoutPreview
-                placements={state.puzzle.placements}
-                tiles={state.tiles}
-                media={previewMedia}
-              />
-            </div>
-          ) : (
-            <label key={state.puzzle.startedAt} className={styles.solutionToggle}>
-              <input
-                type="checkbox"
-                className={styles.solutionInput}
-                aria-label="Show the answer"
-              />
-              <span className={styles.solutionCover}>
-                <EyeIcon weight="bold" aria-hidden="true" />
-                Reveal the answer
-              </span>
-              <span className={styles.solutionPreview}>
-                <LayoutPreview
-                  placements={state.puzzle.placements}
-                  tiles={state.tiles}
-                  media={previewMedia}
-                />
-              </span>
-            </label>
-          )}
-          <DeviceList
-            tiles={state.tiles}
-            statusOf={(tile) =>
-              placedIds.includes(tile.id)
-                ? tile.connected
-                  ? ""
-                  : "Offline"
-                : tile.ready
-                  ? "Waiting"
-                  : "Reading the guide"
-            }
-            onRemove={(id) => {
-              client.remove(id);
-            }}
-          />
-          <div id={addPhoneId} popover="auto" className={styles.addDialog}>
-            <h2 className={styles.addTitle}>Add a phone</h2>
-            <div className={styles.qr}>
-              <QrCode value={joinUrl} label={`QR code for the join URL: ${joinUrl}`} />
-            </div>
-            <RoomCode roomId={roomId} surface="glass" />
-            <Button
-              className={styles.addClose}
-              popoverTarget={addPhoneId}
-              popoverTargetAction="hide"
-              aria-label="Close"
-            >
-              <XIcon weight="bold" aria-hidden="true" />
-            </Button>
-          </div>
-        </>
-      )}
-    </Screen>
+    </>
   );
 };

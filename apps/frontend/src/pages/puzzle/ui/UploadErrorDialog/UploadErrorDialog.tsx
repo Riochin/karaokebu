@@ -18,7 +18,8 @@ export const UploadErrorDialog = ({ kind, message, uploadAction }: UploadErrorDi
   return (
     <dialog
       ref={(dialog) => {
-        if (dialog && !dialog.open) {
+        if (dialog && dialog.dataset.shown === undefined) {
+          dialog.dataset.shown = "";
           dialog.showModal();
         }
       }}
