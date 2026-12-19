@@ -5,6 +5,7 @@ import { ownPinches } from "tiling-puzzle";
 import { PUZZLE_LIMITS } from "websocket-contract";
 
 import { CARD_SHORT_SIDE_MM } from "#/pages/puzzle-tile/model/device-catalog.ts";
+import { AddToHomeScreen } from "#/pages/puzzle-tile/ui/AddToHomeScreen/index.ts";
 import { CardCalibration } from "#/pages/puzzle-tile/ui/CardCalibration/index.ts";
 import styles from "#/pages/puzzle-tile/ui/PuzzleTilePage/PuzzleTilePage.module.css";
 import { APP_NAME } from "#/shared/config/index.ts";
@@ -161,12 +162,7 @@ export const PuzzleTilePage = ({ roomId, client }: PuzzleTilePageProps) => {
           {step === "ready" &&
             phase === "lobby" &&
             tile.fullscreen === "unsupported" &&
-            tile.detection.platform === "iPhone" && (
-              <p className={styles.note}>
-                To play full screen, tap Share, choose “Add to Home Screen”, then open it from
-                there.
-              </p>
-            )}
+            tile.detection.platform === "iPhone" && <AddToHomeScreen />}
         </Screen>
       ) : (
         <main

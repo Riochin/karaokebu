@@ -1,0 +1,28 @@
+.note {
+  composes: ink from "#/shared/ui/FluidBackdrop/FluidBackdrop.module.css";
+  display: grid;
+  gap: 0.75rem;
+  justify-items: center;
+}
+
+.icon {
+  display: grid;
+  place-items: center;
+  width: 4rem;
+  height: 4rem;
+  color: var(--color-ink);
+  background: var(--color-glass);
+  border-radius: var(--radius-m);
+  box-shadow: var(--shadow-glass);
+}
+
+.icon svg {
+  width: 2rem;
+  height: 2rem;
+}
+
+@media (forced-colors: active) {
+  .icon {
+    border: 2px solid CanvasText;
+  }
+}
