@@ -10,6 +10,8 @@ export default defineConfig(() => ({
     compatibilityFlags: ["nodejs_compat"],
     entrypoint,
     env: {
+      MOQ_CAT_SIGNING_KEY: bindings.secret(),
+      MOQ_RELAY_ID: bindings.secret(),
       MOQ_RELAY_PUBLISH_TOKEN: bindings.secret(),
       MOQ_RELAY_SUBSCRIBE_TOKEN: bindings.secret(),
     },

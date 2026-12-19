@@ -1,7 +1,8 @@
 import * as Moq from "@moq/net";
+import { broadcastPath } from "websocket-contract";
 
 import { createCleanup } from "#/shared/lib/cleanup.ts";
-import { broadcastPath, encodeStreamFrame, RELAY_VERSIONS } from "#/shared/lib/moq/index.ts";
+import { encodeStreamFrame, RELAY_VERSIONS, relayTokens } from "#/shared/lib/moq/index.ts";
 
 import type { EncodedFrame } from "#/pages/puzzle-admin/model/tile-encoders.ts";
 
@@ -15,6 +16,7 @@ type WriteInput = { payload: Uint8Array; capturedAt: number; key: boolean };
 
 type StreamPublisherOptions = {
   url: URL;
+  relayCat: string | null;
   streamId: string;
   onClosed: (error: unknown) => void;
 };
@@ -40,7 +42,12 @@ export const createGroupWriter = (track: TrackSink) => {
   };
 };
 
-export const openStreamPublisher = async ({ url, streamId, onClosed }: StreamPublisherOptions) => {
+export const openStreamPublisher = async ({
+  url,
+  relayCat,
+  streamId,
+  onClosed,
+}: StreamPublisherOptions) => {
   const cleanup = createCleanup("the relay publisher");
   try {
     const origin = new Moq.Origin.Producer();
@@ -49,6 +56,7 @@ export const openStreamPublisher = async ({ url, streamId, onClosed }: StreamPub
     });
     const connection = await Moq.Connection.connect({
       publish: origin.consume(),
+      tokens: relayTokens(relayCat),
       url,
       versions: RELAY_VERSIONS,
     });

@@ -33,6 +33,7 @@ if [[ -n "${GITHUB_ACTIONS:-}" ]]; then
   echo "::add-mask::$subscribe_secret"
 fi
 
+put_secret MOQ_RELAY_ID "$relay"
 put_secret MOQ_RELAY_PUBLISH_TOKEN "$publish_secret"
 put_secret MOQ_RELAY_SUBSCRIBE_TOKEN "$subscribe_secret"
 

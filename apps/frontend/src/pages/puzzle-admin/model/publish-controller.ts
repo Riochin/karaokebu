@@ -25,6 +25,7 @@ export type PublishSnapshot = {
   room: ConnectionStatus;
   plan: StreamPlan | null;
   relayUrl: string | null;
+  relayCat: string | null;
   source: VideoCapture["size"] | null;
   kind: "camera" | "file" | null;
   paused: boolean;
@@ -53,6 +54,7 @@ export const createPublishController = (roomId: string) => {
     message: "",
     paused: false,
     plan: null,
+    relayCat: null,
     relayUrl: null,
     room: "connecting",
     source: null,
@@ -86,9 +88,9 @@ export const createPublishController = (roomId: string) => {
     if (message.type !== "plan") {
       return;
     }
-    const { type: _type, relayUrl, ...plan } = message;
-    if (relayUrl !== store.getSnapshot().relayUrl) {
-      update({ relayUrl });
+    const { type: _type, relayCat, relayUrl, ...plan } = message;
+    if (relayUrl !== store.getSnapshot().relayUrl || relayCat !== store.getSnapshot().relayCat) {
+      update({ relayCat, relayUrl });
     }
     if (plan.layoutVersion === store.getSnapshot().plan?.layoutVersion) {
       return;
@@ -114,7 +116,7 @@ export const createPublishController = (roomId: string) => {
     if (!source) {
       return "Choose a video file";
     }
-    const { relayUrl } = store.getSnapshot();
+    const { relayCat, relayUrl } = store.getSnapshot();
     if (!relayUrl) {
       return "The relay is not set up on this server";
     }
@@ -135,6 +137,7 @@ export const createPublishController = (roomId: string) => {
             );
           }
         },
+        relayCat,
         streamId: roomId,
         url: new URL(relayUrl),
       });
