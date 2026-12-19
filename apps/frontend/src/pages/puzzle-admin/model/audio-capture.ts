@@ -69,7 +69,6 @@ export const openAudioCapture = async (
     });
     context.createMediaElementSource(media).connect(tap);
     tap.connect(context.destination);
-    media.muted = false;
 
     let origin: number | null = null;
     tap.port.addEventListener("message", (event: MessageEvent<{ frame: number } & StereoBlock>) => {
@@ -90,16 +89,15 @@ export const openAudioCapture = async (
     context.close().catch(() => {});
     throw error;
   }
-  const resume = () => {
-    context.resume().catch((error: unknown) => {
-      console.warn("Could not start capturing the sound", error);
-    });
-  };
-  resume();
   return {
     close: () => {
       context.close().catch(() => {});
     },
-    resume,
+    resume: () => {
+      media.muted = false;
+      context.resume().catch((error: unknown) => {
+        console.warn("Could not start capturing the sound", error);
+      });
+    },
   };
 };

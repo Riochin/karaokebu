@@ -341,8 +341,10 @@ export const createPublishController = (roomId: string) => {
     },
     toggleSound: () => {
       const { sound } = store.getSnapshot();
-      if (sound !== null) {
+      if (sound === false) {
         session?.resumeSound();
+      }
+      if (sound !== null) {
         update({ sound: !sound });
       }
     },
