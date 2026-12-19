@@ -1,7 +1,9 @@
-type PuzzleGateway = {
-  forward: (roomId: string, request: Request) => Promise<Response>;
+type PuzzleRoomStub = {
+  fetch: (request: Request) => Promise<Response>;
 };
 
 export type AppBindings = {
-  PUZZLES: PuzzleGateway;
+  PUZZLE_ROOM: {
+    getByName: (roomId: string) => PuzzleRoomStub;
+  };
 };

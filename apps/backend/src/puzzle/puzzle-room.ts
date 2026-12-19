@@ -65,7 +65,7 @@ const send = (ws: WebSocket, message: PuzzleServerMessage) => {
   }
 };
 
-export class PuzzleRoom extends DurableObject<Env> {
+export class PuzzleRoom extends DurableObject {
   public override async fetch(request: Request): Promise<Response> {
     const { pathname } = new URL(request.url);
     const media = (["image", "video"] as const).find((kind) => pathname.endsWith(`/${kind}`));

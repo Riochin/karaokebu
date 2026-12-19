@@ -1,4 +1,4 @@
-export class DurableObject<E> {
+export class DurableObject<E = unknown> {
   protected readonly ctx: DurableObjectState;
   protected readonly env: E;
 

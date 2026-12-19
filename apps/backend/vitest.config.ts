@@ -5,7 +5,7 @@ export default defineConfig({
   resolve: {
     alias: {
       "cloudflare:workers": fileURLToPath(
-        new URL("src/testing/cloudflare-workers.ts", import.meta.url),
+        new URL("src/testing/cloudflare-workers.ts", import.meta.url).href,
       ),
     },
   },
