@@ -17,6 +17,7 @@ import {
   sizeFromMmPerPx,
   type Detection,
 } from "#/pages/puzzle-tile/model/device-catalog.ts";
+import { playFeedback, unlockFeedback } from "#/pages/puzzle-tile/model/feedback.ts";
 import {
   openLiveMedia,
   openStillMedia,
@@ -289,8 +290,19 @@ export const createTileClient = (roomId: string) => {
     }
     if (message.type === "state") {
       const { type: _type, ...state } = message;
-      const restarted = state.puzzle?.startedAt !== store.getSnapshot().state?.puzzle?.startedAt;
+      const previous = store.getSnapshot().state;
+      const restarted = state.puzzle?.startedAt !== previous?.puzzle?.startedAt;
       update({ state });
+      if (previous && state.solvedAt !== null && previous.solvedAt === null) {
+        playFeedback("solved");
+      } else if (previous && state.judgement && state.judgement.at !== previous.judgement?.at) {
+        const own = state.judgement.results.findLast((r) =>
+          r.strokes.some((pinched) => pinched.deviceId === identity.id),
+        );
+        if (own) {
+          playFeedback(own.outcome === "linked" ? "linked" : "missed");
+        }
+      }
       if (restarted) {
         restartHelpTimer();
       }
@@ -400,6 +412,7 @@ export const createTileClient = (roomId: string) => {
       },
     );
     if (edge) {
+      playFeedback("pinch");
       socket?.send({
         stroke: { edge, endAt: clock.now(), startAt: current.startAt },
         type: "pinch",
@@ -471,6 +484,7 @@ export const createTileClient = (roomId: string) => {
     },
     finishGuide: () => {
       sessionStorage.setItem(GUIDED_KEY, "1");
+      unlockFeedback();
       socket?.send({ type: "ready" });
       update({ guided: true });
     },
@@ -487,6 +501,7 @@ export const createTileClient = (roomId: string) => {
       }
       if (phase === "down") {
         restartHelpTimer();
+        playFeedback("touch");
         stroke = { points: [point], startAt: clock.now() };
         return;
       }
@@ -499,6 +514,7 @@ export const createTileClient = (roomId: string) => {
           : stroke.points;
       stroke.points = [...kept, point];
       if (phase !== "move") {
+        unlockFeedback();
         finishStroke();
       }
     },
