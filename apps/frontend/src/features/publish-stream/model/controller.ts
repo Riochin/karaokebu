@@ -283,40 +283,43 @@ export const createPublishController = (roomId: string) => {
     }
   };
 
+  const previewOnto = (crops: "outlined" | "hidden") => (canvas: HTMLCanvasElement) => {
+    const ctx = canvas.getContext("2d");
+    let frame = requestAnimationFrame(function loop() {
+      frame = requestAnimationFrame(loop);
+      if (!ctx || !session) {
+        return;
+      }
+      const { capture, encoders } = session;
+      const scale = canvas.width / capture.size.width;
+      const height = Math.round(capture.size.height * scale);
+      if (canvas.height !== height) {
+        canvas.height = height;
+      }
+      ctx.drawImage(capture.image, 0, 0, canvas.width, canvas.height);
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = "#ffb547";
+      ctx.fillStyle = "#ffb547";
+      ctx.font = "700 14px ui-monospace, monospace";
+      ctx.textBaseline = "top";
+      for (const { source, track } of crops === "outlined" ? encoders.activeCrops() : []) {
+        ctx.strokeRect(
+          source.x * scale,
+          source.y * scale,
+          source.width * scale,
+          source.height * scale,
+        );
+        ctx.fillText(track, source.x * scale + 4, source.y * scale + 4);
+      }
+    });
+    return () => {
+      cancelAnimationFrame(frame);
+    };
+  };
+
   return {
-    attachPreview: (canvas: HTMLCanvasElement) => {
-      const ctx = canvas.getContext("2d");
-      let frame = requestAnimationFrame(function loop() {
-        frame = requestAnimationFrame(loop);
-        if (!ctx || !session) {
-          return;
-        }
-        const { capture, encoders } = session;
-        const scale = canvas.width / capture.size.width;
-        const height = Math.round(capture.size.height * scale);
-        if (canvas.height !== height) {
-          canvas.height = height;
-        }
-        ctx.drawImage(capture.image, 0, 0, canvas.width, canvas.height);
-        ctx.lineWidth = 2;
-        ctx.strokeStyle = "#ffb547";
-        ctx.fillStyle = "#ffb547";
-        ctx.font = "700 14px ui-monospace, monospace";
-        ctx.textBaseline = "top";
-        for (const { source, track } of encoders.activeCrops()) {
-          ctx.strokeRect(
-            source.x * scale,
-            source.y * scale,
-            source.width * scale,
-            source.height * scale,
-          );
-          ctx.fillText(track, source.x * scale + 4, source.y * scale + 4);
-        }
-      });
-      return () => {
-        cancelAnimationFrame(frame);
-      };
-    },
+    attachPreview: previewOnto("outlined"),
+    attachSourcePreview: previewOnto("hidden"),
     getSnapshot: () => snapshot,
     restartPlayback: () => {
       session?.capture.playback?.restart();

@@ -352,12 +352,14 @@ export const PuzzleAdminPage = ({
             </LiveStatus>
             {state.puzzle.image.kind === "live" && (
               <LiveSource
+                key={state.puzzle.startedAt}
+                crops={view === "solved" ? "shown" : "toggle"}
                 publisher={publisher}
                 publishing={publishing}
                 source={publishing.kind === "file" ? "file" : "camera"}
               />
             )}
-            {view === "solved" ? (
+            {state.puzzle.image.kind === "live" ? null : view === "solved" ? (
               <div className={styles.solution}>
                 <LayoutPreview
                   placements={state.puzzle.placements}

@@ -21,6 +21,67 @@
   border-radius: var(--radius-l);
 }
 
+.stage {
+  position: relative;
+  width: 100%;
+}
+
+.crops {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.crops rect {
+  fill: none;
+  stroke: var(--color-accent);
+  stroke-width: 2;
+  vector-effect: non-scaling-stroke;
+}
+
+.cropsToggle {
+  position: absolute;
+  top: 0.5rem;
+  right: 0.5rem;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  color: var(--color-ink);
+  cursor: pointer;
+  background: var(--color-scrim);
+  border-radius: 50%;
+}
+
+.cropsToggle svg {
+  width: 1.25rem;
+  height: 1.25rem;
+}
+
+.cropsToggle:has(input:focus-visible) {
+  outline: 3px solid var(--color-focus-ring);
+  outline-offset: 3px;
+}
+
+.cropsToggle:has(input:checked) .cropsOff,
+.cropsToggle:not(:has(input:checked)) .cropsOn,
+.cropsToggle:not(:has(input:checked)) + .crops {
+  display: none;
+}
+
+@media (forced-colors: active) {
+  .cropsToggle {
+    border: 2px solid CanvasText;
+  }
+
+  .crops rect {
+    stroke: CanvasText;
+  }
+}
+
 .tile {
   box-sizing: border-box;
   display: grid;
