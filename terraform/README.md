@@ -56,5 +56,27 @@ relay のトークンは Terraform の外で、`scripts/issue-relay-tokens.sh` �
 
 - `MOQ_RELAY_PUBLISH_TOKEN`: publish と subscribe ができるトークン
 - `MOQ_RELAY_SUBSCRIBE_TOKEN`: subscribe だけのトークン
+- `MOQ_RELAY_ID`: relay の ID。CAT の `aud` に入れる
+
+## CAT 認可
+
+draft-18 の relay では、relay のトークンに加えて CAT (Common Access Token) でアクセスできる名前空間を絞る。PuzzleRoom が部屋ごとに publish 用 (配信する管理画面) と subscribe 用 (タイル) の 2 つを [moqt-cat](https://github.com/mono0218/moqt-cat-ts) で ES256 で署名して発行し、WebSocket で配る。範囲は `karaokebu/<部屋の番号>` の名前空間で、有効期限は 24 時間 (12 時間ごとに作り直す)。
+
+draft-18 の relay 専用。CAT は SETUP の認可トークン (種類 1) で送る。`moqt` クレーム (327) の形は `cat-token 0.3.0-alpha.2` (Cloudflare の relay が検証に使う版) に合わせている。relay の draft を上げるときは、CAT の送り方とクレームの形も確かめ直す。
+
+CAT の設定は Terraform のプロバイダにまだないので、ダッシュボードの relay の画面で環境ごとに一度だけ設定する。
+
+1. 鍵を作る
+
+   ```sh
+   openssl genpkey -algorithm EC -pkeyopt ec_paramgen_curve:P-256 -out cat.key
+   openssl pkey -in cat.key -pubout -out cat.pub.pem
+   ```
+
+2. 秘密鍵を Worker の secret `MOQ_CAT_SIGNING_KEY` に入れる (PKCS#8 の PEM をそのまま)
+3. ダッシュボードの relay の「CAT 認可」で、発行者に `https://tidy.stream`、検証キーに `cat.pub.pem` の中身を登録する
+4. タイルと管理画面でライブがつながることを確かめてから、「CAT 認可が必要」をオンにする
+
+`MOQ_CAT_SIGNING_KEY` か `MOQ_RELAY_ID` がない Worker は CAT を送らない。鍵を替えるときは、新しい公開鍵を今の鍵の横に足し、反映されてから secret を入れ替え、古い公開鍵を消す。relay を作り直したときは CAT の設定もやり直す。
 
 `apply` で relay が作られた・作り直されたときは、ワークフローが続けてこのスクリプトを動かす。トークンの期限は 1 年なので、それより前に Actions から Terraform を `issue_relay_tokens` を付けて手動実行し、発行し直す。発行し直すと、同じ Worker 向けに前に発行したトークンは消える。

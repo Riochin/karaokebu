@@ -8,7 +8,7 @@ export type StreamFrame = {
 
 export const RELAY_VERSIONS = ["moq-transport-18"];
 
-export const broadcastPath = (streamId: string) => `karaokebu/${streamId}`;
+export const relayTokens = (relayCat: string | null) => (relayCat ? [`cat:${relayCat}`] : []);
 
 const KEY_FLAG = 1;
 

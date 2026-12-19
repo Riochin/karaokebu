@@ -225,8 +225,12 @@ export const createTileClient = (roomId: string) => {
     const track = stream?.track?.name ?? null;
     const relayUrl = stream?.relayUrl ?? null;
     const live =
-      choice?.kind === "live" && track && relayUrl ? { relayUrl, streamId: roomId, track } : null;
-    const key = live ? JSON.stringify(live) : choice && mediaUrl(roomId, choice);
+      choice?.kind === "live" && track && relayUrl
+        ? { relayCat: stream?.relayCat ?? null, relayUrl, streamId: roomId, track }
+        : null;
+    const key = live
+      ? JSON.stringify({ relayUrl, streamId: roomId, track })
+      : choice && mediaUrl(roomId, choice);
     if (key === (media?.key ?? null)) {
       return;
     }
