@@ -14,19 +14,11 @@ type StageViewProps = {
   publisher: PublishController;
   publishing: PublishSnapshot;
   label: string;
-  resolution: number;
   crops: boolean;
   children?: ReactNode;
 };
 
-export const StageView = ({
-  publisher,
-  publishing,
-  label,
-  resolution,
-  crops,
-  children,
-}: StageViewProps) => {
+export const StageView = ({ publisher, publishing, label, crops, children }: StageViewProps) => {
   const [drag, setDrag] = useState<{
     anchor: Vec;
     crops: readonly TileCrop[];
@@ -44,12 +36,7 @@ export const StageView = ({
         style={{ aspectRatio: aspect, width: `min(100cqw, 100cqh * ${aspect})` }}
         data-camera-off={publishing.kind === "camera" && publishing.paused ? "" : undefined}
       >
-        <canvas
-          ref={publisher.attachSourcePreview}
-          width={resolution}
-          className={styles.preview}
-          aria-label={label}
-        />
+        <canvas ref={publisher.attachSourcePreview} className={styles.preview} aria-label={label} />
         {crops && source && publishing.crops.length > 0 && (
           <svg
             className={styles.crops}
