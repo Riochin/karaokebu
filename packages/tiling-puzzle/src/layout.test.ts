@@ -198,7 +198,7 @@ describe("arranging by hand", () => {
 
   it("snaps a phone onto a nearby side", () => {
     const placements = row(w, 3 * w);
-    const snapped = snapPlacement({ id: "c", rotation: 0, x: 2 * w + 5, y: 3 }, placements, specs);
+    const snapped = snapPlacement({ id: "c", rotation: 0, x: 2 * w + 14, y: 3 }, placements, specs);
     expect(snapped.x).toBeCloseTo(2 * w);
     expect(snapped.y).toBe(3);
   });

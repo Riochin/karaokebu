@@ -256,7 +256,7 @@ export const layoutProblems = (
   return new Set([...overlapping, ...apart.flat()]);
 };
 
-const SNAP_MM = 8;
+const SNAP_MM = 16;
 
 const nearest = (options: readonly number[]) =>
   options.filter((d) => Math.abs(d) <= SNAP_MM).toSorted((a, b) => Math.abs(a) - Math.abs(b))[0] ??
