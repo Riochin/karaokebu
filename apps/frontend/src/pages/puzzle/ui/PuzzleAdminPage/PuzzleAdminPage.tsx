@@ -65,7 +65,10 @@ export const PuzzleAdminPage = ({
     { at: 0, message: "" },
   );
   const [startMessage, startAction, starting] = useActionState(
-    (_previous: string, form: FormData) => client.start(form),
+    async (_previous: string, form: FormData) => {
+      const message = await client.start(form, publishing.source);
+      return message;
+    },
     "",
   );
   const { state } = admin;

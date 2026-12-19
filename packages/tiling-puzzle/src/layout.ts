@@ -2,10 +2,13 @@ import {
   bodyRect,
   contactSide,
   EDGES,
+  fitImage,
   oppositeEdge,
   rectsOverlap,
+  rotateVec,
   ROTATIONS,
   unionBounds,
+  viewRect,
   worldEdge,
   type Edge,
   type Placement,
@@ -114,13 +117,6 @@ const placeTiles = (
   return normalize(placed);
 };
 
-export const generateLayout = (tiles: readonly LayoutTile[], random: () => number): Placement[] =>
-  placeTiles(
-    [],
-    tiles.toSorted(() => random() - 0.5),
-    random,
-  );
-
 const placedFrom = (
   placements: readonly Placement[],
   specs: ReadonlyMap<string, TileSpec>,
@@ -129,6 +125,45 @@ const placedFrom = (
     const spec = specs.get(placement.id);
     return spec ? [{ placement, rect: bodyRect(placement, spec) }] : [];
   });
+
+const mediaCoverArea = (
+  placements: readonly Placement[],
+  specs: ReadonlyMap<string, TileSpec>,
+  mediaAspect: number,
+) => {
+  const views = placements.flatMap((placement) => {
+    const spec = specs.get(placement.id);
+    return spec ? [viewRect(placement, spec)] : [];
+  });
+  const cover = fitImage(unionBounds(views), { height: 1, width: mediaAspect }, "cover");
+  return cover.width * cover.height;
+};
+
+export const generateLayout = (
+  tiles: readonly LayoutTile[],
+  random: () => number,
+  mediaAspect: number,
+): Placement[] => {
+  const specs = new Map(tiles.map((t) => [t.id, t.spec]));
+  const upright = placeTiles(
+    [],
+    tiles.toSorted(() => random() - 0.5),
+    random,
+  );
+  const turned = normalize(
+    placedFrom(
+      upright.map(({ id, rotation, x, y }) => ({
+        id,
+        rotation: ROTATIONS[(ROTATIONS.indexOf(rotation) + 1) % ROTATIONS.length],
+        ...rotateVec({ x, y }, 90),
+      })),
+      specs,
+    ),
+  );
+  return mediaCoverArea(turned, specs, mediaAspect) < mediaCoverArea(upright, specs, mediaAspect)
+    ? turned
+    : upright;
+};
 
 export const extendLayout = (
   { placements, specs }: { placements: readonly Placement[]; specs: ReadonlyMap<string, TileSpec> },

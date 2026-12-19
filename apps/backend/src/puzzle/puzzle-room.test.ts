@@ -107,7 +107,7 @@ const openRoom = () => {
   };
 };
 
-const start = { image: { id: "aurora", kind: "sample" }, type: "start" };
+const start = { image: { id: "aurora", kind: "sample" }, mediaAspect: 1.6, type: "start" };
 
 describe("PuzzleRoom stream plan", () => {
   beforeEach(() => {

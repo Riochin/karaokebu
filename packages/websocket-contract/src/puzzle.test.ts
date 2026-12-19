@@ -37,7 +37,7 @@ describe("parsePuzzleClientMessage", () => {
   });
 
   it("accepts starting with a live stream", () => {
-    const start = { image: { kind: "live" }, type: "start" };
+    const start = { image: { kind: "live" }, mediaAspect: 16 / 9, type: "start" };
     expect(parsePuzzleClientMessage(JSON.stringify(start))).toEqual(start);
   });
 });

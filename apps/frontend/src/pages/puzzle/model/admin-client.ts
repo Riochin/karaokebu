@@ -11,7 +11,7 @@ import {
 } from "websocket-contract";
 import { z } from "zod";
 
-import { loadImage, uploadUrl } from "#/pages/puzzle/model/media.ts";
+import { loadImage, mediaUrl, uploadUrl } from "#/pages/puzzle/model/media.ts";
 import {
   createRealtimeSocket,
   type ConnectionStatus,
@@ -111,7 +111,7 @@ export const createAdminClient = (roomId: string) => {
     reset: () => {
       socket?.send({ type: "reset" });
     },
-    start: (form: FormData) => {
+    start: async (form: FormData, liveSource: { width: number; height: number } | null) => {
       const field = form.get("image");
       const raw = typeof field === "string" ? field : "";
       const choice: unknown =
@@ -124,8 +124,21 @@ export const createAdminClient = (roomId: string) => {
       if (!image) {
         return "Choose a picture";
       }
-      socket?.send({ image, type: "start" });
-      return "";
+      const url = mediaUrl(roomId, image);
+      try {
+        const still = url === null ? null : await loadImage(url);
+        const size = still
+          ? { height: still.naturalHeight, width: still.naturalWidth }
+          : liveSource;
+        if (!size) {
+          return "Start the video first";
+        }
+        socket?.send({ image, mediaAspect: size.width / size.height, type: "start" });
+        return "";
+      } catch (error) {
+        console.warn("Failed to load the puzzle image", error);
+        return "Couldn't load the picture";
+      }
     },
     subscribe: (listener: () => void) => {
       listeners.add(listener);

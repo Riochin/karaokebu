@@ -53,6 +53,7 @@ export const withoutTile = (
             kept.some((p) => p.id === t.id) ? [{ id: t.id, spec: t.device.spec }] : [],
           ),
           Math.random,
+          puzzle.mediaAspect,
         ),
       },
       solvedAt: null,
