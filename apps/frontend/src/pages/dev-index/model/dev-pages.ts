@@ -10,9 +10,4 @@ export const devPages: DevPage[] = [
     path: "/dev/proto",
     title: "Multi-tile streaming prototypes",
   },
-  {
-    description: "Song list and form for checking API calls",
-    path: "/dev/songs",
-    title: "Songs",
-  },
 ];

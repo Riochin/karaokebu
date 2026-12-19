@@ -1,54 +1,48 @@
 ---
 name: add-api-route
-description: backend (Hono) に /api 配下のルートを追加し、zod + validator でバリデーションして、frontend (React Router の loader / action) から Hono RPC で型付きで呼び出す手順。API エンドポイントの追加・変更、リクエストのバリデーション、frontend からの API 呼び出しを行うときに使う。
+description: backend (Hono) に /api 配下のルートを追加し、zod + zValidator でバリデーションして、frontend (React Router の loader / action) から Hono RPC で型付きで呼び出す手順。API エンドポイントの追加・変更、リクエストのバリデーション、frontend からの API 呼び出しを行うときに使う。
 ---
 
-# API ルートの追加 (zod + validator + Hono RPC)
+# API ルートの追加 (zod + zValidator + Hono RPC)
 
 コード内にコメントは書かない (`AGENTS.md`)。理由や背景は PR 本文に書く。
 
 ## 構成
 
 - `apps/backend/src/index.ts`: Hono アプリ本体 (`basePath("/api")`)。`export type AppType` と `export default app`
-- `apps/backend/src/routes/*.ts`: リソースごとのサブアプリ (`songs.ts` など)。`index.ts` で `.route("/songs", songsRoute)` とつなぐ
-- `apps/backend/src/lib/validator.ts`: `zValidator` のラッパー `validator`。検証に失敗すると `c.json({ error, issues }, 400)` を返すので、400 のレスポンス型も RPC クライアントに伝わる。**`zValidator` を直接使わず、こちらを使う**
+- `apps/backend/src/routes/<name>/index.ts`: リソースごとのサブアプリ (`puzzles/index.ts` など)。`index.ts` で `.route("/songs", songsRoute)` とつなぐ。**ここには入力の検証とレスポンスの組み立てだけを書き、処理は usecase を呼ぶ**。リクエストの zod スキーマ (`xxxRequest`。param と header のように対象が分かれるときは `xxxRequestHeader` など) とレスポンスの型 (`XxxResponse`) は横の `schema.ts` に置き、`c.json(body satisfies XxxResponse)` で当てる (`satisfies` なら RPC の型推論は崩れない)
+- `apps/backend/src/server/<domain>/`: ドメインごとの処理。`domain/` (型・スキーマ・純粋な処理)、`usecases/*.ts` (1 ファイル 1 操作。`class XxxUsecase` の `execute()` で実行する)、`infrastructure/` (保存先・Durable Object) に分ける (`apps/backend/README.md` 参照)
 - `apps/frontend/src/shared/api/`: RPC クライアントを入れる `apiContext` (React Router の context) と、その型 `ApiClient`。frontend は backend を **`import type { AppType }` でしか参照できない** (Oxlint で強制)
 - `apps/worker/src/worker.ts`: `/api/*` を backend に、それ以外を React Router に渡す。backend を直接呼ぶ RPC クライアントを `RouterContextProvider` の `apiContext` に入れて渡す (ネットワークを経由しない)
 
 ## 1. backend にルートを追加する
 
 - ルートは **必ずメソッドチェーン** で定義する。`app.get(...)` を別の文で書くと `AppType` に型が乗らず、RPC の型推論が効かない
-- 入力は `validator(target, schema)` で検証し、ハンドラでは `c.req.valid(target)` で受け取る (`target` は `"query" | "json" | "param" | "form" | "header"`)
+- 入力は `@hono/zod-validator` の `zValidator(target, schema)` で検証し、ハンドラでは `c.req.valid(target)` で受け取る (`target` は `"query" | "json" | "param" | "form" | "header"`)
 - レスポンスは `c.json(...)` で返す (`c.text` だと RPC 側で型が付かない)。ステータスを変える場合は `c.json(body, 404)` のように明示すると、クライアントで `res.status` ごとに型が分かれる
 
 ```ts
-import { Hono } from "hono";
-import { z } from "zod";
+// routes/songs/schema.ts
+export const getSongRequest = songSchema.pick({ id: true });
+export const createSongRequest = songInputSchema;
+export type GetSongResponse = Song;
+export type CreateSongResponse = Song;
+export type SongNotFoundResponse = { error: "Song not found" };
 
-import { validator } from "#/lib/validator.ts";
-
-const songInput = z.object({
-  artist: z.string().trim().min(1).max(100),
-  title: z.string().trim().min(1).max(100),
-});
-
-const song = z.object({
-  id: z.uuid(),
-  ...songInput.shape,
-});
-
-const idParam = song.pick({ id: true });
-
+// routes/songs/index.ts
 export const songsRoute = new Hono()
-  .get("/:id", validator("param", idParam), (c) => {
-    const found = findSong(c.req.valid("param").id);
+  .get("/:id", zValidator("param", getSongRequest), (c) => {
+    const found = new GetSongUsecase(songStore).execute(c.req.valid("param").id);
     if (!found) {
-      return c.json({ error: "Song not found" }, 404);
+      return c.json({ error: "Song not found" } satisfies SongNotFoundResponse, 404);
     }
-    return c.json(found);
+    return c.json(found satisfies GetSongResponse);
   })
-  .post("/", validator("json", songInput), (c) =>
-    c.json({ id: crypto.randomUUID(), ...c.req.valid("json") }, 201),
+  .post("/", zValidator("json", createSongRequest), (c) =>
+    c.json(
+      new CreateSongUsecase(songStore).execute(c.req.valid("json")) satisfies CreateSongResponse,
+      201,
+    ),
   );
 ```
 
@@ -104,21 +98,20 @@ export const action = async ({ context, request }: Route.ActionArgs) => {
     json: { artist: field(formData, "artist"), title: field(formData, "title") },
   });
   if (!res.ok) {
-    const { issues } = await res.json();
-    return data({ errors: issues }, { status: res.status });
+    return data({ error: "Check the title and artist." }, { status: res.status });
   }
   return redirect("/songs");
 };
 
 const Songs = ({ loaderData, actionData }: Route.ComponentProps) => (
-  <SongsPage songs={loaderData.songs} errors={actionData?.errors} />
+  <SongsPage songs={loaderData.songs} error={actionData?.error} />
 );
 
 export default Songs;
 ```
 
 - パスパラメータは `.api.songs[":id"].$get({ param: { id } })`
-- 画面コンポーネントの props で API の型が要るときは、手書きせず `entities/<name>/model/types.ts` で `InferResponseType` から導出する
+- 画面コンポーネントの props で API の型が要るときは、手書きせず `entities/<name>/model/types.ts` で `InferResponseType` から導出する。`ApiClient` 型は使う場所がないと knip に消されるので、使うときに `shared/api/index.ts` から export する
 
 ```ts
 import type { ApiClient } from "#/shared/api/index.ts";
@@ -147,4 +140,5 @@ node --input-type=module -e 'import app from "#/index.ts"; const [path, body] = 
 ```
 
 - `npx hono request` は使えない。@hono/cli の esbuild が subpath imports (`#/...`) を解決できずビルドに失敗する
-- バリデーションは、正常な入力で 200 系、不正な入力で 400 (`{ error, issues }`) になることを確認する
+- バリデーションは、正常な入力で 200 系、不正な入力で 400 になることを確認する
+- `zValidator` は既定のまま使う。失敗時の 400 の本文は `{ success: false, error: { name, message } }` で、`ZodError` の `issues` は JSON に入らない。frontend ではフィールドごとのエラーを読まず、400 なら 1 つのメッセージを出す

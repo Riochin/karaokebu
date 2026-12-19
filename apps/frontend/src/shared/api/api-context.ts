@@ -11,4 +11,3 @@ type ApiClient = ReturnType<typeof createApiClient>;
 const apiContext = createContext<ApiClient>();
 
 export { apiContext, createApiClient };
-export type { ApiClient };

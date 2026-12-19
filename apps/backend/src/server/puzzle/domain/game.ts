@@ -1,6 +1,17 @@
-import { countGroups, generateLayout, isConnectedLayout, shrinkLayout } from "tiling-puzzle";
+import { countGroups, EDGES, generateLayout, isConnectedLayout, shrinkLayout } from "tiling-puzzle";
 import { PUZZLE_LIMITS, puzzleStateSchema, tileDeviceSchema } from "websocket-contract";
 import { z } from "zod";
+
+export const pinchesSchema = z.array(
+  z.object({
+    deviceId: z.uuid(),
+    edge: z.enum(EDGES),
+    endAt: z.number(),
+    startAt: z.number(),
+  }),
+);
+
+export type Pinch = z.infer<typeof pinchesSchema>[number];
 
 export const rosterSchema = z.array(
   z.object({
@@ -30,6 +41,9 @@ export const LOBBY: Game = {
   puzzle: null,
   solvedAt: null,
 };
+
+export const isPlaced = (game: Game, id: string) =>
+  game.puzzle?.placements.some((p) => p.id === id) ?? false;
 
 export const withoutTile = (
   game: Game,
