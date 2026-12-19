@@ -16,7 +16,6 @@ import { CENTERED, dragCrops, type TileCrop, type Vec } from "tiling-puzzle";
 
 import styles from "#/pages/puzzle-admin/ui/LiveSource/LiveSource.module.css";
 import { UploadErrorDialog } from "#/pages/puzzle-admin/ui/UploadErrorDialog/index.ts";
-import motion from "#/shared/styles/icon-motion.module.css";
 import { Button, LiveStatus, Spinner } from "#/shared/ui/index.ts";
 
 import type {
@@ -71,16 +70,8 @@ export const LiveSource = ({ publisher, publishing, source, crops }: LiveSourceP
                   className={styles.input}
                   aria-label="Show where each phone is"
                 />
-                <EyeIcon
-                  weight="bold"
-                  aria-hidden="true"
-                  className={`${styles.cropsOff} ${motion.blink}`}
-                />
-                <EyeSlashIcon
-                  weight="bold"
-                  aria-hidden="true"
-                  className={`${styles.cropsOn} ${motion.blink}`}
-                />
+                <EyeIcon weight="bold" aria-hidden="true" className={styles.cropsOff} />
+                <EyeSlashIcon weight="bold" aria-hidden="true" className={styles.cropsOn} />
               </label>
             )}
             {publishing.kind !== "file" && (
@@ -93,9 +84,9 @@ export const LiveSource = ({ publisher, publishing, source, crops }: LiveSourceP
                 }}
               >
                 {publishing.paused ? (
-                  <CameraIcon className={motion.pop} weight="bold" aria-hidden="true" />
+                  <CameraIcon weight="bold" aria-hidden="true" />
                 ) : (
-                  <CameraSlashIcon className={motion.pop} weight="bold" aria-hidden="true" />
+                  <CameraSlashIcon weight="bold" aria-hidden="true" />
                 )}
               </button>
             )}
@@ -161,9 +152,9 @@ export const LiveSource = ({ publisher, publishing, source, crops }: LiveSourceP
             }}
           >
             {publishing.paused ? (
-              <PlayIcon className={motion.nudgeRight} weight="bold" aria-hidden="true" />
+              <PlayIcon weight="bold" aria-hidden="true" />
             ) : (
-              <PauseIcon className={motion.pop} weight="bold" aria-hidden="true" />
+              <PauseIcon weight="bold" aria-hidden="true" />
             )}
           </Button>
           <Button
@@ -173,26 +164,37 @@ export const LiveSource = ({ publisher, publishing, source, crops }: LiveSourceP
               publisher.restartPlayback();
             }}
           >
-            <ArrowCounterClockwiseIcon className={motion.rewind} weight="bold" aria-hidden="true" />
+            <ArrowCounterClockwiseIcon weight="bold" aria-hidden="true" />
           </Button>
           <Button className={styles.control} aria-label="Stop the video" popoverTarget={stopId}>
-            <StopIcon className={motion.pop} weight="bold" aria-hidden="true" />
+            <StopIcon weight="bold" aria-hidden="true" />
           </Button>
+          {!crops && (
+            <form action={startAction}>
+              <input type="hidden" name="source" value="file" />
+              <label className={styles.replace} aria-busy={starting}>
+                <input
+                  className={styles.input}
+                  type="file"
+                  name="file"
+                  accept="video/*"
+                  disabled={starting}
+                  onChange={(event) => {
+                    event.currentTarget.form?.requestSubmit();
+                  }}
+                />
+                <FilmStripIcon weight="bold" aria-hidden="true" />
+                Change video
+              </label>
+            </form>
+          )}
         </div>
       )}
       {!live && source === "camera" && (
         <form action={startAction} className={styles.form}>
           <input type="hidden" name="source" value="camera" />
           <button type="submit" className={styles.tile} disabled={starting} aria-busy={starting}>
-            {starting ? (
-              <Spinner />
-            ) : (
-              <CameraIcon
-                className={`${motion.duotone} ${motion.pop}`}
-                weight="duotone"
-                aria-hidden="true"
-              />
-            )}
+            {starting ? <Spinner /> : <CameraIcon weight="duotone" aria-hidden="true" />}
             <span className={styles.tileLabel}>Turn on the camera</span>
           </button>
         </form>
@@ -216,15 +218,7 @@ export const LiveSource = ({ publisher, publishing, source, crops }: LiveSourceP
                 event.currentTarget.form?.requestSubmit();
               }}
             />
-            {starting ? (
-              <Spinner />
-            ) : (
-              <FilmStripIcon
-                className={`${motion.duotone} ${motion.nudgeRight}`}
-                weight="duotone"
-                aria-hidden="true"
-              />
-            )}
+            {starting ? <Spinner /> : <FilmStripIcon weight="duotone" aria-hidden="true" />}
             <span className={styles.tileLabel}>Choose a video</span>
           </label>
         </form>
@@ -242,11 +236,11 @@ export const LiveSource = ({ publisher, publishing, source, crops }: LiveSourceP
         className={styles.stopDialog}
       >
         <h2 id={stopTitleId} className={styles.stopTitle}>
-          Stop the video?
+          Are you sure?
         </h2>
         <Button
           variant="primary"
-          icon={<StopIcon className={motion.pop} weight="bold" aria-hidden="true" />}
+          icon={<StopIcon weight="bold" aria-hidden="true" />}
           popoverTarget={stopId}
           popoverTargetAction="hide"
           onClick={() => {
@@ -261,7 +255,7 @@ export const LiveSource = ({ publisher, publishing, source, crops }: LiveSourceP
           popoverTargetAction="hide"
           aria-label="Keep playing"
         >
-          <XIcon className={motion.turn} weight="bold" aria-hidden="true" />
+          <XIcon weight="bold" aria-hidden="true" />
         </Button>
       </div>
       {source === "file" && started.message !== "" && (
