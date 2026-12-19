@@ -32,7 +32,7 @@ import {
   type Game,
   type Roster,
 } from "#/puzzle/game.ts";
-import { handleMediaRequest, readMediaMeta } from "#/puzzle/media-store.ts";
+import { handleImageRequest, readImageMeta } from "#/puzzle/media-store.ts";
 
 const attachmentSchema = z.discriminatedUnion("role", [
   z.object({ role: z.literal("none") }),
@@ -77,9 +77,8 @@ const relayUrl = (token: string | undefined) =>
 export class PuzzleRoom extends DurableObject<PuzzleRoomEnv> {
   public override async fetch(request: Request): Promise<Response> {
     const { pathname } = new URL(request.url);
-    const media = (["image", "video"] as const).find((kind) => pathname.endsWith(`/${kind}`));
-    if (media) {
-      const res = await handleMediaRequest(this.ctx.storage.kv, request, media);
+    if (pathname.endsWith("/image")) {
+      const res = await handleImageRequest(this.ctx.storage.kv, request);
       return res;
     }
     if (request.headers.get("Upgrade")?.toLowerCase() !== "websocket") {
@@ -350,15 +349,12 @@ export class PuzzleRoom extends DurableObject<PuzzleRoomEnv> {
   private start(image: Extract<PuzzleClientMessage, { type: "start" }>["image"]) {
     const connected = this.connectedTileIds();
     const tiles = this.roster().filter((t) => connected.has(t.id));
-    const uploaded =
-      image.kind === "upload" || image.kind === "video"
-        ? readMediaMeta(this.ctx.storage.kv, image.kind === "upload" ? "image" : "video")
-        : null;
+    const uploaded = image.kind === "upload" ? readImageMeta(this.ctx.storage.kv) : null;
     if (
       tiles.length < PUZZLE_LIMITS.minTiles ||
       tiles.length > PUZZLE_LIMITS.maxTiles ||
       tiles.some((t) => !t.ready) ||
-      ((image.kind === "upload" || image.kind === "video") && uploaded?.version !== image.version)
+      (image.kind === "upload" && uploaded?.version !== image.version)
     ) {
       return;
     }

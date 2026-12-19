@@ -8,11 +8,10 @@ import type { AppBindings } from "#/lib/bindings.ts";
 
 const roomParam = z.object({ roomId: roomIdSchema });
 
-const uploadHeaders = (maxBytes: number) =>
-  z.object({
-    "content-length": z.coerce.number().int().positive().max(maxBytes),
-    "x-puzzle-secret": z.string().min(16).max(128),
-  });
+const uploadHeaders = z.object({
+  "content-length": z.coerce.number().int().positive().max(PUZZLE_LIMITS.imageBytes),
+  "x-puzzle-secret": z.string().min(16).max(128),
+});
 
 export const puzzlesRoute = new Hono<{ Bindings: AppBindings }>()
   .get("/:roomId/ws", validator("param", roomParam), async (c) => {
@@ -29,20 +28,7 @@ export const puzzlesRoute = new Hono<{ Bindings: AppBindings }>()
   .put(
     "/:roomId/image",
     validator("param", roomParam),
-    validator("header", uploadHeaders(PUZZLE_LIMITS.imageBytes)),
-    async (c) => {
-      const res = await c.env.PUZZLE_ROOM.getByName(c.req.valid("param").roomId).fetch(c.req.raw);
-      return res;
-    },
-  )
-  .get("/:roomId/video", validator("param", roomParam), async (c) => {
-    const res = await c.env.PUZZLE_ROOM.getByName(c.req.valid("param").roomId).fetch(c.req.raw);
-    return res;
-  })
-  .put(
-    "/:roomId/video",
-    validator("param", roomParam),
-    validator("header", uploadHeaders(PUZZLE_LIMITS.videoBytes)),
+    validator("header", uploadHeaders),
     async (c) => {
       const res = await c.env.PUZZLE_ROOM.getByName(c.req.valid("param").roomId).fetch(c.req.raw);
       return res;
