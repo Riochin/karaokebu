@@ -8,7 +8,7 @@ import {
 import { APP_NAME } from "#/shared/config/index.ts";
 import { LoadingScreen } from "#/shared/ui/index.ts";
 
-import type { Route } from "./+types/puzzles-join";
+import type { Route } from "./+types/puzzle-join";
 
 export const meta = () => [{ title: `Join a room | ${APP_NAME}` }];
 
@@ -33,7 +33,7 @@ export const shouldRevalidate = () => false;
 
 export const HydrateFallback = () => <LoadingScreen message="Getting ready to join…" />;
 
-const PuzzlesJoin = ({ actionData, loaderData }: Route.ComponentProps) => (
+const PuzzleJoin = ({ actionData, loaderData }: Route.ComponentProps) => (
   <PuzzleJoinPage
     scanner={loaderData.scanner}
     numpad={loaderData.numpad}
@@ -41,4 +41,4 @@ const PuzzlesJoin = ({ actionData, loaderData }: Route.ComponentProps) => (
   />
 );
 
-export default PuzzlesJoin;
+export default PuzzleJoin;
