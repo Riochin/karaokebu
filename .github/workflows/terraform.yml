@@ -11,6 +11,11 @@ on:
       - terraform/**
       - .github/workflows/terraform.yml
   workflow_dispatch:
+    inputs:
+      issue_relay_tokens:
+        description: relay のトークンを発行し直して Worker の secret に入れる
+        type: boolean
+        default: false
 
 concurrency:
   group: terraform-${{ github.ref }}
@@ -67,22 +72,13 @@ jobs:
           terraform_wrapper: false
       - run: terraform init -input=false
       - id: before
-        run: echo "tokens=$(terraform output -json | jq -c '[.moq_relay_token_publish_subscribe.value, .moq_relay_token_subscribe.value]' | sha256sum | cut -d ' ' -f 1)" >> "$GITHUB_OUTPUT"
+        run: echo "relay=$(terraform output -raw moq_relay_id 2>/dev/null || true)" >> "$GITHUB_OUTPUT"
       - run: terraform apply -auto-approve -input=false
       - id: after
-        run: echo "tokens=$(terraform output -json | jq -c '[.moq_relay_token_publish_subscribe.value, .moq_relay_token_subscribe.value]' | sha256sum | cut -d ' ' -f 1)" >> "$GITHUB_OUTPUT"
-      - name: Put MoQ relay tokens into the Worker secrets
-        if: steps.before.outputs.tokens != steps.after.outputs.tokens
+        run: echo "relay=$(terraform output -raw moq_relay_id)" >> "$GITHUB_OUTPUT"
+      - name: Issue MoQ relay tokens into the Worker secrets
+        if: steps.before.outputs.relay != steps.after.outputs.relay || inputs.issue_relay_tokens
         env:
+          RELAY: ${{ steps.after.outputs.relay }}
           WORKER: ${{ matrix.worker }}
-        run: |
-          put_secret() {
-            jq -n --arg name "$1" --arg text "$2" '{name: $name, text: $text, type: "secret_text"}' \
-              | curl -fsS -X PUT \
-                "https://api.cloudflare.com/client/v4/accounts/$TF_VAR_cloudflare_account_id/workers/scripts/$WORKER/secrets" \
-                -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
-                -H "Content-Type: application/json" \
-                --data @- > /dev/null
-          }
-          put_secret MOQ_RELAY_PUBLISH_TOKEN "$(terraform output -raw moq_relay_token_publish_subscribe)"
-          put_secret MOQ_RELAY_SUBSCRIBE_TOKEN "$(terraform output -raw moq_relay_token_subscribe)"
+        run: ../../scripts/issue-relay-tokens.sh "$RELAY" "$WORKER"

@@ -48,4 +48,13 @@ terraform apply
 
 ## GitHub Actions
 
-`.github/workflows/terraform.yml` が、PR では `fmt` と `validate` だけを、`main` への push と手動実行では dev と production を順に `apply` する。`apply` で relay のトークンが変わったとき (relay を作った・作り直したとき) は、続けてそのトークンを Worker の secret に入れる。publish 用の `MOQ_RELAY_PUBLISH_TOKEN` には publish と subscribe の両方ができるトークンを、`MOQ_RELAY_SUBSCRIBE_TOKEN` には subscribe だけのトークンを使う。secret はデプロイのワークフローと同じリポジトリの secret (`CLOUDFLARE_API_TOKEN` / `AWS_ACCESS_KEY_ID` / `AWS_SECRET_ACCESS_KEY` / `CLOUDFLARE_ACCOUNT_ID`) を読む。
+`.github/workflows/terraform.yml` が、PR では `fmt` と `validate` だけを、`main` への push と手動実行では dev と production を順に `apply` する。secret はデプロイのワークフローと同じリポジトリの secret (`CLOUDFLARE_API_TOKEN` / `AWS_ACCESS_KEY_ID` / `AWS_SECRET_ACCESS_KEY` / `CLOUDFLARE_ACCOUNT_ID`) を読む。
+
+## relay のトークン
+
+relay のトークンは Terraform の外で、`scripts/issue-relay-tokens.sh` が Cloudflare API で発行する。値は発行したときのレスポンスにしか出ないので、state には残さず、そのまま Worker の secret に入れる。
+
+- `MOQ_RELAY_PUBLISH_TOKEN`: publish と subscribe ができるトークン
+- `MOQ_RELAY_SUBSCRIBE_TOKEN`: subscribe だけのトークン
+
+`apply` で relay が作られた・作り直されたときは、ワークフローが続けてこのスクリプトを動かす。トークンの期限は 1 年なので、それより前に Actions から Terraform を `issue_relay_tokens` を付けて手動実行し、発行し直す。発行し直すと、同じ Worker 向けに前に発行したトークンは消える。
