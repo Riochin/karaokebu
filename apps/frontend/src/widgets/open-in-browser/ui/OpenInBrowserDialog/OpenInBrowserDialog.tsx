@@ -16,6 +16,7 @@ type OpenInBrowserDialogProps = {
 
 export const OpenInBrowserDialog = ({ browser, url }: OpenInBrowserDialogProps) => {
   const titleId = useId();
+  const href = externalBrowserHref(browser, url);
 
   return (
     <dialog
@@ -31,14 +32,16 @@ export const OpenInBrowserDialog = ({ browser, url }: OpenInBrowserDialogProps) 
       <h2 id={titleId} className={styles.title}>
         Open in your browser
       </h2>
-      <a className={styles.open} href={externalBrowserHref(browser.os, url)}>
-        {browser.os === "ios" ? (
-          <CompassIcon weight="bold" aria-hidden="true" />
-        ) : (
-          <ArrowSquareOutIcon weight="bold" aria-hidden="true" />
-        )}
-        {browser.os === "ios" ? "Open in Safari" : "Open"}
-      </a>
+      {href !== null && (
+        <a className={styles.open} href={href}>
+          {browser.os === "ios" && browser.app !== "line" ? (
+            <CompassIcon weight="bold" aria-hidden="true" />
+          ) : (
+            <ArrowSquareOutIcon weight="bold" aria-hidden="true" />
+          )}
+          {browser.os === "ios" && browser.app !== "line" ? "Open in Safari" : "Open"}
+        </a>
+      )}
       <form method="dialog">
         <Button type="submit" className={styles.close} aria-label="Close">
           <XIcon weight="bold" aria-hidden="true" />
