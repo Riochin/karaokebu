@@ -16,7 +16,7 @@
   inset: 0;
   display: grid;
   opacity: 0;
-  animation: mark 7.2s ease-out infinite;
+  animation: mark 10.8s ease-out infinite;
 }
 
 .matchedMark {
@@ -58,21 +58,117 @@
 .visitor {
   composes: phone;
   opacity: 0;
-  rotate: var(--turn);
   translate: var(--near);
-  animation: visit 7.2s ease-in-out infinite;
+  animation: visit 10.8s ease-in-out infinite;
 }
 
 .matched {
   composes: visitor;
 }
 
-.finger {
+.ripple {
   opacity: 0;
-  fill: var(--color-surface);
-  stroke: var(--color-on-surface);
+  fill: none;
+  stroke: var(--color-ink);
   stroke-width: 1.5;
-  animation: pinch 7.2s ease-in-out infinite;
+  transform-origin: center;
+  transform-box: fill-box;
+  animation: ripple 3.6s ease-out infinite;
+}
+
+.hint {
+  display: none;
+  fill: none;
+  stroke: var(--color-on-surface);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.hand {
+  filter: drop-shadow(0 6px 6px var(--color-well));
+  transform-origin: 20px 40px;
+  animation: reach 3.6s ease-in-out infinite;
+}
+
+.pose {
+  animation: pose 10.8s step-end infinite;
+}
+
+.rim {
+  --grow: 2.4px;
+
+  color: var(--color-on-surface);
+}
+
+.shade {
+  --grow: 0px;
+
+  color: var(--color-clay-shade);
+}
+
+.skin {
+  --grow: -2.4px;
+
+  color: var(--color-surface);
+  translate: -0.5px -0.7px;
+}
+
+.flesh {
+  fill: currentcolor;
+  stroke: currentcolor;
+  stroke-width: calc(2.4px + var(--grow));
+  stroke-linejoin: round;
+}
+
+.crease {
+  display: none;
+  opacity: 0.55;
+  fill: none;
+  stroke: var(--color-on-surface);
+  stroke-width: 1;
+  stroke-linecap: round;
+}
+
+.nail {
+  composes: crease;
+  fill: var(--color-clay-shade);
+}
+
+.detail .flesh {
+  display: none;
+}
+
+.detail .crease {
+  display: inline;
+}
+
+.flex {
+  animation: flex 3.6s ease-in-out infinite;
+}
+
+.thumbSwing {
+  composes: flex;
+
+  --turn: 16deg;
+  --narrow: 1;
+  --shrink: 1;
+}
+
+.thumbFlex {
+  composes: flex;
+
+  --turn: 4deg;
+  --narrow: 0.94;
+  --shrink: 1;
+}
+
+.fingerFlex {
+  composes: flex;
+
+  --turn: -30.2deg;
+  --narrow: 1;
+  --shrink: 0.69;
 }
 
 @keyframes visit {
@@ -81,67 +177,128 @@
     translate: var(--far);
   }
 
-  3.9% {
+  1.4% {
     opacity: 1;
     translate: var(--far);
   }
 
-  10.4%,
-  25.3% {
+  5.6%,
+  27.8% {
     opacity: 1;
     translate: var(--near);
   }
 
-  29.2%,
+  31%,
   100% {
     opacity: 0;
     translate: var(--far);
   }
 }
 
-@keyframes pinch {
+@keyframes reach {
   0%,
-  9% {
+  14% {
     opacity: 0;
-    translate: var(--from);
+    scale: 1.06;
+    translate: -14px 34px;
   }
 
-  10.4% {
-    opacity: 0.95;
-    translate: var(--from);
+  26% {
+    opacity: 1;
+    scale: 1.06;
+    translate: 0 0;
   }
 
-  16.9% {
-    opacity: 0.95;
-    translate: var(--to);
+  29%,
+  51% {
+    opacity: 1;
+    scale: 1;
+    translate: 0 0;
   }
 
-  18.8%,
+  54% {
+    opacity: 1;
+    scale: 1.06;
+    translate: 0 0;
+  }
+
+  63%,
   100% {
     opacity: 0;
-    translate: var(--to);
+    scale: 1.06;
+    translate: -14px 34px;
+  }
+}
+
+@keyframes pose {
+  0% {
+    rotate: 0deg;
+  }
+
+  66.6%,
+  100% {
+    rotate: -55deg;
+  }
+}
+
+@keyframes flex {
+  0%,
+  30% {
+    rotate: 0deg;
+    scale: 1 1;
+  }
+
+  46%,
+  63% {
+    rotate: var(--turn);
+    scale: var(--narrow) var(--shrink);
+  }
+
+  64%,
+  100% {
+    rotate: 0deg;
+    scale: 1 1;
+  }
+}
+
+@keyframes ripple {
+  0%,
+  27% {
+    opacity: 0;
+    scale: 0.5;
+  }
+
+  29% {
+    opacity: 0.9;
+    scale: 0.6;
+  }
+
+  40%,
+  100% {
+    opacity: 0;
+    scale: 1.5;
   }
 }
 
 @keyframes mark {
   0%,
-  18.1% {
+  20.4% {
     opacity: 0;
     scale: 0.4;
   }
 
-  19.7% {
+  21.5% {
     opacity: 1;
     scale: 1.15;
   }
 
-  20.8%,
-  26.5% {
+  22.4%,
+  27.8% {
     opacity: 1;
     scale: 1;
   }
 
-  28.5%,
+  30%,
   100% {
     opacity: 0;
     scale: 1;
@@ -150,7 +307,10 @@
 
 @media (prefers-reduced-motion: reduce) {
   .visitor,
-  .finger,
+  .ripple,
+  .hand,
+  .pose,
+  .flex,
   .mark {
     animation: none;
   }
@@ -158,5 +318,9 @@
   .matched,
   .matchedMark {
     opacity: 1;
+  }
+
+  .hint {
+    display: inline;
   }
 }

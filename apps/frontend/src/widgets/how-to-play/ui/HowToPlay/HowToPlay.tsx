@@ -4,41 +4,44 @@ import { ClayBadge } from "#/shared/ui/index.ts";
 import styles from "#/widgets/how-to-play/ui/HowToPlay/HowToPlay.module.css";
 
 type Piece = {
-  device: { width: number; height: number };
-  turn: 0 | 90 | -90;
-  y: number;
+  size: { width: number; height: number };
+  facing: 0 | 90 | -90 | 180;
+  shift: number;
 };
 
-type Scene = { mark: "cross" | "check"; pieces: [Piece, Piece] };
+type Scene = { mark: "cross" | "check"; axis: "x" | "y"; pieces: [Piece, Piece] };
 
-const SMALL_PHONE = { height: 80, width: 44 };
-const PHONE = { height: 86, width: 48 };
-const LARGE_PHONE = { height: 108, width: 62 };
+const SMALL_PHONE = { height: 44, width: 80 };
+const PHONE = { height: 48, width: 86 };
+const LARGE_PHONE = { height: 62, width: 108 };
 const TABLET = { height: 122, width: 92 };
 
-const CYCLE_SECONDS = 7.2;
+const CYCLE_SECONDS = 10.8;
 const APPROACH = 14;
 
 const SCENES: Scene[] = [
   {
+    axis: "x",
     mark: "cross",
     pieces: [
-      { device: PHONE, turn: -90, y: 0 },
-      { device: TABLET, turn: 0, y: 0 },
+      { facing: -90, shift: 0, size: PHONE },
+      { facing: 0, shift: 0, size: TABLET },
     ],
   },
   {
+    axis: "x",
     mark: "check",
     pieces: [
-      { device: SMALL_PHONE, turn: -90, y: 0 },
-      { device: LARGE_PHONE, turn: 90, y: 0 },
+      { facing: -90, shift: 0, size: SMALL_PHONE },
+      { facing: 90, shift: 0, size: LARGE_PHONE },
     ],
   },
   {
+    axis: "y",
     mark: "cross",
     pieces: [
-      { device: LARGE_PHONE, turn: -90, y: -16 },
-      { device: SMALL_PHONE, turn: 90, y: 16 },
+      { facing: 0, shift: -10, size: PHONE },
+      { facing: 180, shift: 14, size: LARGE_PHONE },
     ],
   },
 ];
@@ -46,13 +49,15 @@ const SCENES: Scene[] = [
 export const HowToPlay = () => {
   const bodyId = useId();
   const screenId = useId();
+  const fadeId = useId();
+  const reachId = useId();
 
   return (
     <div className={styles.guide}>
       <div className={styles.marks}>
         {SCENES.map((scene, index) => (
           <span
-            key={scene.pieces[0].y + scene.mark}
+            key={scene.axis + scene.mark}
             className={scene.mark === "check" ? styles.matchedMark : styles.mark}
             style={{ animationDelay: `${(index * CYCLE_SECONDS) / SCENES.length}s` }}
           >
@@ -62,9 +67,9 @@ export const HowToPlay = () => {
       </div>
       <svg
         className={styles.figure}
-        viewBox="-152 -62 304 124"
+        viewBox="-152 -62 304 166"
         role="img"
-        aria-label="Two devices of different sizes slide together from the left and the right, one pair after another. A cross appears when one is turned the wrong way or when they are slid apart along the edge, and a check mark appears when the picture lines up."
+        aria-label="Two devices of different sizes slide together, two pairs from the left and the right and then one pair from above and below, and a hand pinches its thumb and forefinger together across the two screens. A cross appears when one is turned the wrong way or when they are slid apart along the edge, and a check mark appears when the picture lines up."
       >
         <defs>
           <linearGradient id={bodyId} x1="0" y1="0" x2="0" y2="1">
@@ -75,64 +80,136 @@ export const HowToPlay = () => {
             <stop offset="0" className={styles.screenStart} />
             <stop offset="1" className={styles.screenEnd} />
           </linearGradient>
+          <linearGradient id={fadeId} gradientUnits="userSpaceOnUse" x1="0" y1="86" x2="0" y2="104">
+            <stop offset="0" stopColor="white" />
+            <stop offset="1" stopColor="white" stopOpacity="0" />
+          </linearGradient>
+          <mask id={reachId} maskUnits="userSpaceOnUse" x="-152" y="-62" width="304" height="166">
+            <rect x="-152" y="-62" width="304" height="166" fill={`url(#${fadeId})`} />
+          </mask>
         </defs>
         {SCENES.flatMap((scene, index) =>
-          scene.pieces.map(({ device, turn, y }, slot) => {
+          scene.pieces.map(({ size, facing, shift }, slot) => {
             const side = slot === 0 ? -1 : 1;
-            const near = (side * (turn === 0 ? device.width : device.height)) / 2;
+            const near = (side * (scene.axis === "x" ? size.width : size.height)) / 2;
+            const far = near + side * APPROACH;
             return (
               <g
                 key={`${index} ${side}`}
                 className={scene.mark === "check" ? styles.matched : styles.visitor}
                 style={
                   {
-                    "--far": `${near + side * APPROACH}px ${y}px`,
-                    "--near": `${near}px ${y}px`,
-                    "--turn": `${turn}deg`,
+                    "--far": scene.axis === "x" ? `${far}px ${shift}px` : `${shift}px ${far}px`,
+                    "--near": scene.axis === "x" ? `${near}px ${shift}px` : `${shift}px ${near}px`,
                     animationDelay: `${(index * CYCLE_SECONDS) / SCENES.length}s`,
                   } as CSSProperties
                 }
               >
                 <rect
-                  x={-device.width / 2}
-                  y={-device.height / 2}
-                  width={device.width}
-                  height={device.height}
+                  x={-size.width / 2}
+                  y={-size.height / 2}
+                  width={size.width}
+                  height={size.height}
                   rx={11}
                   fill={`url(#${bodyId})`}
                 />
                 <rect
-                  x={-device.width / 2 + 4}
-                  y={-device.height / 2 + 4}
-                  width={device.width - 8}
-                  height={device.height - 8}
+                  x={-size.width / 2 + 4}
+                  y={-size.height / 2 + 4}
+                  width={size.width - 8}
+                  height={size.height - 8}
                   rx={7}
                   fill={`url(#${screenId})`}
                 />
                 <path
                   className={styles.picture}
-                  d={`M-18 ${device.height / 2 - 4}a18 18 0 0 1 36 0z`}
+                  transform={`rotate(${facing})`}
+                  d={`M-18 ${(facing % 180 === 0 ? size.height : size.width) / 2 - 4}a18 18 0 0 1 36 0z`}
                 />
               </g>
             );
           }),
         )}
-        {SCENES.flatMap((scene, index) =>
-          [-1, 1].map((side) => (
-            <circle
-              key={`${index} ${side}`}
-              className={styles.finger}
-              r={7}
-              style={
-                {
-                  "--from": `${side * 26}px ${(scene.pieces[0].y + scene.pieces[1].y) / 2}px`,
-                  "--to": `${side * 11}px ${(scene.pieces[0].y + scene.pieces[1].y) / 2}px`,
-                  animationDelay: `${(index * CYCLE_SECONDS) / SCENES.length}s`,
-                } as CSSProperties
-              }
-            />
-          )),
-        )}
+        <g mask={`url(#${reachId})`}>
+          <g className={styles.pose}>
+            <circle className={styles.ripple} cx={-24} cy={10} r={9} />
+            <circle className={styles.ripple} cx={24} cy={-10} r={9} />
+            <path className={styles.hint} d="M-10 -1l4 4l-4 4M10 -7l-4 4l4 4" />
+            <g className={styles.hand}>
+              <g transform="translate(11.4 16.7) rotate(30.1)">
+                {[styles.rim, styles.shade, styles.skin, styles.detail].map((pass) => (
+                  <g key={pass} className={pass}>
+                    <path
+                      className={styles.flesh}
+                      d="M-5.6 -3L12 -1L24 2L35 8C38.5 14 39.5 24 37.5 32C36 39 33.5 45 33 52C33.5 80 36 120 38 150L1 150C3 120 5.5 80 5 56C3.5 48 -2 40 -4 30C-5 20 -5.5 8 -5.6 -3Z"
+                    />
+                    <path
+                      className={styles.flesh}
+                      transform="translate(12 -2) rotate(3)"
+                      d="M-4.9 4L-5.1 -9.8C-5.4 -13.9 5.4 -13.9 5.1 -9.8L4.9 4Z"
+                    />
+                    <path
+                      className={styles.flesh}
+                      transform="translate(23.5 1) rotate(9)"
+                      d="M-4.7 4L-4.9 -9C-5.2 -12.9 5.2 -12.9 4.9 -9L4.7 4Z"
+                    />
+                    <path
+                      className={styles.flesh}
+                      transform="translate(34 7) rotate(16)"
+                      d="M-4.2 4L-4.4 -7.3C-4.6 -10.9 4.6 -10.9 4.4 -7.3L4.2 4Z"
+                    />
+                    <path
+                      className={styles.crease}
+                      d="M6.2 -3.5L5.8 4M18 -1.5L17.4 5.5M29.2 3L28.2 9.5M9.9 -10.2q3 -1.4 6 .2M22.5 -6.4q2.9 -1.1 5.8 .7M34.4 .8q2.6 -.7 5 .9"
+                    />
+                    <g transform="translate(2 46)">
+                      <g className={styles.thumbSwing}>
+                        <path
+                          className={styles.flesh}
+                          d="M7 14C3 8 -9 -5 -15 -13C-17 -15.5 -18.5 -17 -20.8 -18.8L-18 -30C-14 -33 -9 -36 -6 -44L6 -40L10 8Z"
+                        />
+                        <g transform="translate(-16 -24) rotate(-63.4)">
+                          <g className={styles.thumbFlex}>
+                            <path
+                              className={styles.flesh}
+                              d="M-6.2 0A6.2 6.2 0 0 0 6.2 0C6.2 -5 5.5 -9 5.5 -13C6.1 -17 6.2 -21 5.6 -24C4.7 -27.5 2.4 -28.5 0 -28.5C-2.4 -28.5 -4.7 -27.5 -5.6 -24C-6.2 -21 -6.1 -17 -5.5 -13C-5.5 -9 -6.2 -5 -6.2 0Z"
+                            />
+                            <rect
+                              className={styles.nail}
+                              x={-3.7}
+                              y={-27.6}
+                              width={7.4}
+                              height={8.2}
+                              rx={3.2}
+                            />
+                            <path className={styles.crease} d="M-3.8 -12.8q3.8 -1.5 7.6 0" />
+                          </g>
+                        </g>
+                      </g>
+                    </g>
+                    <g transform="rotate(-3.8)">
+                      <g className={styles.fingerFlex}>
+                        <path
+                          className={styles.flesh}
+                          d="M-5.2 0A5.2 5.2 0 0 0 5.2 0C5.2 -6 5 -12 5 -17C4.8 -21 4.6 -24 4.5 -27C4.4 -31 3.9 -35 0 -35C-3.9 -35 -4.4 -31 -4.5 -27C-4.6 -24 -4.8 -21 -5 -17C-5 -12 -5.2 -6 -5.2 0Z"
+                        />
+                        <rect
+                          className={styles.nail}
+                          x={-2.7}
+                          y={-34.2}
+                          width={5.4}
+                          height={6.6}
+                          rx={2.2}
+                        />
+                        <path className={styles.crease} d="M-3 -17q3 -1.3 6 0" />
+                      </g>
+                    </g>
+                  </g>
+                ))}
+              </g>
+            </g>
+          </g>
+        </g>
       </svg>
     </div>
   );
