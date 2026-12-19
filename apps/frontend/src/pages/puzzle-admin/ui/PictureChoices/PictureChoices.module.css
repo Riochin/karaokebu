@@ -73,6 +73,12 @@
   border-radius: var(--radius-m);
 }
 
+.uploadForm {
+  display: grid;
+  flex: none;
+  width: 100%;
+}
+
 .upload {
   composes: button from "#/shared/ui/Button/Button.module.css";
 }
