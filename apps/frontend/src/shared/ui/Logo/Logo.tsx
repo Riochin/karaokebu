@@ -1,3 +1,5 @@
+import { ViewTransition } from "react";
+
 import { APP_NAME } from "#/shared/config/index.ts";
 import styles from "#/shared/ui/Logo/Logo.module.css";
 
@@ -6,5 +8,7 @@ type LogoProps = {
 };
 
 export const Logo = ({ size = "small" }: LogoProps) => (
-  <span className={styles[size]}>{APP_NAME}</span>
+  <ViewTransition name="logo" default="none" share="logoShare">
+    <span className={styles[size]}>{APP_NAME}</span>
+  </ViewTransition>
 );

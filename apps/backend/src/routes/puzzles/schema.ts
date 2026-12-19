@@ -9,3 +9,7 @@ export const uploadImageRequestHeader = z.object({
 });
 
 export type UpgradeRequiredResponse = { error: "Expected WebSocket upgrade" };
+
+export type GetRoomResponse = { roomId: string };
+
+export type RoomNotFoundResponse = { error: "Room not found" };

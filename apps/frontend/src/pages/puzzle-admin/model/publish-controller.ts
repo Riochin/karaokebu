@@ -46,6 +46,7 @@ export const createPublishController = (roomId: string) => {
   localStorage.setItem(secretKey, secret);
   const clock = createServerClock();
   let session: Session | null = null;
+  let announce: ((live: boolean) => void) | null = null;
   const store = createStore<PublishSnapshot>({
     crops: [],
     kind: null,
@@ -171,6 +172,7 @@ export const createPublishController = (roomId: string) => {
       session = { capture, encoders, stop: cleanup.run };
       update({ crops: [], kind: source.kind, paused: false, source: capture.size, status: "live" });
       follow(session, store.getSnapshot().plan ?? EMPTY_STREAM_PLAN);
+      announce?.(true);
       return "";
     } catch (error) {
       console.error("Failed to start publishing", error);
@@ -206,6 +208,7 @@ export const createPublishController = (roomId: string) => {
     start,
     stop: () => {
       stop();
+      announce?.(false);
     },
     subscribe: store.subscribeWith(() => {
       const puzzleSocket = createRealtimeSocket<PuzzleServerMessage, PuzzleClientMessage>({
@@ -221,6 +224,9 @@ export const createPublishController = (roomId: string) => {
         parse: parsePuzzleServerMessage,
         url: () => socketUrl(roomId),
       });
+      announce = (live) => {
+        puzzleSocket.send({ live, type: "stream" });
+      };
       const stopClock = clock.start((t0) => {
         puzzleSocket.send({ t0, type: "ping" });
       });

@@ -103,83 +103,17 @@
   box-shadow: var(--shadow-clay);
 }
 
-.help {
-  position: fixed;
-  right: calc(1rem + env(safe-area-inset-right));
-  bottom: calc(1rem + env(safe-area-inset-bottom));
-  left: calc(1rem + env(safe-area-inset-left));
-  z-index: 1;
-  display: flex;
-  align-items: center;
-  width: fit-content;
-  max-width: 24rem;
-  margin: 0 auto;
-  color: var(--color-on-surface);
-  background: var(--gradient-clay);
-  border-radius: var(--radius-l);
-  box-shadow: var(--shadow-clay);
-  animation: help-in 0.3s ease-out;
-}
-
-.helpOpen,
-.helpHide {
-  display: flex;
-  align-items: center;
-  min-height: 2.75rem;
-  font: inherit;
-  color: inherit;
-  cursor: pointer;
-  background: none;
-  border: 0;
-  border-radius: var(--radius-l);
-}
-
-.helpOpen {
-  gap: 0.5rem;
-  padding: 0.5rem 0.5rem 0.5rem 1rem;
-  font-size: 0.875rem;
-  font-weight: 700;
-  line-height: 1.5;
-  text-align: left;
-}
-
-.helpHide {
-  flex: none;
-  justify-content: center;
-  width: 2.75rem;
-}
-
-.helpOpen svg,
-.helpHide svg {
-  flex: none;
-  width: 1.25rem;
-  height: 1.25rem;
-}
-
-.helpOpen:focus-visible,
-.helpHide:focus-visible {
-  outline: 3px solid var(--color-focus-ring);
-  outline-offset: 2px;
-  box-shadow: var(--shadow-focus-gap);
-}
-
-.helpDialog {
+.stoppedDialog {
   --dialog-tint: var(--color-scrim);
 
   composes: dialog from "#/shared/ui/GlassDialog/GlassDialog.module.css";
+  z-index: 1;
 }
 
 .dialogTitle {
   margin: 0;
   font-size: 1.75rem;
   line-height: 1.4;
-}
-
-.helpClose {
-  width: 3.5rem;
-  min-height: 3.5rem;
-  padding: 0;
-  border-radius: 50%;
 }
 
 .announcer {
@@ -232,13 +166,6 @@
   }
 }
 
-@keyframes help-in {
-  from {
-    opacity: 0;
-    translate: 0 0.5rem;
-  }
-}
-
 @keyframes fade {
   0%,
   100% {
@@ -260,15 +187,10 @@
     opacity: 1;
     animation: none;
   }
-
-  .help {
-    animation: none;
-  }
 }
 
 @media (forced-colors: active) {
   .notice,
-  .help,
   .clearedText {
     border: 2px solid CanvasText;
   }

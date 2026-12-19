@@ -3,6 +3,16 @@ import { reactRouter } from "@react-router/dev/vite";
 import { defineConfig } from "vite";
 
 export default defineConfig({
+  build: {
+    cssCodeSplit: false,
+  },
+  environments: {
+    ssr: {
+      build: {
+        cssCodeSplit: true,
+      },
+    },
+  },
   optimizeDeps: {
     entries: ["../frontend/src/app/**/*.tsx"],
   },

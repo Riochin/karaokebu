@@ -43,6 +43,21 @@
   }
 }
 
+.dialog:has(.close) {
+  padding-bottom: calc(7rem + env(safe-area-inset-bottom));
+}
+
+.close {
+  position: fixed;
+  bottom: calc(2rem + env(safe-area-inset-bottom));
+  left: 50%;
+  width: 3.5rem;
+  min-height: 3.5rem;
+  padding: 0;
+  border-radius: 50%;
+  translate: -50% 0;
+}
+
 .dialog::backdrop {
   background: none;
 }

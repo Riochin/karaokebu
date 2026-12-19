@@ -38,6 +38,7 @@ export class StartGameUsecase {
         startedAt: Date.now(),
       },
       solvedAt: null,
+      streamStopped: false,
     });
     this.room.broadcast();
   }

@@ -1,11 +1,10 @@
 import { useDeferredValue, useId, useSyncExternalStore } from "react";
 
-import { ArrowsOutIcon, CheckIcon, QuestionIcon, XIcon } from "@phosphor-icons/react";
+import { ArrowsOutIcon, CheckIcon } from "@phosphor-icons/react";
 import { PUZZLE_LIMITS } from "websocket-contract";
 
 import { CARD_SHORT_SIDE_MM } from "#/pages/puzzle-tile/model/device-catalog.ts";
 import { CardCalibration } from "#/pages/puzzle-tile/ui/CardCalibration/index.ts";
-import { HowToPlay } from "#/pages/puzzle-tile/ui/HowToPlay/index.ts";
 import styles from "#/pages/puzzle-tile/ui/PuzzleTilePage/PuzzleTilePage.module.css";
 import { APP_NAME } from "#/shared/config/index.ts";
 import {
@@ -16,6 +15,7 @@ import {
   Screen,
   VisuallyHidden,
 } from "#/shared/ui/index.ts";
+import { HowToPlay } from "#/widgets/how-to-play/index.ts";
 
 import type { TileClient } from "#/pages/puzzle-tile/model/tile-client.ts";
 
@@ -27,10 +27,8 @@ type PuzzleTilePageProps = {
 export const PuzzleTilePage = ({ roomId, client }: PuzzleTilePageProps) => {
   const tile = useDeferredValue(useSyncExternalStore(client.subscribe, client.getSnapshot));
   const calibrationFormId = useId();
-  const helpId = useId();
-  const helpTitleId = useId();
+  const stoppedTitleId = useId();
   const fullscreenTitleId = useId();
-  const guidePhones = (tile.state?.tiles.length ?? 0) >= 3 ? 3 : 2;
   const phase = tile.state?.phase ?? "lobby";
   const self = tile.state?.puzzle?.placements.find((p) => p.id === client.deviceId);
   const judgement = tile.state?.judgement;
@@ -119,7 +117,7 @@ export const PuzzleTilePage = ({ roomId, client }: PuzzleTilePageProps) => {
             )
           }
         >
-          {step === "guide" && <HowToPlay phones={guidePhones} />}
+          {step === "guide" && <HowToPlay />}
           {step !== "calibrate" && step !== "guide" && (
             <ClayBadge
               tone={
@@ -259,47 +257,19 @@ export const PuzzleTilePage = ({ roomId, client }: PuzzleTilePageProps) => {
             </p>
           )}
 
-          {phase === "playing" &&
-            tile.status === "open" &&
-            tile.mediaStatus !== "error" &&
-            tile.helpOffered && (
-              <div className={styles.help} inert={tile.fullscreen === "off"}>
-                <button type="button" className={styles.helpOpen} popoverTarget={helpId}>
-                  <QuestionIcon weight="bold" aria-hidden="true" />
-                  Need to know how to play?
-                </button>
-                <button
-                  type="button"
-                  className={styles.helpHide}
-                  aria-label="Hide"
-                  onClick={() => {
-                    client.dismissHelp();
-                  }}
-                >
-                  <XIcon weight="bold" aria-hidden="true" />
-                </button>
-              </div>
-            )}
-
           <div
-            id={helpId}
-            popover="auto"
             role="dialog"
-            aria-labelledby={helpTitleId}
-            className={styles.helpDialog}
+            aria-modal="true"
+            aria-labelledby={stoppedTitleId}
+            className={styles.stoppedDialog}
+            data-open={phase === "playing" && tile.state?.streamStopped ? "" : undefined}
           >
-            <h2 id={helpTitleId} className={styles.dialogTitle}>
-              Match up, then pinch
+            <h2 id={stoppedTitleId} className={styles.dialogTitle}>
+              The host stopped
+              <br />
+              the video
             </h2>
-            <HowToPlay phones={guidePhones} />
-            <Button
-              className={styles.helpClose}
-              popoverTarget={helpId}
-              popoverTargetAction="hide"
-              aria-label="Close"
-            >
-              <XIcon weight="bold" aria-hidden="true" />
-            </Button>
+            <ClayBadge tone="waiting" icon="dots" />
           </div>
         </main>
       )}
@@ -315,6 +285,7 @@ export const PuzzleTilePage = ({ roomId, client }: PuzzleTilePageProps) => {
               linked: `Connected. ${judgement.remaining} to go`,
               shifted: "Pinch at the same spot on both phones",
             }[ownResult.outcome]}
+          {phase === "playing" && tile.state?.streamStopped && "The host stopped the video"}
           {phase === "solved" && "Puzzle solved"}
         </VisuallyHidden>
       </LiveStatus>

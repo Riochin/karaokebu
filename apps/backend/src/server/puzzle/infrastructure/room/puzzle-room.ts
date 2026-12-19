@@ -34,6 +34,7 @@ import { MarkTileReadyUsecase } from "#/server/puzzle/usecases/mark-tile-ready.t
 import { RecordPinchUsecase } from "#/server/puzzle/usecases/record-pinch.ts";
 import { RemoveTileUsecase } from "#/server/puzzle/usecases/remove-tile.ts";
 import { ResetGameUsecase } from "#/server/puzzle/usecases/reset-game.ts";
+import { SetStreamLiveUsecase } from "#/server/puzzle/usecases/set-stream-live.ts";
 import { StartGameUsecase } from "#/server/puzzle/usecases/start-game.ts";
 import { UpdateTileDeviceUsecase } from "#/server/puzzle/usecases/update-tile-device.ts";
 import { UploadImageUsecase } from "#/server/puzzle/usecases/upload-image.ts";
@@ -74,6 +75,11 @@ export class PuzzleRoom extends DurableObject<PuzzleRoomEnv> {
     if (pathname.endsWith("/image")) {
       const res = await this.handleImage(request);
       return res;
+    }
+    if (!pathname.endsWith("/ws")) {
+      return new Response(null, {
+        status: this.room().ownerSecret("admin") === undefined ? 404 : 204,
+      });
     }
     if (request.headers.get("Upgrade")?.toLowerCase() !== "websocket") {
       return new Response("Expected WebSocket upgrade", { status: 426 });
@@ -195,6 +201,12 @@ export class PuzzleRoom extends DurableObject<PuzzleRoomEnv> {
             deviceId: attachment.id,
             ...message.stroke,
           });
+        }
+        return;
+      }
+      case "stream": {
+        if (attachment.role === "publisher") {
+          new SetStreamLiveUsecase(this.room()).execute(message.live);
         }
         return;
       }
