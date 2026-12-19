@@ -246,9 +246,9 @@ importers:
 
   apps/frontend:
     dependencies:
-      '@fontsource/ibm-plex-sans-jp':
-        specifier: 5.3.2
-        version: 5.3.2
+      '@fontsource/space-grotesk':
+        specifier: 5.3.1
+        version: 5.3.1
       '@moq/net':
         specifier: 0.22.1
         version: 0.22.1(patch_hash=10f52365da730ae8211eda0a80c31a7924159199059ac0c6e0c88cc8f0bfcd0e)
@@ -706,8 +706,8 @@ packages:
     cpu: [x64]
     os: [win32]
 
-  '@fontsource/ibm-plex-sans-jp@5.3.2':
-    resolution: {integrity: sha512-ddUbEhQwY1Bnve3eOKWnHxYciVPytD2SWlO37PahSdm7kcgdA/PGnBeXOWyLRNpTEOHuBthDOfNAyO/nDqUEhw==}
+  '@fontsource/space-grotesk@5.3.1':
+    resolution: {integrity: sha512-z5zh+8Ik923J2wJy51NxiDVcGEV5PAkYCXKJ4PMle6m6A6p4nIYKdTcN+MWxxRvsQG25/8Cg3FzY7gn0V9Xsnw==}
 
   '@hono/cli@1.0.1':
     resolution: {integrity: sha512-F9hCEZ64AMP2lv9s8Gw1vX6KabhD9cHpQW/b6YqU5C6gZig4axjke5fHMg0ILYc4OFxWpt50QMXdtvyR4BlfnQ==}
@@ -2967,7 +2967,7 @@ snapshots:
   '@esbuild/win32-x64@0.25.12':
     optional: true
 
-  '@fontsource/ibm-plex-sans-jp@5.3.2': {}
+  '@fontsource/space-grotesk@5.3.1': {}
 
   '@hono/cli@1.0.1(@types/node@26.6.12)':
     dependencies:
