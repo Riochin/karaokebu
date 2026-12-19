@@ -3,6 +3,7 @@ import { useActionState } from "react";
 import {
   ArrowCounterClockwiseIcon,
   CameraIcon,
+  CameraSlashIcon,
   EyeIcon,
   EyeSlashIcon,
   FilmStripIcon,
@@ -48,68 +49,76 @@ export const LiveSource = ({ publisher, publishing, source, crops }: LiveSourceP
             className={styles.preview}
             aria-label={source === "camera" ? "Camera preview" : "Video preview"}
           />
-          {crops && publishing.source && publishing.crops.length > 0 && (
-            <>
-              {crops === "toggle" && (
-                <label className={styles.cropsToggle}>
-                  <input
-                    type="checkbox"
-                    className={styles.input}
-                    aria-label="Show where each phone is"
-                  />
-                  <EyeIcon weight="bold" aria-hidden="true" className={styles.cropsOff} />
-                  <EyeSlashIcon weight="bold" aria-hidden="true" className={styles.cropsOn} />
-                </label>
-              )}
-              <svg
-                className={styles.crops}
-                viewBox={`0 0 ${publishing.source.width} ${publishing.source.height}`}
-                role="img"
-                aria-label={`Where the ${publishing.crops.length} phones are in the video`}
+          <div className={styles.stageActions}>
+            {crops === "toggle" && publishing.source && publishing.crops.length > 0 && (
+              <label className={styles.cropsToggle}>
+                <input
+                  type="checkbox"
+                  className={styles.input}
+                  aria-label="Show where each phone is"
+                />
+                <EyeIcon weight="bold" aria-hidden="true" className={styles.cropsOff} />
+                <EyeSlashIcon weight="bold" aria-hidden="true" className={styles.cropsOn} />
+              </label>
+            )}
+            {publishing.kind !== "file" && (
+              <button
+                type="button"
+                className={styles.action}
+                aria-label="Turn off the camera"
+                onClick={() => {
+                  publisher.stop();
+                }}
               >
-                {publishing.crops.map(({ track, source: crop }) => (
-                  <rect key={track} x={crop.x} y={crop.y} width={crop.width} height={crop.height} />
-                ))}
-              </svg>
-            </>
+                <CameraSlashIcon weight="bold" aria-hidden="true" />
+              </button>
+            )}
+          </div>
+          {crops && publishing.source && publishing.crops.length > 0 && (
+            <svg
+              className={styles.crops}
+              viewBox={`0 0 ${publishing.source.width} ${publishing.source.height}`}
+              role="img"
+              aria-label={`Where the ${publishing.crops.length} phones are in the video`}
+            >
+              {publishing.crops.map(({ track, source: crop }) => (
+                <rect key={track} x={crop.x} y={crop.y} width={crop.width} height={crop.height} />
+              ))}
+            </svg>
           )}
         </div>
       )}
-      {live && (
+      {live && publishing.kind === "file" && (
         <div className={styles.controls}>
-          {publishing.kind === "file" && (
-            <>
-              <Button
-                icon={
-                  publishing.paused ? (
-                    <PlayIcon weight="bold" aria-hidden="true" />
-                  ) : (
-                    <PauseIcon weight="bold" aria-hidden="true" />
-                  )
-                }
-                onClick={() => {
-                  publisher.togglePlayback();
-                }}
-              >
-                {publishing.paused ? "Play" : "Pause"}
-              </Button>
-              <Button
-                icon={<ArrowCounterClockwiseIcon weight="bold" aria-hidden="true" />}
-                onClick={() => {
-                  publisher.restartPlayback();
-                }}
-              >
-                From the start
-              </Button>
-            </>
-          )}
+          <Button
+            icon={
+              publishing.paused ? (
+                <PlayIcon weight="bold" aria-hidden="true" />
+              ) : (
+                <PauseIcon weight="bold" aria-hidden="true" />
+              )
+            }
+            onClick={() => {
+              publisher.togglePlayback();
+            }}
+          >
+            {publishing.paused ? "Play" : "Pause"}
+          </Button>
+          <Button
+            icon={<ArrowCounterClockwiseIcon weight="bold" aria-hidden="true" />}
+            onClick={() => {
+              publisher.restartPlayback();
+            }}
+          >
+            From the start
+          </Button>
           <Button
             icon={<StopIcon weight="bold" aria-hidden="true" />}
             onClick={() => {
               publisher.stop();
             }}
           >
-            {publishing.kind === "file" ? "Stop the video" : "Turn off the camera"}
+            Stop the video
           </Button>
         </div>
       )}
@@ -152,10 +161,7 @@ export const LiveSource = ({ publisher, publishing, source, crops }: LiveSourceP
           (publishing.room === "open" &&
             unavailable &&
             "Live video is not set up on this server") ||
-          (live &&
-            (publishing.crops.length > 0
-              ? `Sending to ${publishing.crops.length} phones. Keep this tab open in front`
-              : "Ready. Start to send it to the phones"))}
+          (live && publishing.crops.length === 0 && "Ready. Start to send it to the phones")}
       </LiveStatus>
       {source === "file" && started.message !== "" && (
         <UploadErrorDialog

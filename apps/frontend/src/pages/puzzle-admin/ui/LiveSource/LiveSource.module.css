@@ -41,39 +41,51 @@
   vector-effect: non-scaling-stroke;
 }
 
-.cropsToggle {
+.stageActions {
   position: absolute;
   top: 0.5rem;
   right: 0.5rem;
   z-index: 1;
+  display: flex;
+  gap: 0.5rem;
+}
+
+.action {
   display: grid;
   place-items: center;
   width: 2.75rem;
   height: 2.75rem;
+  padding: 0;
   color: var(--color-ink);
   cursor: pointer;
   background: var(--color-scrim);
+  border: 0;
   border-radius: 50%;
 }
 
-.cropsToggle svg {
+.cropsToggle {
+  composes: action;
+}
+
+.action svg {
   width: 1.25rem;
   height: 1.25rem;
 }
 
-.cropsToggle:has(input:focus-visible) {
+.action:focus-visible,
+.action:has(input:focus-visible) {
   outline: 3px solid var(--color-focus-ring);
   outline-offset: 3px;
 }
 
 .cropsToggle:has(input:checked) .cropsOff,
 .cropsToggle:not(:has(input:checked)) .cropsOn,
-.cropsToggle:not(:has(input:checked)) + .crops {
+.stage:has(.cropsToggle input:not(:checked)) .crops {
   display: none;
 }
 
 @media (forced-colors: active) {
-  .cropsToggle {
+  .action {
     border: 2px solid CanvasText;
   }
 
