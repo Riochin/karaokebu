@@ -29,7 +29,7 @@ const contextTimeAt = (context: AudioContext, serverTime: number, serverNow: num
   return context.currentTime - latency + (serverTime - serverNow) / 1000;
 };
 
-const DEBUG = { dropped: 0, late: 0, lead: 0, played: 0, received: 0, waiting: 0 };
+const DEBUG = { dropped: 0, late: 0, lead: 0, peak: 0, played: 0, received: 0, waiting: 0 };
 
 const showDebug = (context: AudioContext | null) => {
   const id = "audio-debug";
@@ -47,7 +47,7 @@ const showDebug = (context: AudioContext | null) => {
     `ctx ${context?.state ?? "none"} ${context?.sampleRate ?? "-"}Hz`,
     `recv ${DEBUG.received} play ${DEBUG.played}`,
     `late ${DEBUG.late} stale ${DEBUG.dropped} wait ${DEBUG.waiting}`,
-    `lead ${DEBUG.lead.toFixed(3)}s`,
+    `lead ${DEBUG.lead.toFixed(3)}s peak ${DEBUG.peak}`,
   ].join("\n");
 };
 
@@ -134,6 +134,7 @@ export const openAudioPlayout = (now: () => number) => {
     },
     push: (chunk: AudioChunk) => {
       DEBUG.received += 1;
+      DEBUG.peak = Math.max(0, ...Array.from(chunk.samples, Math.abs));
       pending = [...pending.filter((p) => p.capturedAt !== chunk.capturedAt), chunk]
         .toSorted((a, b) => a.capturedAt - b.capturedAt)
         .slice(-SCHEDULE.maxPending);
