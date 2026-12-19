@@ -8,15 +8,19 @@
   line-height: 1.4;
 }
 
+.pointerTitle {
+  composes: title;
+  position: fixed;
+  right: 1.5rem;
+  bottom: 8.5rem;
+}
+
 .open {
   composes: primary from "#/shared/ui/Button/Button.module.css";
 }
 
 .close {
-  width: 3.5rem;
-  min-height: 3.5rem;
-  padding: 0;
-  border-radius: 50%;
+  composes: close from "#/shared/ui/GlassDialog/GlassDialog.module.css";
 }
 
 .pointer {

@@ -29,7 +29,7 @@ export const OpenInBrowserDialog = ({ browser, url }: OpenInBrowserDialogProps) 
       aria-labelledby={titleId}
       className={styles.dialog}
     >
-      <h2 id={titleId} className={styles.title}>
+      <h2 id={titleId} className={browser.app === "x" ? styles.pointerTitle : styles.title}>
         Open in your browser
       </h2>
       {href !== null && (
@@ -49,12 +49,8 @@ export const OpenInBrowserDialog = ({ browser, url }: OpenInBrowserDialogProps) 
       </form>
       {browser.app === "x" && (
         <svg className={styles.pointer} viewBox="0 0 80 120" aria-hidden="true">
-          <path
-            className={styles.curl}
-            pathLength={1}
-            d="M70 6C60 30 20 30 22 52c2 20 34 18 30 0C48 36 16 60 12 110"
-          />
-          <path className={styles.head} d="M3 97l9 14 12-11" />
+          <path className={styles.curl} pathLength={1} d="M62 8C66 50 44 84 12 110" />
+          <path className={styles.head} d="M26 109 12 110l4-13.5" />
         </svg>
       )}
     </dialog>
