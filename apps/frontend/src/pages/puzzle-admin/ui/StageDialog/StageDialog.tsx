@@ -96,6 +96,7 @@ export const StageDialog = ({
             }}
           >
             <MagicWandIcon weight="bold" aria-hidden="true" />
+            {publishing.effect !== "none" && <span className={styles.indicator} />}
           </Button>
           <VisuallyHidden>
             <span role="status">
