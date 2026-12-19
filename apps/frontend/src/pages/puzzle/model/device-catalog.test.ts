@@ -81,6 +81,19 @@ describe("sizeFromMmPerPx", () => {
     );
     expect(size.bodyWidthMm).toBeCloseTo(360 * 0.18 + 7);
   });
+
+  it("keeps an Android phone's own name when an iPhone shares its screen size", () => {
+    const size = sizeFromMmPerPx(
+      info({ screenHeight: 896, screenWidth: 414, userAgent: androidUa }),
+      {
+        label: "Android",
+        mmPerPx: 0.1657,
+        sizeSource: "estimate",
+      },
+    );
+    expect(size.label).toBe("Android");
+    expect(size.bodyWidthMm).toBeCloseTo(414 * 0.1657 + 7);
+  });
 });
 
 describe("displayNameOf", () => {
