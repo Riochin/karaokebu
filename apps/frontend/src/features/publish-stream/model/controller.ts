@@ -24,10 +24,6 @@ import type { CaptureKind, Size, VideoCapture } from "#/features/publish-stream/
 
 import type { AppType } from "backend";
 
-type TrackStatus = { plan: TileCrop; fps: number; kbps: number };
-
-type WorkStats = { kbps: number; dropped: number; avgMs: number; maxMs: number };
-
 export type PublishSnapshot = {
   status: "idle" | "starting" | "live" | "failed";
   message: string;
@@ -37,13 +33,12 @@ export type PublishSnapshot = {
   source: Size | null;
   kind: CaptureKind | null;
   paused: boolean;
-  tracks: TrackStatus[];
-  work: WorkStats | null;
+  crops: readonly TileCrop[];
 };
 
 const FRAME_RATE = 60;
 
-const startFormSchema = z.object({ source: z.enum(["pattern", "screen", "camera", "file"]) });
+const startFormSchema = z.object({ source: z.enum(["camera", "file"]) });
 
 type Session = { capture: VideoCapture; encoders: TileEncoders; stop: () => void };
 
@@ -57,6 +52,7 @@ export const createPublishController = (roomId: string) => {
   const listeners = new Set<() => void>();
   const clock = createServerClock();
   let snapshot: PublishSnapshot = {
+    crops: [],
     kind: null,
     message: "",
     paused: false,
@@ -65,8 +61,6 @@ export const createPublishController = (roomId: string) => {
     room: "connecting",
     source: null,
     status: "idle",
-    tracks: [],
-    work: null,
   };
   let session: Session | null = null;
   let disconnect: (() => void) | null = null;
@@ -81,7 +75,7 @@ export const createPublishController = (roomId: string) => {
   const stop = (status: PublishSnapshot["status"] = "idle", message = "") => {
     session?.stop();
     session = null;
-    update({ kind: null, message, paused: false, status, tracks: [], work: null });
+    update({ crops: [], kind: null, message, paused: false, status });
   };
 
   const follow = (current: Session, plan: StreamPlan) => {
@@ -192,29 +186,16 @@ export const createPublishController = (roomId: string) => {
       });
       cleanups.push(publisher.close);
 
-      const counts = new Map<string, { bytes: number; frames: number }>();
-      const work = { dropped: 0, maxMs: 0, ticks: 0, totalMs: 0 };
       const encoders = createTileEncoders({
         frameRate: FRAME_RATE,
         onError: (track, error) => {
           console.error(`Publishing ${track} failed`, error);
           stop("failed", `${track} stopped (${describeError(error)})`);
         },
-        onFrame: (track, frame) => {
-          publisher.publish(track, frame);
-          const count = counts.get(track);
-          if (count) {
-            count.frames++;
-            count.bytes += frame.data.byteLength;
-          }
-        },
+        onFrame: publisher.publish,
         onSwitch: (crops) => {
           publisher.setTracks(crops.map((crop) => crop.track));
-          counts.clear();
-          for (const crop of crops) {
-            counts.set(crop.track, { bytes: 0, frames: 0 });
-          }
-          update({ tracks: crops.map((plan) => ({ fps: 0, kbps: 0, plan })) });
+          update({ crops });
         },
         source: capture.size,
       });
@@ -223,56 +204,19 @@ export const createPublishController = (roomId: string) => {
       let lastGroup = -1;
       let lastCapturedAt = 0;
       const ticker = setInterval(() => {
-        const startedAt = performance.now();
         const capturedAt = Math.max(clock.now(), lastCapturedAt + 1);
         lastCapturedAt = capturedAt;
-        capture.draw(capturedAt);
         const group = Math.floor(capturedAt / STREAM_TIMING.groupMs);
         const keyFrame = group !== lastGroup;
         lastGroup = group;
-        work.dropped += encoders.encode({ capturedAt, image: capture.image, keyFrame });
-        const spentMs = performance.now() - startedAt;
-        work.ticks++;
-        work.totalMs += spentMs;
-        work.maxMs = Math.max(work.maxMs, spentMs);
+        encoders.encode({ capturedAt, image: capture.image, keyFrame });
       }, 1000 / FRAME_RATE);
       cleanups.push(() => {
         clearInterval(ticker);
       });
 
-      const reporter = setInterval(() => {
-        const tracks = encoders.activeCrops().map((plan) => {
-          const count = counts.get(plan.track) ?? { bytes: 0, frames: 0 };
-          return { fps: count.frames, kbps: (count.bytes * 8) / 1000, plan };
-        });
-        update({
-          tracks,
-          work: {
-            avgMs: work.ticks > 0 ? work.totalMs / work.ticks : 0,
-            dropped: work.dropped,
-            kbps: tracks.reduce((sum, track) => sum + track.kbps, 0),
-            maxMs: work.maxMs,
-          },
-        });
-        for (const count of counts.values()) {
-          count.bytes = 0;
-          count.frames = 0;
-        }
-        Object.assign(work, { maxMs: 0, ticks: 0, totalMs: 0 });
-      }, 1000);
-      cleanups.push(() => {
-        clearInterval(reporter);
-      });
-
       session = { capture, encoders, stop: close };
-      update({
-        kind: source.kind,
-        paused: false,
-        source: capture.size,
-        status: "live",
-        tracks: [],
-        work: null,
-      });
+      update({ crops: [], kind: source.kind, paused: false, source: capture.size, status: "live" });
       follow(session, snapshot.plan ?? EMPTY_STREAM_PLAN);
       return "";
     } catch (error) {
@@ -283,43 +227,25 @@ export const createPublishController = (roomId: string) => {
     }
   };
 
-  const previewOnto = (crops: "outlined" | "hidden") => (canvas: HTMLCanvasElement) => {
-    const ctx = canvas.getContext("2d");
-    let frame = requestAnimationFrame(function loop() {
-      frame = requestAnimationFrame(loop);
-      if (!ctx || !session) {
-        return;
-      }
-      const { capture, encoders } = session;
-      const scale = canvas.width / capture.size.width;
-      const height = Math.round(capture.size.height * scale);
-      if (canvas.height !== height) {
-        canvas.height = height;
-      }
-      ctx.drawImage(capture.image, 0, 0, canvas.width, canvas.height);
-      ctx.lineWidth = 2;
-      ctx.strokeStyle = "#ffb547";
-      ctx.fillStyle = "#ffb547";
-      ctx.font = "700 14px ui-monospace, monospace";
-      ctx.textBaseline = "top";
-      for (const { source, track } of crops === "outlined" ? encoders.activeCrops() : []) {
-        ctx.strokeRect(
-          source.x * scale,
-          source.y * scale,
-          source.width * scale,
-          source.height * scale,
-        );
-        ctx.fillText(track, source.x * scale + 4, source.y * scale + 4);
-      }
-    });
-    return () => {
-      cancelAnimationFrame(frame);
-    };
-  };
-
   return {
-    attachPreview: previewOnto("outlined"),
-    attachSourcePreview: previewOnto("hidden"),
+    attachSourcePreview: (canvas: HTMLCanvasElement) => {
+      const ctx = canvas.getContext("2d");
+      let frame = requestAnimationFrame(function loop() {
+        frame = requestAnimationFrame(loop);
+        if (!ctx || !session) {
+          return;
+        }
+        const { capture } = session;
+        const height = Math.round((capture.size.height * canvas.width) / capture.size.width);
+        if (canvas.height !== height) {
+          canvas.height = height;
+        }
+        ctx.drawImage(capture.image, 0, 0, canvas.width, canvas.height);
+      });
+      return () => {
+        cancelAnimationFrame(frame);
+      };
+    },
     getSnapshot: () => snapshot,
     restartPlayback: () => {
       session?.capture.playback?.restart();

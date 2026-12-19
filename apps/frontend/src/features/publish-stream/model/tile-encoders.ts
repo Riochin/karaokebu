@@ -41,7 +41,6 @@ export const createTileEncoders = ({
   let pending: Layout | null = null;
 
   return {
-    activeCrops: () => active?.crops ?? [],
     close: () => {
       closeEncoders(active?.encoders ?? null);
       closeEncoders(pending?.encoders ?? null);
@@ -56,13 +55,9 @@ export const createTileEncoders = ({
         pending = null;
         onSwitch(switching.crops);
       }
-      let dropped = 0;
       for (const encoder of active?.encoders ?? []) {
-        if (!encoder.encode({ capturedAt, image, keyFrame: keyFrame || switching !== null })) {
-          dropped++;
-        }
+        encoder.encode({ capturedAt, image, keyFrame: keyFrame || switching !== null });
       }
-      return dropped;
     },
     prepare: async ({ switchAt, tiles }: StreamPlan) => {
       const layout: Layout = { crops: planCrops(source, tiles), encoders: null, switchAt };

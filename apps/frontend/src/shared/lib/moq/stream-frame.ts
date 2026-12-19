@@ -1,5 +1,3 @@
-import { z } from "zod";
-
 export type DecoderSetup = { codec: string; codedWidth: number; codedHeight: number };
 
 export type StreamFrame = {
@@ -9,13 +7,6 @@ export type StreamFrame = {
 };
 
 export const RELAY_VERSIONS = ["moq-transport-18"];
-
-export const VIDEO_TRACK = "video";
-
-export const trackNameSchema = z.union([
-  z.literal(VIDEO_TRACK),
-  z.string().regex(/^tile\/[a-z0-9-]{1,40}$/),
-]);
 
 export const broadcastPath = (streamId: string) => `karaokebu/${streamId}`;
 

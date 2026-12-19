@@ -70,7 +70,7 @@ export const openFrameEncoder = async ({
     },
     encode: ({ image, capturedAt, keyFrame }) => {
       if (!keyFrame && encoder.encodeQueueSize > MAX_ENCODE_QUEUE) {
-        return false;
+        return;
       }
       ctx.drawImage(
         image,
@@ -86,7 +86,6 @@ export const openFrameEncoder = async ({
       const frame = new VideoFrame(ctx.canvas, { timestamp: Math.round(capturedAt * 1000) });
       encoder.encode(frame, { keyFrame });
       frame.close();
-      return true;
     },
   };
 };

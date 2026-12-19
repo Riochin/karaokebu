@@ -9,14 +9,11 @@ export const openFrameDecoder = (onError: (error: unknown) => void) => {
   let latest: VideoFrame | null = null;
   let setup: DecoderSetup | null = null;
   let waitingForKey = true;
-  const counts = { decoded: 0, delaySum: 0, dropped: 0 };
   const decoder = new VideoDecoder({
     error: onError,
     output: (frame) => {
       latest?.close();
       latest = frame;
-      counts.decoded++;
-      counts.delaySum += Date.now() - frame.timestamp / 1000;
     },
   });
 
@@ -40,7 +37,6 @@ export const openFrameDecoder = (onError: (error: unknown) => void) => {
       const key = frameSetup !== null;
       if (!setup || (!key && (waitingForKey || decoder.decodeQueueSize > MAX_DECODE_QUEUE))) {
         waitingForKey = true;
-        counts.dropped++;
         return;
       }
       waitingForKey = false;
@@ -53,12 +49,6 @@ export const openFrameDecoder = (onError: (error: unknown) => void) => {
       );
     },
     latest: () => latest,
-    takeCounts: () => {
-      const taken = { ...counts };
-      counts.decoded = 0;
-      counts.delaySum = 0;
-      return taken;
-    },
   };
 };
 

@@ -45,7 +45,7 @@ export const LiveSource = ({ publisher, publishing, source, crops }: LiveSourceP
             className={styles.preview}
             aria-label={source === "camera" ? "Camera preview" : "Video preview"}
           />
-          {crops && publishing.source && publishing.tracks.length > 0 && (
+          {crops && publishing.source && publishing.crops.length > 0 && (
             <>
               {crops === "toggle" && (
                 <label className={styles.cropsToggle}>
@@ -62,16 +62,10 @@ export const LiveSource = ({ publisher, publishing, source, crops }: LiveSourceP
                 className={styles.crops}
                 viewBox={`0 0 ${publishing.source.width} ${publishing.source.height}`}
                 role="img"
-                aria-label={`Where the ${publishing.tracks.length} phones are in the video`}
+                aria-label={`Where the ${publishing.crops.length} phones are in the video`}
               >
-                {publishing.tracks.map(({ plan }) => (
-                  <rect
-                    key={plan.track}
-                    x={plan.source.x}
-                    y={plan.source.y}
-                    width={plan.source.width}
-                    height={plan.source.height}
-                  />
+                {publishing.crops.map(({ track, source: crop }) => (
+                  <rect key={track} x={crop.x} y={crop.y} width={crop.width} height={crop.height} />
                 ))}
               </svg>
             </>
@@ -156,8 +150,8 @@ export const LiveSource = ({ publisher, publishing, source, crops }: LiveSourceP
             unavailable &&
             "Live video is not set up on this server") ||
           (live &&
-            (publishing.tracks.length > 0
-              ? `Sending to ${publishing.tracks.length} phones. Keep this tab open in front`
+            (publishing.crops.length > 0
+              ? `Sending to ${publishing.crops.length} phones. Keep this tab open in front`
               : "Ready. Start to send it to the phones"))}
       </LiveStatus>
       {source === "file" && started.message !== "" && (
