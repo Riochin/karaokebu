@@ -53,8 +53,10 @@ jobs:
         include:
           - environment: dev
             worker: karaokebu-dev
+            previews: true
           - environment: production
             worker: karaokebu
+            previews: false
     defaults:
       run:
         working-directory: terraform/environments/${{ matrix.environment }}
@@ -81,4 +83,5 @@ jobs:
         env:
           RELAY: ${{ steps.after.outputs.relay }}
           WORKER: ${{ matrix.worker }}
-        run: ../../scripts/issue-relay-tokens.sh "$RELAY" "$WORKER"
+          PREVIEWS: ${{ matrix.previews }}
+        run: ../../scripts/issue-relay-tokens.sh "$RELAY" "$WORKER" "$PREVIEWS"
