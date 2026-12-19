@@ -195,9 +195,6 @@ export const PuzzleAdminPage = ({
                   pending={starting}
                   disabled={mode !== "picture" && publishing.status !== "live"}
                   icon={<PlayIcon weight="bold" aria-hidden="true" />}
-                  onClick={() => {
-                    publisher.unlockSound();
-                  }}
                 >
                   <span>
                     Start with <RollingNumber value={connected.length} /> phones

@@ -56,7 +56,6 @@ type Session = {
   capture: VideoCapture;
   encoders: TileEncoders;
   output: () => CanvasImageSource;
-  resumeSound: () => void;
   stop: () => void;
 };
 
@@ -203,24 +202,29 @@ export const createPublishController = (roomId: string) => {
         clearInterval(ticker);
       });
 
-      const audible = capture.audible
-        ? await openAudioCapture(capture.audible, clock.now, (block) => {
-            const { crops, sound } = store.getSnapshot();
-            if (!sound || !isCurrent()) {
-              return;
-            }
-            for (const crop of crops) {
-              const center = crop.source.x + crop.source.width / 2;
-              publisher.publishAudio(crop.track, {
-                capturedAt: block.capturedAt,
-                samples: mixForPosition(block, center / capture.size.width),
-              });
-            }
-          }).catch((error: unknown) => {
-            console.warn("Could not capture the sound of the video", error);
-            return null;
-          })
-        : null;
+      const audible =
+        source.kind === "file" && capture.audible
+          ? await openAudioCapture(
+              { file: source.file, media: capture.audible },
+              clock.now,
+              (block) => {
+                const { crops, sound } = store.getSnapshot();
+                if (!sound || !isCurrent()) {
+                  return;
+                }
+                for (const crop of crops) {
+                  const center = crop.source.x + crop.source.width / 2;
+                  publisher.publishAudio(crop.track, {
+                    capturedAt: block.capturedAt,
+                    samples: mixForPosition(block, center / capture.size.width),
+                  });
+                }
+              },
+            ).catch((error: unknown) => {
+              console.warn("Could not capture the sound of the video", error);
+              return null;
+            })
+          : null;
       if (audible) {
         cleanup.add(audible.close);
       }
@@ -229,7 +233,6 @@ export const createPublishController = (roomId: string) => {
         capture,
         encoders,
         output: () => output,
-        resumeSound: audible?.resume ?? (() => {}),
         stop: cleanup.run,
       };
       update({
@@ -341,16 +344,8 @@ export const createPublishController = (roomId: string) => {
     },
     toggleSound: () => {
       const { sound } = store.getSnapshot();
-      if (sound === false) {
-        session?.resumeSound();
-      }
       if (sound !== null) {
         update({ sound: !sound });
-      }
-    },
-    unlockSound: () => {
-      if (store.getSnapshot().sound) {
-        session?.resumeSound();
       }
     },
   };

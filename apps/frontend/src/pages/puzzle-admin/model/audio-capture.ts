@@ -2,38 +2,12 @@ import { STREAM_AUDIO } from "#/shared/lib/moq/index.ts";
 
 export type StereoBlock = { capturedAt: number; left: Float32Array; right: Float32Array };
 
-const CHUNK_FRAMES = (STREAM_AUDIO.sampleRate * STREAM_AUDIO.chunkMs) / 1000;
-
-const RESYNC_MS = 40;
-
-const TAP_PROCESSOR = `
-registerProcessor("stereo-tap", class extends AudioWorkletProcessor {
-  constructor() {
-    super();
-    this.left = new Float32Array(${CHUNK_FRAMES});
-    this.right = new Float32Array(${CHUNK_FRAMES});
-    this.filled = 0;
-    this.frame = 0;
-  }
-  process(inputs) {
-    const channels = inputs[0];
-    const length = channels[0] ? channels[0].length : 128;
-    for (let i = 0; i < length; i++) {
-      this.left[this.filled] = channels[0] ? channels[0][i] : 0;
-      this.right[this.filled] = channels[1] ? channels[1][i] : this.left[this.filled];
-      this.filled++;
-      if (this.filled === ${CHUNK_FRAMES}) {
-        this.port.postMessage({ frame: this.frame, left: this.left, right: this.right }, [this.left.buffer, this.right.buffer]);
-        this.frame += ${CHUNK_FRAMES};
-        this.left = new Float32Array(${CHUNK_FRAMES});
-        this.right = new Float32Array(${CHUNK_FRAMES});
-        this.filled = 0;
-      }
-    }
-    return true;
-  }
-});
-`;
+const CAPTURE = {
+  chunkFrames: (STREAM_AUDIO.sampleRate * STREAM_AUDIO.chunkMs) / 1000,
+  maxSeconds: 600,
+  resyncFrames: (STREAM_AUDIO.sampleRate * 40) / 1000,
+  tickMs: 10,
+} as const;
 
 export const mixForPosition = (
   { left, right }: Pick<StereoBlock, "left" | "right">,
@@ -48,56 +22,55 @@ export const mixForPosition = (
 };
 
 export const openAudioCapture = async (
-  media: HTMLMediaElement,
+  { file, media }: { file: File; media: HTMLMediaElement },
   now: () => number,
   onBlock: (block: StereoBlock) => void,
 ) => {
-  const context = new AudioContext({ sampleRate: STREAM_AUDIO.sampleRate });
-  try {
-    const moduleUrl = URL.createObjectURL(new Blob([TAP_PROCESSOR], { type: "text/javascript" }));
-    try {
-      await context.audioWorklet.addModule(moduleUrl);
-    } finally {
-      URL.revokeObjectURL(moduleUrl);
-    }
-    const tap = new AudioWorkletNode(context, "stereo-tap", {
-      channelCount: 2,
-      channelCountMode: "explicit",
-      channelInterpretation: "speakers",
-      numberOfOutputs: 1,
-      outputChannelCount: [1],
-    });
-    context.createMediaElementSource(media).connect(tap);
-    tap.connect(context.destination);
-
-    let origin: number | null = null;
-    tap.port.addEventListener("message", (event: MessageEvent<{ frame: number } & StereoBlock>) => {
-      const { frame, left, right } = event.data;
-      const endedAt = now();
-      const sinceOrigin = ((frame + CHUNK_FRAMES) / STREAM_AUDIO.sampleRate) * 1000;
-      if (origin === null || Math.abs(endedAt - (origin + sinceOrigin)) > RESYNC_MS) {
-        origin = endedAt - sinceOrigin;
-      }
-      onBlock({
-        capturedAt: origin + (frame / STREAM_AUDIO.sampleRate) * 1000,
-        left,
-        right,
-      });
-    });
-    tap.port.start();
-  } catch (error) {
-    context.close().catch(() => {});
-    throw error;
+  if (!(media.duration <= CAPTURE.maxSeconds)) {
+    throw new Error(`The video is longer than ${CAPTURE.maxSeconds} seconds`);
   }
+  const decoder = new OfflineAudioContext(2, 1, STREAM_AUDIO.sampleRate);
+  const decoded = await decoder.decodeAudioData(await file.arrayBuffer());
+  const left = decoded.getChannelData(0);
+  const right = decoded.numberOfChannels > 1 ? decoded.getChannelData(1) : left;
+  const take = (channel: Float32Array, start: number) =>
+    Float32Array.from(
+      { length: CAPTURE.chunkFrames },
+      (_, i) => channel[(start + i) % channel.length] ?? 0,
+    );
+
+  let next: { capturedAt: number; frame: number } | null = null;
+  const timer = setInterval(() => {
+    if (media.paused) {
+      next = null;
+      return;
+    }
+    const capturedNow = now();
+    const frameNow = media.currentTime * STREAM_AUDIO.sampleRate;
+    const drift = next
+      ? next.frame - (frameNow - ((capturedNow - next.capturedAt) * STREAM_AUDIO.sampleRate) / 1000)
+      : Infinity;
+    let cursor =
+      next && Math.abs(drift) <= CAPTURE.resyncFrames
+        ? next
+        : { capturedAt: capturedNow, frame: Math.round(frameNow) };
+    while (cursor.capturedAt + STREAM_AUDIO.chunkMs <= capturedNow) {
+      onBlock({
+        capturedAt: cursor.capturedAt,
+        left: take(left, cursor.frame),
+        right: take(right, cursor.frame),
+      });
+      cursor = {
+        capturedAt: cursor.capturedAt + STREAM_AUDIO.chunkMs,
+        frame: cursor.frame + CAPTURE.chunkFrames,
+      };
+    }
+    next = cursor;
+  }, CAPTURE.tickMs);
+
   return {
     close: () => {
-      context.close().catch(() => {});
-    },
-    resume: () => {
-      media.muted = false;
-      context.resume().catch((error: unknown) => {
-        console.warn("Could not start capturing the sound", error);
-      });
+      clearInterval(timer);
     },
   };
 };
