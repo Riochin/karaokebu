@@ -1,6 +1,10 @@
 import { redirect } from "react-router";
 
-import { createJoinScanner, PuzzleJoinPage, roomIdFromJoinText } from "#/pages/puzzle/index.ts";
+import {
+  createJoinScanner,
+  PuzzleJoinPage,
+  roomIdFromJoinText,
+} from "#/pages/puzzle-join/index.ts";
 import { APP_NAME } from "#/shared/config/index.ts";
 import { LoadingScreen } from "#/shared/ui/index.ts";
 

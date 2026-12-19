@@ -1,7 +1,7 @@
 import { data } from "react-router";
 import { roomIdSchema } from "websocket-contract";
 
-import { createTileClient, PuzzleTilePage } from "#/pages/puzzle/index.ts";
+import { createTileClient, PuzzleTilePage } from "#/pages/puzzle-tile/index.ts";
 import { APP_NAME } from "#/shared/config/index.ts";
 import { LoadingScreen } from "#/shared/ui/index.ts";
 
