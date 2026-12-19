@@ -442,7 +442,7 @@ export const PuzzleAdminPage = ({
         <h2 id={helpTitleId} className={styles.addTitle}>
           Match up, then pinch
         </h2>
-        <HowToPlay phones={connected.length >= 3 ? 3 : 2} />
+        <HowToPlay />
         <Button
           className={styles.addClose}
           popoverTarget={helpId}

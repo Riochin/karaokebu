@@ -29,7 +29,6 @@ export const PuzzleTilePage = ({ roomId, client }: PuzzleTilePageProps) => {
   const calibrationFormId = useId();
   const stoppedTitleId = useId();
   const fullscreenTitleId = useId();
-  const guidePhones = (tile.state?.tiles.length ?? 0) >= 3 ? 3 : 2;
   const phase = tile.state?.phase ?? "lobby";
   const self = tile.state?.puzzle?.placements.find((p) => p.id === client.deviceId);
   const judgement = tile.state?.judgement;
@@ -118,7 +117,7 @@ export const PuzzleTilePage = ({ roomId, client }: PuzzleTilePageProps) => {
             )
           }
         >
-          {step === "guide" && <HowToPlay phones={guidePhones} />}
+          {step === "guide" && <HowToPlay />}
           {step !== "calibrate" && step !== "guide" && (
             <ClayBadge
               tone={
