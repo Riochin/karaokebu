@@ -25,6 +25,7 @@ export {
   shrinkLayout,
   type LayoutTile,
 } from "#/layout.ts";
+export { packRects, type PackedRect, type Packing } from "#/packing.ts";
 export {
   addLinks,
   countGroups,
