@@ -31,6 +31,7 @@ export const gameSchema = puzzleStateSchema.pick({
   phase: true,
   puzzle: true,
   solvedAt: true,
+  streamStopped: true,
 });
 
 export type Game = z.infer<typeof gameSchema>;
@@ -41,6 +42,7 @@ export const LOBBY: Game = {
   phase: "lobby",
   puzzle: null,
   solvedAt: null,
+  streamStopped: false,
 };
 
 export const isPlaced = (game: Game, id: string) =>
@@ -72,6 +74,7 @@ export const withoutTile = (
         ),
       },
       solvedAt: null,
+      streamStopped: game.streamStopped,
     };
   }
   const links = game.links.filter((l) => l.a !== id && l.b !== id);

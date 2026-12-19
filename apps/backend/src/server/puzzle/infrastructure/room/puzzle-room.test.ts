@@ -271,6 +271,21 @@ describe("PuzzleRoom stream plan", () => {
     expect(admin.ws.last("state")?.tiles.map((t) => t.id)).toEqual([tileId(2)]);
   });
 
+  it("tells tiles when the publisher stops the video, until the next start", () => {
+    const room = openRoom();
+    const admin = room.admin();
+    const publisher = room.publisher();
+    const tile = room.tile(1);
+    room.tile(2);
+    admin.send({ ...start, image: { kind: "live" } });
+    tile.send({ live: false, type: "stream" });
+    expect(tile.ws.last("state")?.streamStopped).toBe(false);
+    publisher.send({ live: false, type: "stream" });
+    expect(tile.ws.last("state")?.streamStopped).toBe(true);
+    admin.send({ ...start, image: { kind: "live" } });
+    expect(tile.ws.last("state")?.streamStopped).toBe(false);
+  });
+
   it("lets only the first publisher secret in", () => {
     const room = openRoom();
     room.publisher();
