@@ -14,6 +14,7 @@ import {
   Button,
   ClayBadge,
   DrawnArrow,
+  HomeButton,
   Ink,
   LiveStatus,
   Screen,
@@ -56,7 +57,9 @@ export const PuzzleTilePage = ({ roomId, client }: PuzzleTilePageProps) => {
       {phase === "lobby" || !self ? (
         <Screen
           step={step}
-          back={<BackButton to="/puzzles/join" />}
+          back={
+            refused || tile.status === "replaced" ? undefined : <BackButton to="/puzzles/join" />
+          }
           heading={
             <>
               <VisuallyHidden as="h1">
@@ -108,6 +111,10 @@ export const PuzzleTilePage = ({ roomId, client }: PuzzleTilePageProps) => {
               >
                 Done
               </Button>
+            ) : step === "connecting" ? (
+              <HomeButton
+                className={refused || tile.status === "replaced" ? undefined : styles.late}
+              />
             ) : (
               step === "guide" && (
                 <>
@@ -280,18 +287,27 @@ export const PuzzleTilePage = ({ roomId, client }: PuzzleTilePageProps) => {
             )}
 
           {(tile.status !== "open" || tile.mediaStatus === "error") && (
-            <p className={styles.notice}>
-              {tile.status === "open"
-                ? "Couldn't load the picture or video"
-                : {
-                    connecting: "Reconnecting…",
-                    full: "This room is full",
-                    reconnecting: "Reconnecting…",
-                    rejected: "Couldn't join",
-                    removed: "You were removed",
-                    replaced: "Open in another tab",
-                  }[tile.status]}
-            </p>
+            <div className={styles.notice}>
+              <p className={styles.noticeText}>
+                {tile.status === "open"
+                  ? "Couldn't load the picture or video"
+                  : {
+                      connecting: "Reconnecting…",
+                      full: "This room is full",
+                      reconnecting: "Reconnecting…",
+                      rejected: "Couldn't join",
+                      removed: "You were removed",
+                      replaced: "Open in another tab",
+                    }[tile.status]}
+              </p>
+              <HomeButton
+                className={
+                  tile.status === "connecting" || tile.status === "reconnecting"
+                    ? `${styles.noticeAction} ${styles.late}`
+                    : styles.noticeAction
+                }
+              />
+            </div>
           )}
 
           <div
