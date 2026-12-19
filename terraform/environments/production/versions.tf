@@ -6,10 +6,6 @@ terraform {
       source  = "cloudflare/cloudflare"
       version = "5.30.0"
     }
-    github = {
-      source  = "integrations/github"
-      version = "6.13.0"
-    }
   }
 
   backend "s3" {
