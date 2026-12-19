@@ -66,10 +66,15 @@ const send = (ws: WebSocket, message: PuzzleServerMessage) => {
   }
 };
 
+type PuzzleRoomEnv = {
+  MOQ_RELAY_PUBLISH_TOKEN?: string;
+  MOQ_RELAY_SUBSCRIBE_TOKEN?: string;
+};
+
 const relayUrl = (token: string | undefined) =>
   token ? `${MOQ_RELAY_URL}/${encodeURIComponent(token)}` : null;
 
-export class PuzzleRoom extends DurableObject<Env> {
+export class PuzzleRoom extends DurableObject<PuzzleRoomEnv> {
   public override async fetch(request: Request): Promise<Response> {
     const { pathname } = new URL(request.url);
     const media = (["image", "video"] as const).find((kind) => pathname.endsWith(`/${kind}`));
