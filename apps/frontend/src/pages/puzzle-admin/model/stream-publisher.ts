@@ -31,13 +31,15 @@ type OpenTrack = { writer: ReturnType<typeof createGroupWriter>; close: () => vo
 
 export const createGroupWriter = (track: TrackSink) => {
   let group: GroupSink | null = null;
+  let latest = 0;
   return {
     finish: () => {
       group?.finish();
       group = null;
     },
     write: ({ payload, capturedAt, key }: WriteInput) => {
-      const timestamp = Moq.Time.Timestamp.fromMillis(capturedAt);
+      latest = key ? capturedAt : Math.max(latest, capturedAt);
+      const timestamp = Moq.Time.Timestamp.fromMillis(latest);
       if (key) {
         group?.finish();
         group = track.appendGroup({ payload, timestamp });
