@@ -66,7 +66,9 @@
 }
 
 .cleared {
-  animation: pop-in 0.5s ease-out forwards;
+  animation:
+    pop-in 0.5s ease-out forwards,
+    fade-out 0.4s ease-in 10s forwards;
 }
 
 .clearedText {
@@ -76,7 +78,7 @@
   font-weight: 700;
   color: var(--color-success);
   background: var(--gradient-clay);
-  border-radius: var(--radius-l);
+  border-radius: var(--radius-full);
   box-shadow: var(--shadow-clay);
 }
 
@@ -166,6 +168,13 @@
   }
 }
 
+@keyframes fade-out {
+  to {
+    visibility: hidden;
+    opacity: 0;
+  }
+}
+
 @keyframes fade {
   0%,
   100% {
@@ -185,7 +194,7 @@
 
   .cleared {
     opacity: 1;
-    animation: none;
+    animation: fade-out 0.01s 10s forwards;
   }
 }
 

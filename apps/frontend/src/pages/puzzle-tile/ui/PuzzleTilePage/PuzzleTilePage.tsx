@@ -1,12 +1,14 @@
 import { useDeferredValue, useId, useSyncExternalStore } from "react";
 
 import { ArrowsOutIcon, CheckIcon } from "@phosphor-icons/react";
+import { ownPinches } from "tiling-puzzle";
 import { PUZZLE_LIMITS } from "websocket-contract";
 
 import { CARD_SHORT_SIDE_MM } from "#/pages/puzzle-tile/model/device-catalog.ts";
 import { CardCalibration } from "#/pages/puzzle-tile/ui/CardCalibration/index.ts";
 import styles from "#/pages/puzzle-tile/ui/PuzzleTilePage/PuzzleTilePage.module.css";
 import { APP_NAME } from "#/shared/config/index.ts";
+import motion from "#/shared/styles/icon-motion.module.css";
 import {
   BackButton,
   Button,
@@ -32,9 +34,7 @@ export const PuzzleTilePage = ({ roomId, client }: PuzzleTilePageProps) => {
   const phase = tile.state?.phase ?? "lobby";
   const self = tile.state?.puzzle?.placements.find((p) => p.id === client.deviceId);
   const judgement = tile.state?.judgement;
-  const ownResult = judgement?.results.findLast((r) =>
-    r.strokes.some((stroke) => stroke.deviceId === client.deviceId),
-  );
+  const ownResult = judgement && ownPinches(judgement.results, client.deviceId);
   const full = (tile.state?.puzzle?.placements.length ?? 0) >= PUZZLE_LIMITS.maxTiles;
   const step =
     tile.status === "open"
@@ -86,7 +86,7 @@ export const PuzzleTilePage = ({ roomId, client }: PuzzleTilePageProps) => {
             step === "fullscreen" ? (
               <Button
                 variant="primary"
-                icon={<ArrowsOutIcon weight="bold" aria-hidden="true" />}
+                icon={<ArrowsOutIcon className={motion.pop} weight="bold" aria-hidden="true" />}
                 onClick={() => {
                   client.enterFullscreen();
                 }}
@@ -98,7 +98,7 @@ export const PuzzleTilePage = ({ roomId, client }: PuzzleTilePageProps) => {
                 type="submit"
                 form={calibrationFormId}
                 variant="primary"
-                icon={<CheckIcon weight="bold" aria-hidden="true" />}
+                icon={<CheckIcon className={motion.pop} weight="bold" aria-hidden="true" />}
               >
                 Done
               </Button>
@@ -106,7 +106,7 @@ export const PuzzleTilePage = ({ roomId, client }: PuzzleTilePageProps) => {
               step === "guide" && (
                 <Button
                   variant="primary"
-                  icon={<CheckIcon weight="bold" aria-hidden="true" />}
+                  icon={<CheckIcon className={motion.pop} weight="bold" aria-hidden="true" />}
                   onClick={() => {
                     client.finishGuide();
                   }}
@@ -176,19 +176,19 @@ export const PuzzleTilePage = ({ roomId, client }: PuzzleTilePageProps) => {
             className={styles.canvas}
             aria-label="Your part of the picture"
             onPointerDown={(event) => {
-              client.trackPointer("down", event.clientX, event.clientY);
+              client.trackPointer("down", event);
             }}
             onPointerMove={(event) => {
-              client.trackPointer("move", event.clientX, event.clientY);
+              client.trackPointer("move", event);
             }}
             onPointerUp={(event) => {
-              client.trackPointer("up", event.clientX, event.clientY);
+              client.trackPointer("up", event);
             }}
             onPointerCancel={(event) => {
-              client.trackPointer("cancel", event.clientX, event.clientY);
+              client.trackPointer("cancel", event);
             }}
             onPointerLeave={(event) => {
-              client.trackPointer("up", event.clientX, event.clientY);
+              client.trackPointer("up", event);
             }}
           />
 
@@ -215,7 +215,7 @@ export const PuzzleTilePage = ({ roomId, client }: PuzzleTilePageProps) => {
               }}
               variant="primary"
               className={styles.fullscreenAction}
-              icon={<ArrowsOutIcon weight="bold" aria-hidden="true" />}
+              icon={<ArrowsOutIcon className={motion.pop} weight="bold" aria-hidden="true" />}
               onClick={() => {
                 client.enterFullscreen();
               }}
@@ -262,7 +262,9 @@ export const PuzzleTilePage = ({ roomId, client }: PuzzleTilePageProps) => {
             aria-modal="true"
             aria-labelledby={stoppedTitleId}
             className={styles.stoppedDialog}
-            data-open={phase === "playing" && tile.state?.streamStopped ? "" : undefined}
+            data-open={
+              tile.state?.puzzle?.image.kind === "live" && tile.state.streamStopped ? "" : undefined
+            }
           >
             <h2 id={stoppedTitleId} className={styles.dialogTitle}>
               The host stopped
@@ -285,7 +287,10 @@ export const PuzzleTilePage = ({ roomId, client }: PuzzleTilePageProps) => {
               linked: `Connected. ${judgement.remaining} to go`,
               shifted: "Pinch at the same spot on both phones",
             }[ownResult.outcome]}
-          {phase === "playing" && tile.state?.streamStopped && "The host stopped the video"}
+          {phase !== "lobby" &&
+            tile.state?.puzzle?.image.kind === "live" &&
+            tile.state.streamStopped &&
+            "The host stopped the video"}
           {phase === "solved" && "Puzzle solved"}
         </VisuallyHidden>
       </LiveStatus>
