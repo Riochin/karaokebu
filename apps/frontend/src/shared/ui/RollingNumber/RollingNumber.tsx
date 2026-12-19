@@ -6,10 +6,12 @@ type RollingNumberProps = {
 };
 
 export const RollingNumber = ({ value }: RollingNumberProps) => {
-  const digits = [...String(Math.max(Math.trunc(value), 0))].map((digit, index, all) => ({
-    digit,
-    place: all.length - index,
-  }));
+  const digits = String(Math.max(Math.trunc(value), 0))
+    .split("")
+    .map((digit, index, all) => ({
+      digit,
+      place: all.length - index,
+    }));
   return (
     <>
       <VisuallyHidden>{value}</VisuallyHidden>
