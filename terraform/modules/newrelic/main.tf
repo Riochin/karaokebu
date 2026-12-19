@@ -2,6 +2,7 @@ locals {
   api_requests = "FROM Log WHERE service.name = '${var.worker_name}' AND event = 'api_request'"
   spans        = "FROM Span WHERE service.name = '${var.worker_name}'"
   error_logs   = "FROM Log WHERE service.name = '${var.worker_name}' AND severity.text IN ('error', 'ERROR')"
+  connections  = "FROM Log WHERE service.name = '${var.worker_name}' AND event = 'room_connections'"
 }
 
 resource "newrelic_one_dashboard" "this" {
@@ -68,6 +69,46 @@ resource "newrelic_one_dashboard" "this" {
 
       nrql_query {
         query = "SELECT count(*) ${local.api_requests} FACET status TIMESERIES AUTO"
+      }
+    }
+  }
+
+  page {
+    name = "部屋"
+
+    widget_billboard {
+      title  = "いまオンラインの部屋と端末 (直近 24 時間の記録から)"
+      row    = 1
+      column = 1
+      width  = 4
+      height = 3
+
+      nrql_query {
+        query = "SELECT count(*) AS '部屋', sum(sockets) AS '端末' FROM (SELECT latest(sockets) AS sockets ${local.connections} FACET room SINCE 1 day ago LIMIT MAX) WHERE sockets > 0"
+      }
+    }
+
+    widget_line {
+      title  = "出入りのあった部屋の数"
+      row    = 1
+      column = 5
+      width  = 8
+      height = 3
+
+      nrql_query {
+        query = "SELECT uniqueCount(room) ${local.connections} TIMESERIES AUTO"
+      }
+    }
+
+    widget_line {
+      title  = "1 部屋あたりの接続数の最大"
+      row    = 4
+      column = 1
+      width  = 12
+      height = 3
+
+      nrql_query {
+        query = "SELECT max(sockets) ${local.connections} TIMESERIES AUTO"
       }
     }
   }
