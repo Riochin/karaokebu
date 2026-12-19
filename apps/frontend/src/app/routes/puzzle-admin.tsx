@@ -1,4 +1,4 @@
-import { data, type ShouldRevalidateFunctionArgs } from "react-router";
+import { data, useSearchParams, type ShouldRevalidateFunctionArgs } from "react-router";
 import { roomIdSchema } from "websocket-contract";
 
 import {
@@ -20,8 +20,8 @@ export const loader = ({ params, request }: Route.LoaderArgs) => {
   const roomId = roomIdSchema.safeParse(params.roomId);
   if (
     !roomId.success ||
-    (params.step !== undefined && params.step !== "media") ||
-    (params.mode !== undefined && !MEDIA_MODES.some((mode) => mode === params.mode))
+    (params.mode !== undefined && !MEDIA_MODES.some((mode) => mode === params.mode)) ||
+    (params.step !== undefined && params.step !== "gather")
   ) {
     throw data("Not found", { status: 404 });
   }
@@ -44,15 +44,16 @@ export const shouldRevalidate = ({ currentParams, nextParams }: ShouldRevalidate
 
 export const HydrateFallback = () => <LoadingScreen message="Getting the host screen ready…" />;
 
-const PuzzleAdmin = ({ loaderData, params }: Route.ComponentProps) => (
-  <PuzzleAdminPage
-    {...loaderData}
-    step={
-      params.step === "media"
-        ? (MEDIA_MODES.find((mode) => mode === params.mode) ?? "choose")
-        : "gather"
-    }
-  />
-);
+const PuzzleAdmin = ({ loaderData, params }: Route.ComponentProps) => {
+  const [search] = useSearchParams();
+  return (
+    <PuzzleAdminPage
+      {...loaderData}
+      chosenMode={MEDIA_MODES.find((mode) => mode === params.mode) ?? null}
+      gathering={params.step === "gather"}
+      image={search.get("image")}
+    />
+  );
+};
 
 export default PuzzleAdmin;

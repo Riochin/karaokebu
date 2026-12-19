@@ -2,6 +2,7 @@ import { useActionState, useId, useDeferredValue, useSyncExternalStore } from "r
 
 import {
   BroadcastIcon,
+  CaretRightIcon,
   EyeIcon,
   EyeSlashIcon,
   FilmStripIcon,
@@ -10,16 +11,16 @@ import {
   QrCodeIcon,
   QuestionIcon,
   ShuffleIcon,
-  UploadSimpleIcon,
   XIcon,
 } from "@phosphor-icons/react";
 import { Link } from "react-router";
 import { PUZZLE_LIMITS } from "websocket-contract";
 
-import { mediaUrl, SAMPLE_IMAGES } from "#/entities/puzzle/index.ts";
+import { mediaUrl } from "#/entities/puzzle/index.ts";
 import { DeviceList } from "#/pages/puzzle-admin/ui/DeviceList/index.ts";
 import { LayoutPreview } from "#/pages/puzzle-admin/ui/LayoutPreview/index.ts";
 import { LiveSource } from "#/pages/puzzle-admin/ui/LiveSource/index.ts";
+import { PictureChoices } from "#/pages/puzzle-admin/ui/PictureChoices/index.ts";
 import styles from "#/pages/puzzle-admin/ui/PuzzleAdminPage/PuzzleAdminPage.module.css";
 import { RoomCode } from "#/pages/puzzle-admin/ui/RoomCode/index.ts";
 import { UploadErrorDialog } from "#/pages/puzzle-admin/ui/UploadErrorDialog/index.ts";
@@ -27,12 +28,10 @@ import {
   BackButton,
   Button,
   ClayBadge,
-  Disclosure,
   LiveStatus,
   QrCode,
   RollingNumber,
   Screen,
-  VisuallyHidden,
 } from "#/shared/ui/index.ts";
 import { HowToPlay } from "#/widgets/how-to-play/index.ts";
 
@@ -44,7 +43,9 @@ type PuzzleAdminPageProps = {
   joinUrl: string;
   client: AdminClient;
   publisher: PublishController;
-  step: "gather" | "choose" | (typeof MEDIA_MODES)[number];
+  chosenMode: (typeof MEDIA_MODES)[number] | null;
+  gathering: boolean;
+  image: string | null;
 };
 
 export const PuzzleAdminPage = ({
@@ -52,14 +53,18 @@ export const PuzzleAdminPage = ({
   joinUrl,
   client,
   publisher,
-  step,
+  chosenMode,
+  gathering,
+  image,
 }: PuzzleAdminPageProps) => {
   const admin = useDeferredValue(useSyncExternalStore(client.subscribe, client.getSnapshot));
   const publishing = useSyncExternalStore(publisher.subscribe, publisher.getSnapshot);
   const streaming = publishing.plan === null || publishing.relayUrl !== null;
-  const mode = streaming && (step === "video" || step === "live") ? step : "picture";
+  const mode = streaming ? chosenMode : "picture";
+  const live = publishing.status === "live";
   const adminPath = `/puzzles/${roomId}/admin`;
   const startFormId = useId();
+  const pickFormId = useId();
   const addPhoneId = useId();
   const helpId = useId();
   const helpTitleId = useId();
@@ -85,13 +90,21 @@ export const PuzzleAdminPage = ({
     connected.length >= PUZZLE_LIMITS.minTiles &&
     connected.length <= PUZZLE_LIMITS.maxTiles &&
     connected.every((t) => t.ready);
+  const chosen =
+    mode === "picture"
+      ? image !== null && (image !== "upload" || admin.uploadVersion !== null)
+      : live;
   const view =
     phase === "lobby"
-      ? step === "gather" || !canStart
-        ? "gather"
-        : step === "choose" && streaming
-          ? "choose"
-          : "picture"
+      ? mode === null
+        ? "choose"
+        : mode === "live"
+          ? gathering || !canStart
+            ? "gather"
+            : "media"
+          : gathering && chosen
+            ? "gather"
+            : "media"
       : phase;
   const placedIds = state?.puzzle?.placements.map((p) => p.id) ?? [];
   const previewUrl = state?.puzzle ? mediaUrl(roomId, state.puzzle.image) : null;
@@ -103,7 +116,7 @@ export const PuzzleAdminPage = ({
   return (
     <>
       <Screen
-        step={view === "picture" ? mode : view}
+        step={view === "media" && mode ? mode : view}
         fit={
           view === "gather" ||
           ((view === "playing" || view === "solved") && state?.puzzle?.image.kind !== "live")
@@ -150,11 +163,11 @@ export const PuzzleAdminPage = ({
               {
                 {
                   choose: "Choose what to show",
-                  picture: {
+                  media: {
                     live: "Go live",
                     picture: "Choose a picture",
                     video: "Choose a video",
-                  }[mode],
+                  }[mode ?? "picture"],
                   playing: "Line up & connect",
                   solved: "Solved!",
                 }[view]
@@ -163,12 +176,22 @@ export const PuzzleAdminPage = ({
           )
         }
         back={
-          view === "gather" ? (
+          view === "choose" ? (
             <BackButton to="/" />
-          ) : view === "picture" ? (
-            <BackButton to={streaming ? `${adminPath}/media` : adminPath} />
-          ) : view === "choose" ? (
-            <BackButton to={adminPath} />
+          ) : view === "media" ? (
+            <BackButton
+              to={mode === "live" ? `${adminPath}/live/gather` : streaming ? adminPath : "/"}
+            />
+          ) : view === "gather" ? (
+            <BackButton
+              to={
+                mode === "picture"
+                  ? `${adminPath}/picture?${new URLSearchParams({ image: image ?? "" })}`
+                  : mode === "video"
+                    ? `${adminPath}/video`
+                    : adminPath
+              }
+            />
           ) : (
             <BackButton
               onClick={() => {
@@ -179,32 +202,51 @@ export const PuzzleAdminPage = ({
         }
         actions={
           <>
-            {view === "gather" && canStart && (
+            {view === "media" && mode === "picture" && (
               <Button
-                to={`${adminPath}/media`}
+                type="submit"
+                form={pickFormId}
                 variant="primary"
-                icon={<ImageIcon weight="bold" aria-hidden="true" />}
+                direction="forward"
+                icon={<CaretRightIcon weight="bold" aria-hidden="true" />}
               >
-                {streaming ? "Choose what to show" : "Choose a picture"}
+                Next
               </Button>
             )}
-            {view === "picture" && (
-              <>
-                <Button
-                  type="submit"
-                  form={startFormId}
-                  variant="primary"
-                  pending={starting}
-                  disabled={mode !== "picture" && publishing.status !== "live"}
-                  icon={<PlayIcon weight="bold" aria-hidden="true" />}
-                >
-                  <span>
-                    Start with <RollingNumber value={connected.length} /> phones
-                  </span>
-                </Button>
-                <LiveStatus className={styles.startStatus}>{startMessage}</LiveStatus>
-              </>
+            {view === "media" && mode === "video" && live && (
+              <Button
+                to={`${adminPath}/video/gather`}
+                variant="primary"
+                icon={<CaretRightIcon weight="bold" aria-hidden="true" />}
+              >
+                Next
+              </Button>
             )}
+            {view === "gather" && mode === "live" && canStart && (
+              <Button
+                to={`${adminPath}/live`}
+                variant="primary"
+                icon={<BroadcastIcon weight="bold" aria-hidden="true" />}
+              >
+                Go live
+              </Button>
+            )}
+            {canStart &&
+              ((view === "gather" && mode !== "live") ||
+                (view === "media" && mode === "live" && live)) && (
+                <>
+                  <Button
+                    type="submit"
+                    form={startFormId}
+                    variant="primary"
+                    pending={starting}
+                    icon={<PlayIcon weight="bold" aria-hidden="true" />}
+                  >
+                    Let&apos;s play!
+                  </Button>
+                  <LiveStatus className={styles.startStatus}>{startMessage}</LiveStatus>
+                </>
+              )}
             {(view === "playing" || view === "solved") && state?.puzzle && (
               <form action={startAction} className={styles.restart}>
                 <input
@@ -236,6 +278,15 @@ export const PuzzleAdminPage = ({
               <QrCode value={joinUrl} label={`QR code for the join URL: ${joinUrl}`} />
             </div>
             <RoomCode roomId={roomId} />
+            {mode !== "live" && (
+              <form id={startFormId} action={startAction} hidden>
+                <input
+                  type="hidden"
+                  name="image"
+                  value={mode === "picture" ? (image ?? "") : "live"}
+                />
+              </form>
+            )}
             <div className={connected.length > 0 ? styles.joinedFilled : styles.joined}>
               <DeviceList
                 tiles={connected}
@@ -264,12 +315,12 @@ export const PuzzleAdminPage = ({
               {
                 icon: <BroadcastIcon weight="duotone" aria-hidden="true" />,
                 label: "Live",
-                to: "live",
+                to: "live/gather",
               },
             ].map((kind) => (
               <Link
                 key={kind.to}
-                to={`${adminPath}/media/${kind.to}`}
+                to={`${adminPath}/${kind.to}`}
                 prefetch="intent"
                 className={styles.kind}
                 onClick={() => {
@@ -283,83 +334,27 @@ export const PuzzleAdminPage = ({
           </nav>
         )}
 
-        {view === "picture" && mode !== "picture" && (
+        {view === "media" && mode === "video" && (
+          <LiveSource key={mode} publisher={publisher} publishing={publishing} source="file" />
+        )}
+        {view === "media" && mode === "live" && (
           <>
-            <form key={`start-${mode}`} id={startFormId} action={startAction} hidden>
+            <form id={startFormId} action={startAction} hidden>
               <input type="hidden" name="image" value="live" />
             </form>
-            <LiveSource
-              key={mode}
-              publisher={publisher}
-              publishing={publishing}
-              source={mode === "video" ? "file" : "camera"}
-            />
+            <LiveSource key={mode} publisher={publisher} publishing={publishing} source="camera" />
           </>
         )}
-        {view === "picture" && mode === "picture" && (
-          <>
-            <form id={startFormId} action={startAction} className={styles.form}>
-              <fieldset className={styles.choices}>
-                <legend>
-                  <VisuallyHidden>Picture</VisuallyHidden>
-                </legend>
-                {SAMPLE_IMAGES.map((sample, i) => (
-                  <label key={sample.id} className={styles.choice}>
-                    <input
-                      className={styles.choiceInput}
-                      type="radio"
-                      name="image"
-                      value={sample.id}
-                      defaultChecked={i === 0}
-                    />
-                    <img src={sample.thumb} alt="" className={styles.thumb} />
-                    <span className={styles.choiceLabel}>{sample.label}</span>
-                    <span className={styles.choiceCheck}>
-                      <ClayBadge tone="primary" icon="check" size="small" />
-                    </span>
-                  </label>
-                ))}
-                {admin.uploadVersion !== null && (
-                  <label className={styles.choice}>
-                    <input
-                      className={styles.choiceInput}
-                      type="radio"
-                      name="image"
-                      value="upload"
-                    />
-                    <img
-                      src={mediaUrl(roomId, { kind: "upload", version: admin.uploadVersion }) ?? ""}
-                      alt=""
-                      className={styles.thumb}
-                    />
-                    <span className={styles.choiceLabel}>Your upload</span>
-                    <span className={styles.choiceCheck}>
-                      <ClayBadge tone="primary" icon="check" size="small" />
-                    </span>
-                  </label>
-                )}
-              </fieldset>
-            </form>
-            <Disclosure
-              summary="Use your own image"
-              icon={<UploadSimpleIcon weight="bold" aria-hidden="true" />}
-              panelClassName={styles.uploadPanel}
-            >
-              <form action={uploadAction} className={styles.form}>
-                <label className={styles.field}>
-                  Image to upload
-                  <input type="file" name="file" accept="image/*" required />
-                </label>
-                <Button
-                  type="submit"
-                  pending={uploading}
-                  icon={<UploadSimpleIcon weight="bold" aria-hidden="true" />}
-                >
-                  Upload
-                </Button>
-              </form>
-            </Disclosure>
-          </>
+        {view === "media" && mode === "picture" && (
+          <PictureChoices
+            roomId={roomId}
+            formId={pickFormId}
+            action={`${adminPath}/picture/gather`}
+            selected={image}
+            uploadVersion={admin.uploadVersion}
+            uploadAction={uploadAction}
+            uploading={uploading}
+          />
         )}
 
         {(view === "playing" || view === "solved") && state?.puzzle && (
@@ -376,7 +371,7 @@ export const PuzzleAdminPage = ({
                 crops={view === "solved" ? "shown" : "toggle"}
                 publisher={publisher}
                 publishing={publishing}
-                source={publishing.kind ?? (step === "video" ? "file" : "camera")}
+                source={publishing.kind ?? (mode === "video" ? "file" : "camera")}
               />
             )}
             {state.puzzle.image.kind === "live" ? null : view === "solved" ? (

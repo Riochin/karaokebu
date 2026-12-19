@@ -254,8 +254,7 @@ export const LiveSource = ({ publisher, publishing, source, crops }: LiveSourceP
       )}
       <LiveStatus className={styles.status}>
         {(source === "camera" && started.message) ||
-          (publishing.status === "failed" && publishing.message) ||
-          (live && publishing.crops.length === 0 && "Ready. Start to send it to the phones")}
+          (publishing.status === "failed" && publishing.message)}
       </LiveStatus>
       <div
         id={stopId}
