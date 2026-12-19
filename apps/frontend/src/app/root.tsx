@@ -18,6 +18,7 @@ import faviconUrl from "#/app/favicon.png";
 import ogImageUrl from "#/app/og-image.png";
 import { APP_DESCRIPTION, APP_NAME } from "#/shared/config/index.ts";
 import { FluidBackdrop } from "#/shared/ui/index.ts";
+import { inAppBrowserOf, OpenInBrowserDialog } from "#/widgets/open-in-browser/index.ts";
 
 import type { Route } from "./+types/root";
 
@@ -33,14 +34,15 @@ export const links: Route.LinksFunction = () => [
 ];
 
 export const loader = ({ request }: Route.LoaderArgs) => ({
+  inAppBrowser: inAppBrowserOf((request.headers.get("User-Agent") ?? "").slice(0, 1000)),
   origin: new URL(request.url).origin,
 });
 
 export const shouldRevalidate = () => false;
 
 export const Layout = ({ children }: { children: React.ReactNode }) => {
-  const origin = useRouteLoaderData<typeof loader>("root")?.origin;
-  const { pathname } = useLocation();
+  const { inAppBrowser, origin } = useRouteLoaderData<typeof loader>("root") ?? {};
+  const { pathname, search } = useLocation();
   return (
     <html lang="en">
       <head>
@@ -72,6 +74,12 @@ export const Layout = ({ children }: { children: React.ReactNode }) => {
       <body>
         <FluidBackdrop />
         {children}
+        {inAppBrowser && origin !== undefined && (
+          <OpenInBrowserDialog
+            browser={inAppBrowser}
+            url={new URL(`${pathname}${search}`, origin)}
+          />
+        )}
         <ScrollRestoration />
         <Scripts />
       </body>

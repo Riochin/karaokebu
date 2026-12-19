@@ -1,0 +1,85 @@
+.dialog {
+  composes: dialog from "#/shared/ui/GlassDialog/GlassDialog.module.css";
+}
+
+.title {
+  margin: 0;
+  font-size: 1.25rem;
+  line-height: 1.4;
+}
+
+.open {
+  composes: primary from "#/shared/ui/Button/Button.module.css";
+}
+
+.close {
+  width: 3.5rem;
+  min-height: 3.5rem;
+  padding: 0;
+  border-radius: 50%;
+}
+
+.pointer {
+  position: fixed;
+  bottom: 5rem;
+  left: calc(62% - 0.75rem);
+  width: 5rem;
+  height: 7.5rem;
+  overflow: visible;
+  pointer-events: none;
+  fill: none;
+  stroke: var(--color-ink);
+  stroke-width: 4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.curl {
+  stroke-dasharray: 1;
+  animation: draw 2.8s ease-in-out infinite;
+}
+
+.head {
+  animation: point 2.8s ease-in-out infinite;
+}
+
+@keyframes draw {
+  0% {
+    opacity: 1;
+    stroke-dashoffset: 1;
+  }
+
+  40%,
+  80% {
+    opacity: 1;
+    stroke-dashoffset: 0;
+  }
+
+  100% {
+    opacity: 0;
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes point {
+  0%,
+  36% {
+    opacity: 0;
+  }
+
+  42%,
+  80% {
+    opacity: 1;
+  }
+
+  100% {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .curl,
+  .head {
+    animation: none;
+  }
+}
