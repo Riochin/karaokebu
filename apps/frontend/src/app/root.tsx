@@ -17,6 +17,7 @@ import "#/app/styles/fonts.css";
 import "#/app/styles/global.css";
 import faviconUrl from "#/app/favicon.png";
 import ogImageUrl from "#/app/og-image.png";
+import { ErrorPage } from "#/pages/error/index.ts";
 import { APP_DESCRIPTION, APP_NAME } from "#/shared/config/index.ts";
 import { FluidBackdrop } from "#/shared/ui/index.ts";
 import {
@@ -103,18 +104,18 @@ export default App;
 export const ErrorBoundary = ({ error }: Route.ErrorBoundaryProps) => {
   if (isRouteErrorResponse(error)) {
     return (
-      <main>
-        <h1>{error.status}</h1>
-        <p>{error.statusText}</p>
-      </main>
+      <ErrorPage
+        heading={String(error.status)}
+        message={error.status === 404 ? "Page not found" : error.statusText}
+      />
     );
   }
   return (
-    <main>
-      <h1>Error</h1>
-      <p>
-        {import.meta.env.DEV && error instanceof Error ? error.message : "Something went wrong"}
-      </p>
-    </main>
+    <ErrorPage
+      heading="Error"
+      message={
+        import.meta.env.DEV && error instanceof Error ? error.message : "Something went wrong"
+      }
+    />
   );
 };
