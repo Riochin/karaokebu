@@ -20,7 +20,7 @@ import {
 } from "#/shared/lib/moq/index.ts";
 
 import type { AppType } from "backend";
-import type { ImageChoice } from "tiling-puzzle";
+import type { ImageChoice } from "websocket-contract";
 
 export type MediaFrame = {
   source: CanvasImageSource;

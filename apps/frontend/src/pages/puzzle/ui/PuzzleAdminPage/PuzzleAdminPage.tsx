@@ -12,7 +12,8 @@ import {
   XIcon,
 } from "@phosphor-icons/react";
 import { Link, useSearchParams } from "react-router";
-import { countGroups, PUZZLE_LIMITS } from "tiling-puzzle";
+import { countGroups } from "tiling-puzzle";
+import { PUZZLE_LIMITS } from "websocket-contract";
 
 import { mediaUrl, SAMPLE_IMAGES } from "#/pages/puzzle/model/media.ts";
 import { DeviceList } from "#/pages/puzzle/ui/DeviceList/index.ts";
@@ -66,7 +67,8 @@ export const PuzzleAdminPage = ({ roomId, joinUrl, client, publisher }: PuzzleAd
   const canStart =
     admin.status === "open" &&
     connected.length >= PUZZLE_LIMITS.minTiles &&
-    connected.length <= PUZZLE_LIMITS.maxTiles;
+    connected.length <= PUZZLE_LIMITS.maxTiles &&
+    connected.every((t) => t.ready);
   const view =
     phase === "lobby"
       ? searchParams.get("step") === "picture" && canStart
@@ -194,6 +196,7 @@ export const PuzzleAdminPage = ({ roomId, joinUrl, client, publisher }: PuzzleAd
                 type="submit"
                 variant={view === "solved" ? "primary" : "secondary"}
                 pending={starting}
+                disabled={!canStart}
                 icon={<ShuffleIcon weight="bold" aria-hidden="true" />}
               >
                 {view === "solved" ? "Play again" : "Shuffle and restart"}
@@ -212,6 +215,7 @@ export const PuzzleAdminPage = ({ roomId, joinUrl, client, publisher }: PuzzleAd
           <div className={styles.joined}>
             <DeviceList
               tiles={connected}
+              statusOf={(tile) => (tile.ready ? "" : "Reading the guide")}
               onRemove={(id) => {
                 client.remove(id);
               }}
@@ -425,7 +429,13 @@ export const PuzzleAdminPage = ({ roomId, joinUrl, client, publisher }: PuzzleAd
           <DeviceList
             tiles={state.tiles}
             statusOf={(tile) =>
-              placedIds.includes(tile.id) ? (tile.connected ? "" : "Offline") : "Waiting"
+              placedIds.includes(tile.id)
+                ? tile.connected
+                  ? ""
+                  : "Offline"
+                : tile.ready
+                  ? "Waiting"
+                  : "Reading the guide"
             }
             onRemove={(id) => {
               client.remove(id);

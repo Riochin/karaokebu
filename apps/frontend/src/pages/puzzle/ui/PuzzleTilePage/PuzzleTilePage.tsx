@@ -1,10 +1,11 @@
 import { useDeferredValue, useId, useSyncExternalStore } from "react";
 
 import { ArrowsOutIcon, CheckIcon } from "@phosphor-icons/react";
-import { PUZZLE_LIMITS } from "tiling-puzzle";
+import { PUZZLE_LIMITS } from "websocket-contract";
 
 import { CARD_SHORT_SIDE_MM } from "#/pages/puzzle/model/device-catalog.ts";
 import { CardCalibration } from "#/pages/puzzle/ui/CardCalibration/index.ts";
+import { HowToPlay } from "#/pages/puzzle/ui/HowToPlay/index.ts";
 import styles from "#/pages/puzzle/ui/PuzzleTilePage/PuzzleTilePage.module.css";
 import { APP_NAME } from "#/shared/config/index.ts";
 import {
@@ -41,7 +42,9 @@ export const PuzzleTilePage = ({ roomId, client }: PuzzleTilePageProps) => {
         ? "fullscreen"
         : tile.detection.size.sizeSource === "estimate"
           ? "calibrate"
-          : "ready"
+          : tile.guided
+            ? "ready"
+            : "guide"
       : "connecting";
 
   return (
@@ -67,9 +70,10 @@ export const PuzzleTilePage = ({ roomId, client }: PuzzleTilePageProps) => {
                       replaced: "Open in another tab",
                     }[tile.status],
                     fullscreen: "Go full screen to start",
+                    guide: "Match up, then pinch",
                     ready:
                       phase === "lobby"
-                        ? "You're ready"
+                        ? "You're ready!"
                         : full
                           ? "The room is full"
                           : "Joining the room…",
@@ -89,21 +93,32 @@ export const PuzzleTilePage = ({ roomId, client }: PuzzleTilePageProps) => {
               >
                 Go full screen
               </Button>
+            ) : step === "calibrate" ? (
+              <Button
+                type="submit"
+                form={calibrationFormId}
+                variant="primary"
+                icon={<CheckIcon weight="bold" aria-hidden="true" />}
+              >
+                Done
+              </Button>
             ) : (
-              step === "calibrate" && (
+              step === "guide" && (
                 <Button
-                  type="submit"
-                  form={calibrationFormId}
                   variant="primary"
                   icon={<CheckIcon weight="bold" aria-hidden="true" />}
+                  onClick={() => {
+                    client.finishGuide();
+                  }}
                 >
-                  Done
+                  Got it!
                 </Button>
               )
             )
           }
         >
-          {step !== "calibrate" && (
+          {step === "guide" && <HowToPlay phones={(tile.state?.tiles.length ?? 0) >= 3 ? 3 : 2} />}
+          {step !== "calibrate" && step !== "guide" && (
             <ClayBadge
               tone={
                 step === "ready"

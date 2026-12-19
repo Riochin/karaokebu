@@ -1,7 +1,7 @@
 import { useActionState, useSyncExternalStore } from "react";
 
 import { Form } from "react-router";
-import { MOQ_RELAY_URL } from "room-protocol";
+import { MOQ_RELAY_URL } from "websocket-contract";
 
 import styles from "#/pages/stream-watch/ui/StreamWatchPage/StreamWatchPage.module.css";
 import { broadcastPath } from "#/shared/lib/moq/index.ts";

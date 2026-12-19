@@ -1,4 +1,4 @@
-import { roomIdSchema } from "room-protocol";
+import { roomIdSchema } from "websocket-contract";
 
 export type JoinScannerSnapshot = {
   camera: "idle" | "starting" | "scanning" | "unavailable";
@@ -9,7 +9,7 @@ export const roomIdFromJoinText = (text: string) => {
   const trimmed = text.trim().slice(0, 2000);
   const candidate = URL.canParse(trimmed)
     ? /^\/puzzles\/(?<roomId>[^/]+)\/?$/.exec(new URL(trimmed).pathname)?.groups?.roomId
-    : trimmed.replaceAll(/\s/g, "").toLowerCase();
+    : trimmed.replaceAll(/\s/g, "");
   const roomId = roomIdSchema.safeParse(candidate);
   return roomId.success ? roomId.data : null;
 };

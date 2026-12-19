@@ -1,5 +1,4 @@
 import { DurableObject } from "cloudflare:workers";
-import { CLOSE_CODE, MOQ_RELAY_URL } from "room-protocol";
 import {
   addLinks,
   countGroups,
@@ -8,17 +7,21 @@ import {
   extendLayout,
   generateLayout,
   nextStreamPlan,
+  type PinchStroke,
+  resolvePinches,
+  type StreamPlan,
+} from "tiling-puzzle";
+import {
+  CLOSE_CODE,
+  MOQ_RELAY_URL,
   parsePuzzleClientMessage,
   PUZZLE_LIMITS,
-  resolvePinches,
-  streamPlanSchema,
   type PuzzleClientMessage,
   type PuzzleServerMessage,
-  type PinchStroke,
   type PuzzleState,
-  type StreamPlan,
+  streamPlanSchema,
   type TileDevice,
-} from "tiling-puzzle";
+} from "websocket-contract";
 import { z } from "zod";
 
 import {
@@ -156,7 +159,9 @@ export class PuzzleRoom extends DurableObject<Env> {
         if (attachment.role === "tile" && !this.inPuzzle(attachment.id)) {
           this.saveRoster(
             this.roster().map((t) =>
-              t.id === attachment.id ? { device: message.device, id: t.id, secret: t.secret } : t,
+              t.id === attachment.id
+                ? { device: message.device, id: t.id, ready: t.ready, secret: t.secret }
+                : t,
             ),
           );
           this.broadcast();
@@ -178,6 +183,19 @@ export class PuzzleRoom extends DurableObject<Env> {
       case "enter": {
         if (attachment.role === "tile") {
           this.enter(attachment.id);
+        }
+        return;
+      }
+      case "ready": {
+        if (attachment.role === "tile") {
+          this.saveRoster(
+            this.roster().map((t) =>
+              t.id === attachment.id
+                ? { device: t.device, id: t.id, ready: true, secret: t.secret }
+                : t,
+            ),
+          );
+          this.broadcast();
         }
         return;
       }
@@ -295,7 +313,12 @@ export class PuzzleRoom extends DurableObject<Env> {
         other.close(CLOSE_CODE.replaced, "replaced by a new connection");
       }
     }
-    const entry = { device: hello.device, id: hello.id, secret: hello.secret };
+    const entry = {
+      device: hello.device,
+      id: hello.id,
+      ready: known?.ready ?? false,
+      secret: hello.secret,
+    };
     const keepSpec = known && this.inPuzzle(hello.id);
     this.saveRoster(
       known ? roster.map((t) => (t.id === hello.id && !keepSpec ? entry : t)) : [...roster, entry],
@@ -329,6 +352,7 @@ export class PuzzleRoom extends DurableObject<Env> {
     if (
       tiles.length < PUZZLE_LIMITS.minTiles ||
       tiles.length > PUZZLE_LIMITS.maxTiles ||
+      tiles.some((t) => !t.ready) ||
       ((image.kind === "upload" || image.kind === "video") && uploaded?.version !== image.version)
     ) {
       return;
@@ -360,7 +384,7 @@ export class PuzzleRoom extends DurableObject<Env> {
     const game = this.game();
     const roster = this.roster();
     const joining = roster.find((t) => t.id === id);
-    if (!joining || !game.puzzle || game.puzzle.placements.some((p) => p.id === id)) {
+    if (!joining?.ready || !game.puzzle || game.puzzle.placements.some((p) => p.id === id)) {
       return;
     }
     const connected = this.connectedTileIds();
@@ -466,14 +490,17 @@ export class PuzzleRoom extends DurableObject<Env> {
     const state: PuzzleState = {
       ...this.game(),
       adminConnected: sockets.some((ws) => readAttachment(ws).role === "admin"),
-      tiles: this.roster().map(({ device: { label, resolution, sizeSource, spec }, id }) => ({
-        connected: connected.has(id),
-        id,
-        label,
-        resolution,
-        sizeSource,
-        spec,
-      })),
+      tiles: this.roster().map(
+        ({ device: { label, resolution, sizeSource, spec }, id, ready }) => ({
+          connected: connected.has(id),
+          id,
+          label,
+          ready,
+          resolution,
+          sizeSource,
+          spec,
+        }),
+      ),
     };
     for (const ws of sockets) {
       const { role } = readAttachment(ws);

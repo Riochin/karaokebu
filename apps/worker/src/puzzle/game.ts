@@ -1,16 +1,14 @@
-import {
-  countGroups,
-  generateLayout,
-  isConnectedLayout,
-  PUZZLE_LIMITS,
-  puzzleStateSchema,
-  shrinkLayout,
-  tileDeviceSchema,
-} from "tiling-puzzle";
+import { countGroups, generateLayout, isConnectedLayout, shrinkLayout } from "tiling-puzzle";
+import { PUZZLE_LIMITS, puzzleStateSchema, tileDeviceSchema } from "websocket-contract";
 import { z } from "zod";
 
 export const rosterSchema = z.array(
-  z.object({ device: tileDeviceSchema, id: z.uuid(), secret: z.string() }),
+  z.object({
+    device: tileDeviceSchema,
+    id: z.uuid(),
+    ready: z.boolean().default(false),
+    secret: z.string(),
+  }),
 );
 
 export type Roster = z.infer<typeof rosterSchema>;

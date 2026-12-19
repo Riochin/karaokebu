@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { parsePuzzleClientMessage } from "#/messages.ts";
+import { parsePuzzleClientMessage } from "#/puzzle.ts";
 
 describe("parsePuzzleClientMessage", () => {
   it("accepts hello from every role", () => {

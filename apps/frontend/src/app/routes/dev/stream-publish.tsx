@@ -1,5 +1,5 @@
 import { data } from "react-router";
-import { roomIdSchema } from "room-protocol";
+import { roomIdSchema } from "websocket-contract";
 
 import { createPublishController } from "#/features/publish-stream/index.ts";
 import { StreamPublishPage } from "#/pages/stream-publish/index.ts";

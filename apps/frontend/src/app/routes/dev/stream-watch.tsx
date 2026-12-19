@@ -1,5 +1,5 @@
 import { data } from "react-router";
-import { streamIdSchema } from "room-protocol";
+import { streamIdSchema } from "websocket-contract";
 
 import { createWatchController, StreamWatchPage } from "#/pages/stream-watch/index.ts";
 import { APP_NAME } from "#/shared/config/index.ts";

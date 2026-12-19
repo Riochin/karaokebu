@@ -19,6 +19,7 @@
   --color-success: #15803d;
   --color-surface: #fff;
   --color-on-surface: #0b1730;
+  --color-clay-shade: #e3eaf6;
   --color-glass: rgb(255 255 255 / 14%);
   --color-well: rgb(0 0 0 / 26%);
   --color-scrim: rgb(0 0 0 / 65%);
@@ -31,7 +32,7 @@
     var(--color-fluid-c)
   );
   --texture-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='.7 .7 .7 0 -.55 .7 .7 .7 0 -.55 .7 .7 .7 0 -.55 0 0 0 0 1'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
-  --gradient-clay: linear-gradient(180deg, #fff, #e3eaf6);
+  --gradient-clay: linear-gradient(180deg, var(--color-surface), var(--color-clay-shade));
   --gradient-clay-success: linear-gradient(180deg, #22a35a, #15803d);
   --gradient-clay-waiting: linear-gradient(180deg, #a3adc4, #7b859e);
   --gradient-clay-danger: linear-gradient(180deg, #e5484d, #c4282d);

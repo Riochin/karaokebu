@@ -1,16 +1,16 @@
 import {
+  type Edge,
   EDGES,
   fitImage,
-  neighborsOf,
-  unionBounds,
-  viewRect,
-  worldEdge,
-  type Edge,
   type Link,
+  neighborsOf,
   type PinchOutcome,
   type Placement,
   type Rect,
   type TileSpec,
+  unionBounds,
+  viewRect,
+  worldEdge,
 } from "tiling-puzzle";
 
 import type { MediaFrame } from "#/pages/puzzle/model/media.ts";

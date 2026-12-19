@@ -1,4 +1,4 @@
-import { PUZZLE_LIMITS } from "tiling-puzzle";
+import { PUZZLE_LIMITS } from "websocket-contract";
 import { z } from "zod";
 
 const mediaMetaSchema = z.object({

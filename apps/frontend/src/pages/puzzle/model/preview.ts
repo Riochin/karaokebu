@@ -1,11 +1,6 @@
-import {
-  bodyRect,
-  unionBounds,
-  viewRect,
-  worldEdge,
-  type Placement,
-  type RoomTile,
-} from "tiling-puzzle";
+import { bodyRect, type Placement, unionBounds, viewRect, worldEdge } from "tiling-puzzle";
+
+import type { RoomTile } from "websocket-contract";
 
 const MARKER_INSET_MM = 4;
 

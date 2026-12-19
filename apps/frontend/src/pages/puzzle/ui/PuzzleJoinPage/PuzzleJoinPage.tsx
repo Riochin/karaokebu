@@ -1,23 +1,33 @@
-import { useId, useState, useSyncExternalStore } from "react";
+import { useId, useRef, useState, useSyncExternalStore } from "react";
 
-import { QrCodeIcon, SignInIcon } from "@phosphor-icons/react";
+import { BackspaceIcon, QrCodeIcon, SignInIcon, XIcon } from "@phosphor-icons/react";
 import { Form, Navigate, useNavigation } from "react-router";
 
 import styles from "#/pages/puzzle/ui/PuzzleJoinPage/PuzzleJoinPage.module.css";
-import { BackButton, Button, ClayBadge, LiveStatus, Screen } from "#/shared/ui/index.ts";
+import {
+  BackButton,
+  Button,
+  ClayBadge,
+  LiveStatus,
+  Screen,
+  VisuallyHidden,
+} from "#/shared/ui/index.ts";
 
 import type { JoinScanner } from "#/pages/puzzle/model/join.ts";
 
 type PuzzleJoinPageProps = {
   scanner: JoinScanner;
+  numpad: boolean;
   rejected: boolean;
 };
 
-export const PuzzleJoinPage = ({ scanner, rejected }: PuzzleJoinPageProps) => {
+export const PuzzleJoinPage = ({ scanner, numpad, rejected }: PuzzleJoinPageProps) => {
   const scan = useSyncExternalStore(scanner.subscribe, scanner.getSnapshot);
   const codeId = useId();
   const formId = useId();
   const errorId = useId();
+  const padTitleId = useId();
+  const padRef = useRef<HTMLDialogElement>(null);
   const navigation = useNavigation();
   const [code, setCode] = useState("");
 
@@ -87,6 +97,7 @@ export const PuzzleJoinPage = ({ scanner, rejected }: PuzzleJoinPageProps) => {
           className={styles.form}
           onSubmit={() => {
             document.documentElement.dataset.direction = "forward";
+            padRef.current?.close();
           }}
         >
           <label htmlFor={codeId} className={styles.label}>
@@ -103,22 +114,76 @@ export const PuzzleJoinPage = ({ scanner, rejected }: PuzzleJoinPageProps) => {
               className={styles.input}
               name="code"
               required
-              autoCapitalize="characters"
+              inputMode={numpad ? "none" : "numeric"}
+              pattern="[0-9]*"
               autoComplete="off"
-              autoCorrect="off"
-              spellCheck={false}
               enterKeyHint="go"
               aria-invalid={rejected}
               aria-describedby={errorId}
               value={code}
               onChange={(event) => {
-                setCode(event.currentTarget.value.replaceAll(/[^a-z]/gi, "").slice(0, 4));
+                setCode(event.currentTarget.value.replaceAll(/\D/g, "").slice(0, 4));
+              }}
+              onClick={() => {
+                if (numpad) {
+                  padRef.current?.showModal();
+                }
               }}
             />
           </div>
           <p id={errorId} className={styles.error} role="alert">
             {rejected && "That code isn't valid"}
           </p>
+          <dialog ref={padRef} className={styles.pad} aria-labelledby={padTitleId}>
+            <h2 id={padTitleId} className={styles.padTitle}>
+              Enter Room Code
+            </h2>
+            <div className={styles.padCode} aria-hidden="true">
+              {[0, 1, 2, 3].map((index) => (
+                <span key={index} className={styles.slot}>
+                  {code[index]}
+                </span>
+              ))}
+            </div>
+            <LiveStatus className={styles.padStatus}>
+              <VisuallyHidden>{code.split("").join(" ")}</VisuallyHidden>
+            </LiveStatus>
+            <div className={styles.keys}>
+              {["1", "2", "3", "4", "5", "6", "7", "8", "9", "0"].map((digit) => (
+                <Button
+                  key={digit}
+                  className={styles.key}
+                  onClick={() => {
+                    const next = `${code}${digit}`.slice(0, 4);
+                    setCode(next);
+                    if (next.length === 4) {
+                      padRef.current?.close();
+                    }
+                  }}
+                >
+                  {digit}
+                </Button>
+              ))}
+              <Button
+                className={styles.keyClose}
+                aria-label="Close"
+                onClick={() => {
+                  padRef.current?.close();
+                }}
+              >
+                <XIcon weight="bold" aria-hidden="true" />
+              </Button>
+              <Button
+                className={styles.keyDelete}
+                aria-label="Delete"
+                onClick={() => {
+                  setCode((current) => current.slice(0, -1));
+                }}
+              >
+                <BackspaceIcon weight="bold" aria-hidden="true" />
+              </Button>
+            </div>
+          </dialog>
         </Form>
       </Screen>
     </>

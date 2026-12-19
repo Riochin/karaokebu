@@ -115,8 +115,8 @@ await Promise.all([admin, p1, p2].map(({ page }) => page.goto(BASE_URL)));
 await sleep(1500);
 
 await tap(admin.page, admin.page.getByRole("link", { name: "Create a room" }));
-await admin.page.waitForURL(/\/puzzles\/[a-z]+\/admin/i, { timeout: 30_000 });
-const code = /\/puzzles\/([a-z]+)\/admin/i.exec(admin.page.url())[1];
+await admin.page.waitForURL(/\/puzzles\/\d+\/admin/, { timeout: 30_000 });
+const code = /\/puzzles\/(\d+)\/admin/.exec(admin.page.url())[1];
 await admin.page.getByRole("heading", { name: /joined/ }).waitFor();
 await sleep(2000);
 
@@ -127,7 +127,14 @@ const joinRoom = async ({ page }) => {
   await sleep(1000);
   await tap(page, input);
   await sleep(600);
-  await page.keyboard.type(code, { delay: 350 });
+  if (await page.getByRole("heading", { name: "Enter Room Code" }).isVisible()) {
+    for (const digit of code) {
+      await tap(page, page.getByRole("button", { exact: true, name: digit }));
+      await sleep(350);
+    }
+  } else {
+    await page.keyboard.type(code, { delay: 350 });
+  }
   await sleep(700);
   await tap(page, page.getByRole("button", { name: "Join" }));
   await tap(page, page.getByRole("button", { name: "Go full screen" }));
@@ -137,6 +144,10 @@ const joinRoom = async ({ page }) => {
     await sleep(1500);
     await tap(page, done);
   }
+  const gotIt = page.getByRole("button", { name: "Got it!" });
+  await gotIt.waitFor({ timeout: 20_000 });
+  await sleep(4000);
+  await tap(page, gotIt);
   await page.getByText("You're ready").waitFor({ timeout: 20_000 });
   await sleep(1200);
 };

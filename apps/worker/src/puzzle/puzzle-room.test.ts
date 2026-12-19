@@ -1,6 +1,10 @@
-import { MOQ_RELAY_URL } from "room-protocol";
-import { parsePuzzleServerMessage, type PuzzleServerMessage, type TileDevice } from "tiling-puzzle";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  MOQ_RELAY_URL,
+  parsePuzzleServerMessage,
+  type PuzzleServerMessage,
+  type TileDevice,
+} from "websocket-contract";
 
 import { PuzzleRoom } from "#/puzzle/puzzle-room.ts";
 
@@ -88,13 +92,18 @@ const openRoom = () => {
   return {
     admin: () => connect({ role: "admin", secret: SECRET.admin }),
     publisher: (secret = SECRET.publisher) => connect({ role: "publisher", secret }),
-    tile: (n: number) =>
-      connect({
+    tile: (n: number, ready = true) => {
+      const tile = connect({
         device: phone,
         id: tileId(n),
         role: "tile",
         secret: `tile-secret-${n}-0123456789`,
-      }),
+      });
+      if (ready) {
+        tile.send({ type: "ready" });
+      }
+      return tile;
+    },
   };
 };
 
@@ -217,6 +226,35 @@ describe("PuzzleRoom stream plan", () => {
     tile.send({ device: { ...phone, label: "Other" }, type: "device" });
     tile.send({ stroke: { edge: "left", endAt: 10_100, startAt: 10_000 }, type: "pinch" });
     expect(publisher.ws.received.filter((m) => m.type === "plan")).toHaveLength(2);
+  });
+
+  it("starts only after every connected tile has finished the guide", () => {
+    const room = openRoom();
+    const admin = room.admin();
+    room.tile(1);
+    const reading = room.tile(2, false);
+    admin.send(start);
+    expect(admin.ws.last("state")?.phase).toBe("lobby");
+    expect(admin.ws.last("state")?.tiles.map((t) => t.ready)).toEqual([true, false]);
+
+    reading.send({ type: "ready" });
+    admin.send(start);
+    expect(admin.ws.last("state")?.phase).toBe("playing");
+  });
+
+  it("keeps a tile out of a running game until it has finished the guide", () => {
+    const room = openRoom();
+    const admin = room.admin();
+    room.tile(1);
+    room.tile(2);
+    admin.send(start);
+    const late = room.tile(4, false);
+    late.send({ type: "enter" });
+    expect(admin.ws.last("state")?.puzzle?.placements).toHaveLength(2);
+
+    late.send({ type: "ready" });
+    late.send({ type: "enter" });
+    expect(admin.ws.last("state")?.puzzle?.placements).toHaveLength(3);
   });
 
   it("lets only the first publisher secret in", () => {

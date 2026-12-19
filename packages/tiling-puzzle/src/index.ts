@@ -35,21 +35,6 @@ export {
   type PinchStroke,
 } from "#/pinch.ts";
 export {
-  imageChoiceSchema,
-  parsePuzzleClientMessage,
-  parsePuzzleServerMessage,
-  PUZZLE_LIMITS,
-  puzzleStateSchema,
-  streamPlanSchema,
-  tileDeviceSchema,
-  type ImageChoice,
-  type PuzzleClientMessage,
-  type PuzzleServerMessage,
-  type PuzzleState,
-  type RoomTile,
-  type TileDevice,
-} from "#/messages.ts";
-export {
   EMPTY_STREAM_PLAN,
   nextStreamPlan,
   STREAM_TIMING,
