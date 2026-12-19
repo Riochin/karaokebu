@@ -11,9 +11,14 @@ import "@fontsource/space-grotesk/700.css";
 
 import "#/shared/styles/tokens.css";
 import "#/app/styles/global.css";
+import faviconUrl from "#/app/favicon.png";
 import { FluidBackdrop } from "#/shared/ui/index.ts";
 
 import type { Route } from "./+types/root";
+
+export const links: Route.LinksFunction = () => [
+  { href: faviconUrl, rel: "icon", type: "image/png" },
+];
 
 export const Layout = ({ children }: { children: React.ReactNode }) => (
   <html lang="en">
