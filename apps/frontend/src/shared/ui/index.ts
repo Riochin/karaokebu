@@ -10,4 +10,5 @@ export { LiveStatus } from "#/shared/ui/LiveStatus/index.ts";
 export { QrCode } from "#/shared/ui/QrCode/index.ts";
 export { Screen } from "#/shared/ui/Screen/index.ts";
 export { Section } from "#/shared/ui/Section/index.ts";
+export { Spinner } from "#/shared/ui/Spinner/index.ts";
 export { VisuallyHidden } from "#/shared/ui/VisuallyHidden/index.ts";

@@ -1,6 +1,6 @@
 import { useDeferredValue, useId, useSyncExternalStore } from "react";
 
-import { ArrowsOutIcon, CheckIcon } from "@phosphor-icons/react";
+import { ArrowsOutIcon, CheckIcon, QuestionIcon, XIcon } from "@phosphor-icons/react";
 import { PUZZLE_LIMITS } from "websocket-contract";
 
 import { CARD_SHORT_SIDE_MM } from "#/pages/puzzle/model/device-catalog.ts";
@@ -27,14 +27,15 @@ type PuzzleTilePageProps = {
 export const PuzzleTilePage = ({ roomId, client }: PuzzleTilePageProps) => {
   const tile = useDeferredValue(useSyncExternalStore(client.subscribe, client.getSnapshot));
   const calibrationFormId = useId();
+  const helpId = useId();
+  const helpTitleId = useId();
+  const guidePhones = (tile.state?.tiles.length ?? 0) >= 3 ? 3 : 2;
   const phase = tile.state?.phase ?? "lobby";
   const inPuzzle = tile.state?.puzzle?.placements.some((p) => p.id === client.deviceId) ?? false;
   const judgement = tile.state?.judgement;
   const ownResult = judgement?.results.findLast((r) =>
     r.strokes.some((stroke) => stroke.deviceId === client.deviceId),
   );
-  const linked =
-    tile.state?.links.some((l) => l.a === client.deviceId || l.b === client.deviceId) ?? false;
   const full = (tile.state?.puzzle?.placements.length ?? 0) >= PUZZLE_LIMITS.maxTiles;
   const step =
     tile.status === "open"
@@ -117,7 +118,7 @@ export const PuzzleTilePage = ({ roomId, client }: PuzzleTilePageProps) => {
             )
           }
         >
-          {step === "guide" && <HowToPlay phones={(tile.state?.tiles.length ?? 0) >= 3 ? 3 : 2} />}
+          {step === "guide" && <HowToPlay phones={guidePhones} />}
           {step !== "calibrate" && step !== "guide" && (
             <ClayBadge
               tone={
@@ -222,29 +223,61 @@ export const PuzzleTilePage = ({ roomId, client }: PuzzleTilePageProps) => {
             </div>
           )}
 
-          {(tile.status !== "open" ||
-            tile.mediaStatus === "error" ||
-            (phase === "playing" && !linked)) && (
+          {(tile.status !== "open" || tile.mediaStatus === "error") && (
             <p className={styles.notice}>
-              {tile.status === "open" ? (
-                tile.mediaStatus === "error" ? (
-                  "Couldn't load the picture or video"
-                ) : (
-                  <>
-                    <ClayBadge tone="primary" icon="pinch" size="small" />
-                    Pinch toward the edge together with the next phone
-                  </>
-                )
-              ) : (
-                {
-                  connecting: "Reconnecting…",
-                  reconnecting: "Reconnecting…",
-                  rejected: "Couldn't join the room",
-                  replaced: "Open in another tab",
-                }[tile.status]
-              )}
+              {tile.status === "open"
+                ? "Couldn't load the picture or video"
+                : {
+                    connecting: "Reconnecting…",
+                    reconnecting: "Reconnecting…",
+                    rejected: "Couldn't join the room",
+                    replaced: "Open in another tab",
+                  }[tile.status]}
             </p>
           )}
+
+          {phase === "playing" &&
+            tile.status === "open" &&
+            tile.mediaStatus !== "error" &&
+            tile.helpOffered && (
+              <div className={styles.help}>
+                <button type="button" className={styles.helpOpen} popoverTarget={helpId}>
+                  <QuestionIcon weight="bold" aria-hidden="true" />
+                  Need to know how to play?
+                </button>
+                <button
+                  type="button"
+                  className={styles.helpHide}
+                  aria-label="Hide"
+                  onClick={() => {
+                    client.dismissHelp();
+                  }}
+                >
+                  <XIcon weight="bold" aria-hidden="true" />
+                </button>
+              </div>
+            )}
+
+          <div
+            id={helpId}
+            popover="auto"
+            role="dialog"
+            aria-labelledby={helpTitleId}
+            className={styles.helpDialog}
+          >
+            <h2 id={helpTitleId} className={styles.helpTitle}>
+              Match up, then pinch
+            </h2>
+            <HowToPlay phones={guidePhones} />
+            <Button
+              className={styles.helpClose}
+              popoverTarget={helpId}
+              popoverTargetAction="hide"
+              aria-label="Close"
+            >
+              <XIcon weight="bold" aria-hidden="true" />
+            </Button>
+          </div>
         </main>
       )}
       <LiveStatus className={styles.announcer}>

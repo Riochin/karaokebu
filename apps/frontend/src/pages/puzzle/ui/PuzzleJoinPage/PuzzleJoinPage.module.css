@@ -104,40 +104,7 @@
 }
 
 .pad {
-  inset: 0;
-  width: 100%;
-  max-width: none;
-  height: 100%;
-  max-height: none;
-  padding: 1.5rem;
-  color: var(--color-ink);
-  text-align: center;
-  background: var(--color-well);
-  border: 0;
-  opacity: 0;
-  backdrop-filter: blur(28px) saturate(1.6);
-  transition:
-    opacity 0.2s,
-    overlay 0.2s allow-discrete,
-    display 0.2s allow-discrete;
-}
-
-.pad[open] {
-  display: grid;
-  gap: 1.25rem;
-  place-content: center;
-  justify-items: center;
-  opacity: 1;
-}
-
-@starting-style {
-  .pad[open] {
-    opacity: 0;
-  }
-}
-
-.pad::backdrop {
-  background: none;
+  composes: dialog from "#/shared/ui/GlassDialog/GlassDialog.module.css";
 }
 
 .padTitle {

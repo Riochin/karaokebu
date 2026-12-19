@@ -159,7 +159,7 @@ export const createAdminClient = (roomId: string) => {
           return `Upload failed (${res.status})`;
         }
         update({ uploadVersion: result.version });
-        return "Uploaded";
+        return "";
       } catch (error) {
         console.warn("Failed to upload the puzzle image", error);
         return "Couldn't load the image";

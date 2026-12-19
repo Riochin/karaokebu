@@ -2,7 +2,7 @@ import { data, type ShouldRevalidateFunctionArgs } from "react-router";
 import { roomIdSchema } from "websocket-contract";
 
 import { createPublishController } from "#/features/publish-stream/index.ts";
-import { createAdminClient, PuzzleAdminPage } from "#/pages/puzzle/index.ts";
+import { createAdminClient, MEDIA_MODES, PuzzleAdminPage } from "#/pages/puzzle/index.ts";
 import { APP_NAME } from "#/shared/config/index.ts";
 import { LoadingScreen } from "#/shared/ui/index.ts";
 
@@ -14,8 +14,12 @@ export const meta = ({ params }: Route.MetaArgs) => [
 
 export const loader = ({ params, request }: Route.LoaderArgs) => {
   const roomId = roomIdSchema.safeParse(params.roomId);
-  if (!roomId.success) {
-    throw data("Room not found", { status: 404 });
+  if (
+    !roomId.success ||
+    (params.step !== undefined && params.step !== "media") ||
+    (params.mode !== undefined && !MEDIA_MODES.some((mode) => mode === params.mode))
+  ) {
+    throw data("Not found", { status: 404 });
   }
   return { joinUrl: `${new URL(request.url).origin}/puzzles/${roomId.data}`, roomId: roomId.data };
 };
@@ -36,6 +40,15 @@ export const shouldRevalidate = ({ currentParams, nextParams }: ShouldRevalidate
 
 export const HydrateFallback = () => <LoadingScreen message="Getting the host screen ready…" />;
 
-const PuzzleAdmin = ({ loaderData }: Route.ComponentProps) => <PuzzleAdminPage {...loaderData} />;
+const PuzzleAdmin = ({ loaderData, params }: Route.ComponentProps) => (
+  <PuzzleAdminPage
+    {...loaderData}
+    step={
+      params.step === "media"
+        ? (MEDIA_MODES.find((mode) => mode === params.mode) ?? "choose")
+        : "gather"
+    }
+  />
+);
 
 export default PuzzleAdmin;
