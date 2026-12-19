@@ -215,15 +215,10 @@
   composes: frost from "#/shared/styles/glass.module.css";
 }
 
-.solutionToggle {
+.solutionReveal {
   composes: frame;
-  composes: glass from "#/shared/styles/glass.module.css";
+  composes: frost from "#/shared/styles/glass.module.css";
   display: grid;
-}
-
-.solutionToggle:has(input:focus-visible) {
-  outline: 3px solid var(--color-focus-ring);
-  outline-offset: 3px;
 }
 
 .solutionInput {
@@ -234,32 +229,52 @@
   clip-path: inset(50%);
 }
 
-.solutionCover {
-  display: flex;
-  grid-area: 1 / 1;
-  gap: 0.5rem;
-  place-self: center;
-  align-items: center;
-  font-weight: 700;
-}
-
-.solutionCover svg {
-  width: 1.25em;
-  height: 1.25em;
-}
-
 .solutionPreview {
   visibility: hidden;
   grid-area: 1 / 1;
   min-height: 0;
 }
 
-.solutionToggle:has(input:checked) .solutionCover {
-  visibility: hidden;
+.solutionReveal:has(input:checked) .solutionPreview {
+  visibility: visible;
 }
 
-.solutionToggle:has(input:checked) .solutionPreview {
-  visibility: visible;
+.reveal {
+  composes: primary from "#/shared/ui/Button/Button.module.css";
+  z-index: 1;
+  grid-area: 1 / 1;
+  place-self: center;
+}
+
+.reveal:has(input:focus-visible) {
+  outline: 3px solid var(--color-focus-ring);
+  outline-offset: 3px;
+}
+
+.reveal:has(input:checked) {
+  place-self: start end;
+  width: 2.75rem;
+  min-height: 2.75rem;
+  padding: 0;
+  color: var(--color-ink);
+  background: var(--color-scrim);
+  border-radius: 50%;
+  box-shadow: none;
+}
+
+.revealHide,
+.reveal:has(input:checked) .revealShow {
+  display: none;
+}
+
+.reveal:has(input:checked) .revealHide {
+  display: block;
+}
+
+.startStatus {
+  position: absolute;
+  inset: auto 0 calc(100% + 0.5rem);
+  min-height: 0;
 }
 
 .addCompact {

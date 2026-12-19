@@ -17,7 +17,7 @@ export const Disclosure = ({
   panelClassName,
   children,
 }: DisclosureProps) => (
-  <details open={defaultOpen}>
+  <details className={styles.root} open={defaultOpen}>
     <summary className={styles.summary}>
       {icon}
       {summary}

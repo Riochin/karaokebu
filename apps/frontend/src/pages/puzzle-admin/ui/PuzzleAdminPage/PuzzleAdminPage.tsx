@@ -3,6 +3,7 @@ import { useActionState, useId, useDeferredValue, useSyncExternalStore } from "r
 import {
   BroadcastIcon,
   EyeIcon,
+  EyeSlashIcon,
   FilmStripIcon,
   ImageIcon,
   PlayIcon,
@@ -200,7 +201,7 @@ export const PuzzleAdminPage = ({
                     Start with <RollingNumber value={connected.length} /> phones
                   </span>
                 </Button>
-                <LiveStatus>{startMessage}</LiveStatus>
+                <LiveStatus className={styles.startStatus}>{startMessage}</LiveStatus>
               </>
             )}
             {(view === "playing" || view === "solved") && state?.puzzle && (
@@ -406,16 +407,7 @@ export const PuzzleAdminPage = ({
                 />
               </div>
             ) : (
-              <label key={state.puzzle.startedAt} className={styles.solutionToggle}>
-                <input
-                  type="checkbox"
-                  className={styles.solutionInput}
-                  aria-label="Show the answer"
-                />
-                <span className={styles.solutionCover}>
-                  <EyeIcon className={motion.blink} weight="bold" aria-hidden="true" />
-                  Reveal the answer
-                </span>
+              <div key={state.puzzle.startedAt} className={styles.solutionReveal}>
                 <span className={styles.solutionPreview}>
                   <LayoutPreview
                     placements={state.puzzle.placements}
@@ -423,7 +415,25 @@ export const PuzzleAdminPage = ({
                     imageUrl={previewUrl}
                   />
                 </span>
-              </label>
+                <label className={styles.reveal}>
+                  <input
+                    type="checkbox"
+                    className={styles.solutionInput}
+                    aria-label="Show the answer"
+                  />
+                  <EyeIcon
+                    className={`${styles.revealShow} ${motion.blink}`}
+                    weight="bold"
+                    aria-hidden="true"
+                  />
+                  <EyeSlashIcon
+                    className={`${styles.revealHide} ${motion.blink}`}
+                    weight="bold"
+                    aria-hidden="true"
+                  />
+                  <span className={styles.revealShow}>Reveal the answer</span>
+                </label>
+              </div>
             )}
             <DeviceList
               tiles={state.tiles}
