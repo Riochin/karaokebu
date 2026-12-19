@@ -1,0 +1,31 @@
+import styles from "#/shared/ui/RollingNumber/RollingNumber.module.css";
+import { VisuallyHidden } from "#/shared/ui/VisuallyHidden/index.ts";
+
+type RollingNumberProps = {
+  value: number;
+};
+
+export const RollingNumber = ({ value }: RollingNumberProps) => {
+  const digits = [...String(Math.max(Math.trunc(value), 0))].map((digit, index, all) => ({
+    digit,
+    place: all.length - index,
+  }));
+  return (
+    <>
+      <VisuallyHidden>{value}</VisuallyHidden>
+      <span aria-hidden="true">
+        {digits.map(({ digit, place }) => (
+          <span key={place} className={styles.digit}>
+            <span className={styles.reel} style={{ marginTop: `calc(${digit} * -1lh)` }}>
+              {Array.from({ length: 10 }, (_, face) => (
+                <span key={face} className={styles.face}>
+                  {face}
+                </span>
+              ))}
+            </span>
+          </span>
+        ))}
+      </span>
+    </>
+  );
+};

@@ -4,6 +4,7 @@ import { BackspaceIcon, QrCodeIcon, SignInIcon, XIcon } from "@phosphor-icons/re
 import { Form, Navigate, useNavigation } from "react-router";
 
 import styles from "#/pages/puzzle-join/ui/PuzzleJoinPage/PuzzleJoinPage.module.css";
+import motion from "#/shared/styles/icon-motion.module.css";
 import {
   BackButton,
   Button,
@@ -54,7 +55,7 @@ export const PuzzleJoinPage = ({ scanner, numpad, rejection }: PuzzleJoinPagePro
             form={formId}
             variant="primary"
             pending={navigation.state !== "idle"}
-            icon={<SignInIcon weight="bold" aria-hidden="true" />}
+            icon={<SignInIcon className={motion.nudgeRight} weight="bold" aria-hidden="true" />}
           >
             Join
           </Button>
@@ -72,7 +73,7 @@ export const PuzzleJoinPage = ({ scanner, numpad, rejection }: PuzzleJoinPagePro
             <div className={styles.finderAction}>
               <Button
                 variant="primary"
-                icon={<QrCodeIcon weight="bold" aria-hidden="true" />}
+                icon={<QrCodeIcon className={motion.pop} weight="bold" aria-hidden="true" />}
                 onClick={() => {
                   scanner.start();
                 }}
@@ -191,7 +192,7 @@ export const PuzzleJoinPage = ({ scanner, numpad, rejection }: PuzzleJoinPagePro
                   padRef.current?.close();
                 }}
               >
-                <XIcon weight="bold" aria-hidden="true" />
+                <XIcon className={motion.turn} weight="bold" aria-hidden="true" />
               </Button>
               <Button
                 className={styles.keyDelete}
@@ -200,7 +201,7 @@ export const PuzzleJoinPage = ({ scanner, numpad, rejection }: PuzzleJoinPagePro
                   setCode((current) => current.slice(0, -1));
                 }}
               >
-                <BackspaceIcon weight="bold" aria-hidden="true" />
+                <BackspaceIcon className={motion.nudgeLeft} weight="bold" aria-hidden="true" />
               </Button>
             </div>
           </dialog>
@@ -223,7 +224,7 @@ export const PuzzleJoinPage = ({ scanner, numpad, rejection }: PuzzleJoinPagePro
             </h2>
             <form method="dialog">
               <Button type="submit" className={styles.alertClose} aria-label="Close">
-                <XIcon weight="bold" aria-hidden="true" />
+                <XIcon className={motion.turn} weight="bold" aria-hidden="true" />
               </Button>
             </form>
           </dialog>

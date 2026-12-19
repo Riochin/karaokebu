@@ -1,4 +1,4 @@
-import { useActionState } from "react";
+import { useActionState, useId } from "react";
 
 import {
   ArrowCounterClockwiseIcon,
@@ -10,10 +10,12 @@ import {
   PauseIcon,
   PlayIcon,
   StopIcon,
+  XIcon,
 } from "@phosphor-icons/react";
 
 import styles from "#/pages/puzzle-admin/ui/LiveSource/LiveSource.module.css";
 import { UploadErrorDialog } from "#/pages/puzzle-admin/ui/UploadErrorDialog/index.ts";
+import motion from "#/shared/styles/icon-motion.module.css";
 import { Button, LiveStatus, Spinner } from "#/shared/ui/index.ts";
 
 import type {
@@ -36,13 +38,17 @@ export const LiveSource = ({ publisher, publishing, source, crops }: LiveSourceP
     }),
     { at: 0, message: "" },
   );
+  const stopId = useId();
+  const stopTitleId = useId();
   const live = publishing.status === "live";
-  const unavailable = publishing.relayUrl === null;
 
   return (
     <div className={styles.root}>
       {live && (
-        <div className={styles.stage}>
+        <div
+          className={styles.stage}
+          data-camera-off={publishing.kind === "camera" && publishing.paused ? "" : undefined}
+        >
           <canvas
             ref={publisher.attachSourcePreview}
             width={640}
@@ -57,20 +63,32 @@ export const LiveSource = ({ publisher, publishing, source, crops }: LiveSourceP
                   className={styles.input}
                   aria-label="Show where each phone is"
                 />
-                <EyeIcon weight="bold" aria-hidden="true" className={styles.cropsOff} />
-                <EyeSlashIcon weight="bold" aria-hidden="true" className={styles.cropsOn} />
+                <EyeIcon
+                  weight="bold"
+                  aria-hidden="true"
+                  className={`${styles.cropsOff} ${motion.blink}`}
+                />
+                <EyeSlashIcon
+                  weight="bold"
+                  aria-hidden="true"
+                  className={`${styles.cropsOn} ${motion.blink}`}
+                />
               </label>
             )}
             {publishing.kind !== "file" && (
               <button
                 type="button"
                 className={styles.action}
-                aria-label="Turn off the camera"
+                aria-label={publishing.paused ? "Turn on the camera" : "Turn off the camera"}
                 onClick={() => {
-                  publisher.stop();
+                  publisher.togglePlayback();
                 }}
               >
-                <CameraSlashIcon weight="bold" aria-hidden="true" />
+                {publishing.paused ? (
+                  <CameraIcon className={motion.pop} weight="bold" aria-hidden="true" />
+                ) : (
+                  <CameraSlashIcon className={motion.pop} weight="bold" aria-hidden="true" />
+                )}
               </button>
             )}
           </div>
@@ -98,9 +116,9 @@ export const LiveSource = ({ publisher, publishing, source, crops }: LiveSourceP
             }}
           >
             {publishing.paused ? (
-              <PlayIcon weight="bold" aria-hidden="true" />
+              <PlayIcon className={motion.nudgeRight} weight="bold" aria-hidden="true" />
             ) : (
-              <PauseIcon weight="bold" aria-hidden="true" />
+              <PauseIcon className={motion.pop} weight="bold" aria-hidden="true" />
             )}
           </Button>
           <Button
@@ -110,29 +128,26 @@ export const LiveSource = ({ publisher, publishing, source, crops }: LiveSourceP
               publisher.restartPlayback();
             }}
           >
-            <ArrowCounterClockwiseIcon weight="bold" aria-hidden="true" />
+            <ArrowCounterClockwiseIcon className={motion.rewind} weight="bold" aria-hidden="true" />
           </Button>
-          <Button
-            className={styles.control}
-            aria-label="Stop the video"
-            onClick={() => {
-              publisher.stop();
-            }}
-          >
-            <StopIcon weight="bold" aria-hidden="true" />
+          <Button className={styles.control} aria-label="Stop the video" popoverTarget={stopId}>
+            <StopIcon className={motion.pop} weight="bold" aria-hidden="true" />
           </Button>
         </div>
       )}
       {!live && source === "camera" && (
         <form action={startAction} className={styles.form}>
           <input type="hidden" name="source" value="camera" />
-          <button
-            type="submit"
-            className={styles.tile}
-            disabled={unavailable || starting}
-            aria-busy={starting}
-          >
-            {starting ? <Spinner /> : <CameraIcon weight="duotone" aria-hidden="true" />}
+          <button type="submit" className={styles.tile} disabled={starting} aria-busy={starting}>
+            {starting ? (
+              <Spinner />
+            ) : (
+              <CameraIcon
+                className={`${motion.duotone} ${motion.pop}`}
+                weight="duotone"
+                aria-hidden="true"
+              />
+            )}
             <span className={styles.tileLabel}>Turn on the camera</span>
           </button>
         </form>
@@ -142,16 +157,29 @@ export const LiveSource = ({ publisher, publishing, source, crops }: LiveSourceP
           <input type="hidden" name="source" value="file" />
           <label className={styles.tile} aria-busy={starting}>
             <input
+              ref={(input) => {
+                if (publishing.kind === "file" && document.activeElement === document.body) {
+                  input?.focus();
+                }
+              }}
               className={styles.input}
               type="file"
               name="file"
               accept="video/*"
-              disabled={unavailable || starting}
+              disabled={starting}
               onChange={(event) => {
                 event.currentTarget.form?.requestSubmit();
               }}
             />
-            {starting ? <Spinner /> : <FilmStripIcon weight="duotone" aria-hidden="true" />}
+            {starting ? (
+              <Spinner />
+            ) : (
+              <FilmStripIcon
+                className={`${motion.duotone} ${motion.nudgeRight}`}
+                weight="duotone"
+                aria-hidden="true"
+              />
+            )}
             <span className={styles.tileLabel}>Choose a video</span>
           </label>
         </form>
@@ -159,11 +187,38 @@ export const LiveSource = ({ publisher, publishing, source, crops }: LiveSourceP
       <LiveStatus className={styles.status}>
         {(source === "camera" && started.message) ||
           (publishing.status === "failed" && publishing.message) ||
-          (publishing.room === "open" &&
-            unavailable &&
-            "Live video is not set up on this server") ||
           (live && publishing.crops.length === 0 && "Ready. Start to send it to the phones")}
       </LiveStatus>
+      <div
+        id={stopId}
+        popover="auto"
+        role="alertdialog"
+        aria-labelledby={stopTitleId}
+        className={styles.stopDialog}
+      >
+        <h2 id={stopTitleId} className={styles.stopTitle}>
+          Stop the video?
+        </h2>
+        <Button
+          variant="primary"
+          icon={<StopIcon className={motion.pop} weight="bold" aria-hidden="true" />}
+          popoverTarget={stopId}
+          popoverTargetAction="hide"
+          onClick={() => {
+            publisher.stop();
+          }}
+        >
+          Stop the video
+        </Button>
+        <Button
+          className={styles.stopClose}
+          popoverTarget={stopId}
+          popoverTargetAction="hide"
+          aria-label="Keep playing"
+        >
+          <XIcon className={motion.turn} weight="bold" aria-hidden="true" />
+        </Button>
+      </div>
       {source === "file" && started.message !== "" && (
         <UploadErrorDialog
           key={started.at}

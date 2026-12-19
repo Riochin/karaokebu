@@ -22,6 +22,7 @@ import { LiveSource } from "#/pages/puzzle-admin/ui/LiveSource/index.ts";
 import styles from "#/pages/puzzle-admin/ui/PuzzleAdminPage/PuzzleAdminPage.module.css";
 import { RoomCode } from "#/pages/puzzle-admin/ui/RoomCode/index.ts";
 import { UploadErrorDialog } from "#/pages/puzzle-admin/ui/UploadErrorDialog/index.ts";
+import motion from "#/shared/styles/icon-motion.module.css";
 import {
   BackButton,
   Button,
@@ -29,6 +30,7 @@ import {
   Disclosure,
   LiveStatus,
   QrCode,
+  RollingNumber,
   Screen,
   VisuallyHidden,
 } from "#/shared/ui/index.ts";
@@ -54,7 +56,8 @@ export const PuzzleAdminPage = ({
 }: PuzzleAdminPageProps) => {
   const admin = useDeferredValue(useSyncExternalStore(client.subscribe, client.getSnapshot));
   const publishing = useSyncExternalStore(publisher.subscribe, publisher.getSnapshot);
-  const mode = step === "video" || step === "live" ? step : "picture";
+  const streaming = publishing.plan === null || publishing.relayUrl !== null;
+  const mode = streaming && (step === "video" || step === "live") ? step : "picture";
   const adminPath = `/puzzles/${roomId}/admin`;
   const startFormId = useId();
   const addPhoneId = useId();
@@ -86,7 +89,7 @@ export const PuzzleAdminPage = ({
     phase === "lobby"
       ? step === "gather" || !canStart
         ? "gather"
-        : step === "choose"
+        : step === "choose" && streaming
           ? "choose"
           : "picture"
       : phase;
@@ -123,21 +126,22 @@ export const PuzzleAdminPage = ({
                 <Button
                   className={styles.addCompact}
                   popoverTarget={addPhoneId}
-                  icon={<QrCodeIcon weight="bold" aria-hidden="true" />}
+                  icon={<QrCodeIcon className={motion.pop} weight="bold" aria-hidden="true" />}
                 >
                   Add a phone
                 </Button>
               )}
               <Button className={styles.helpOpen} popoverTarget={helpId} aria-label="How to play">
-                <QuestionIcon weight="bold" aria-hidden="true" />
+                <QuestionIcon className={motion.wiggle} weight="bold" aria-hidden="true" />
               </Button>
             </div>
           </>
         }
         heading={
           view === "gather" ? (
-            <h1 aria-live="polite">
-              {connected.length} {connected.length === 1 ? "phone" : "phones"} joined
+            <h1 aria-live="polite" aria-atomic="true">
+              <RollingNumber value={connected.length} />{" "}
+              {connected.length === 1 ? "phone" : "phones"} joined
             </h1>
           ) : (
             <h1>
@@ -160,7 +164,7 @@ export const PuzzleAdminPage = ({
           view === "gather" ? (
             <BackButton to="/" />
           ) : view === "picture" ? (
-            <BackButton to={`${adminPath}/media`} />
+            <BackButton to={streaming ? `${adminPath}/media` : adminPath} />
           ) : view === "choose" ? (
             <BackButton to={adminPath} />
           ) : (
@@ -177,9 +181,9 @@ export const PuzzleAdminPage = ({
               <Button
                 to={`${adminPath}/media`}
                 variant="primary"
-                icon={<ImageIcon weight="bold" aria-hidden="true" />}
+                icon={<ImageIcon className={motion.wiggle} weight="bold" aria-hidden="true" />}
               >
-                Choose what to show
+                {streaming ? "Choose what to show" : "Choose a picture"}
               </Button>
             )}
             {view === "picture" && (
@@ -190,9 +194,11 @@ export const PuzzleAdminPage = ({
                   variant="primary"
                   pending={starting}
                   disabled={mode !== "picture" && publishing.status !== "live"}
-                  icon={<PlayIcon weight="bold" aria-hidden="true" />}
+                  icon={<PlayIcon className={motion.nudgeRight} weight="bold" aria-hidden="true" />}
                 >
-                  Start with {connected.length} phones
+                  <span>
+                    Start with <RollingNumber value={connected.length} /> phones
+                  </span>
                 </Button>
                 <LiveStatus>{startMessage}</LiveStatus>
               </>
@@ -213,7 +219,7 @@ export const PuzzleAdminPage = ({
                   variant={view === "solved" ? "primary" : "secondary"}
                   pending={starting}
                   disabled={!canStart}
-                  icon={<ShuffleIcon weight="bold" aria-hidden="true" />}
+                  icon={<ShuffleIcon className={motion.wiggle} weight="bold" aria-hidden="true" />}
                 >
                   {view === "solved" ? "Play again" : "Shuffle and restart"}
                 </Button>
@@ -244,17 +250,35 @@ export const PuzzleAdminPage = ({
           <nav aria-label="What to show" className={styles.kinds}>
             {[
               {
-                icon: <ImageIcon weight="duotone" aria-hidden="true" />,
+                icon: (
+                  <ImageIcon
+                    className={`${motion.duotone} ${motion.wiggle}`}
+                    weight="duotone"
+                    aria-hidden="true"
+                  />
+                ),
                 label: "Picture",
                 to: "picture",
               },
               {
-                icon: <FilmStripIcon weight="duotone" aria-hidden="true" />,
+                icon: (
+                  <FilmStripIcon
+                    className={`${motion.duotone} ${motion.nudgeRight}`}
+                    weight="duotone"
+                    aria-hidden="true"
+                  />
+                ),
                 label: "Video",
                 to: "video",
               },
               {
-                icon: <BroadcastIcon weight="duotone" aria-hidden="true" />,
+                icon: (
+                  <BroadcastIcon
+                    className={`${motion.duotone} ${motion.pop}`}
+                    weight="duotone"
+                    aria-hidden="true"
+                  />
+                ),
                 label: "Live",
                 to: "live",
               },
@@ -334,7 +358,7 @@ export const PuzzleAdminPage = ({
             </form>
             <Disclosure
               summary="Use your own image"
-              icon={<UploadSimpleIcon weight="bold" aria-hidden="true" />}
+              icon={<UploadSimpleIcon className={motion.lift} weight="bold" aria-hidden="true" />}
               panelClassName={styles.uploadPanel}
             >
               <form action={uploadAction} className={styles.form}>
@@ -345,7 +369,9 @@ export const PuzzleAdminPage = ({
                 <Button
                   type="submit"
                   pending={uploading}
-                  icon={<UploadSimpleIcon weight="bold" aria-hidden="true" />}
+                  icon={
+                    <UploadSimpleIcon className={motion.lift} weight="bold" aria-hidden="true" />
+                  }
                 >
                   Upload
                 </Button>
@@ -368,7 +394,7 @@ export const PuzzleAdminPage = ({
                 crops={view === "solved" ? "shown" : "toggle"}
                 publisher={publisher}
                 publishing={publishing}
-                source={publishing.kind === "file" ? "file" : "camera"}
+                source={publishing.kind ?? (step === "video" ? "file" : "camera")}
               />
             )}
             {state.puzzle.image.kind === "live" ? null : view === "solved" ? (
@@ -387,7 +413,7 @@ export const PuzzleAdminPage = ({
                   aria-label="Show the answer"
                 />
                 <span className={styles.solutionCover}>
-                  <EyeIcon weight="bold" aria-hidden="true" />
+                  <EyeIcon className={motion.blink} weight="bold" aria-hidden="true" />
                   Reveal the answer
                 </span>
                 <span className={styles.solutionPreview}>
@@ -426,7 +452,7 @@ export const PuzzleAdminPage = ({
                 popoverTargetAction="hide"
                 aria-label="Close"
               >
-                <XIcon weight="bold" aria-hidden="true" />
+                <XIcon className={motion.turn} weight="bold" aria-hidden="true" />
               </Button>
             </div>
           </>
@@ -449,7 +475,7 @@ export const PuzzleAdminPage = ({
           popoverTargetAction="hide"
           aria-label="Close"
         >
-          <XIcon weight="bold" aria-hidden="true" />
+          <XIcon className={motion.turn} weight="bold" aria-hidden="true" />
         </Button>
       </div>
       {upload.message !== "" && (
