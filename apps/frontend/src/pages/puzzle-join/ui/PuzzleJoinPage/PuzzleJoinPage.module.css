@@ -112,6 +112,10 @@
   composes: dialog from "#/shared/ui/GlassDialog/GlassDialog.module.css";
 }
 
+.alertClose {
+  composes: close from "#/shared/ui/GlassDialog/GlassDialog.module.css";
+}
+
 .padTitle {
   margin: 0;
   font-size: 1.25rem;

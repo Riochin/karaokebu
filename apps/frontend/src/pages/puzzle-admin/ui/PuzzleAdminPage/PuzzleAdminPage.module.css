@@ -268,15 +268,26 @@
   font-size: 0.875rem;
 }
 
+.headerActions {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  margin-left: auto;
+}
+
+.helpOpen {
+  width: 2.5rem;
+  min-height: 2.5rem;
+  padding: 0;
+  border-radius: 50%;
+}
+
 .addDialog {
   composes: dialog from "#/shared/ui/GlassDialog/GlassDialog.module.css";
 }
 
 .addClose {
-  width: 3.5rem;
-  min-height: 3.5rem;
-  padding: 0;
-  border-radius: 50%;
+  composes: close from "#/shared/ui/GlassDialog/GlassDialog.module.css";
 }
 
 .addTitle {

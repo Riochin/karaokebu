@@ -28,29 +28,21 @@ export const Screen = ({
   children,
 }: ScreenProps) => (
   <>
-    <ViewTransition
-      name={brand ? "brand" : "no-brand"}
-      enter="brandEnter"
-      exit="brandExit"
-      share="none"
-      update="none"
-    >
-      <header className={styles.header}>
-        {brand && (
-          <Link
-            to="/"
-            className={styles.brand}
-            aria-label={`${APP_NAME} home`}
-            onClick={() => {
-              document.documentElement.dataset.direction = "back";
-            }}
-          >
-            <Logo />
-          </Link>
-        )}
-        {status}
-      </header>
-    </ViewTransition>
+    <header className={styles.header}>
+      {brand && (
+        <Link
+          to="/"
+          className={styles.brand}
+          aria-label={`${APP_NAME} home`}
+          onClick={() => {
+            document.documentElement.dataset.direction = "back";
+          }}
+        >
+          <Logo />
+        </Link>
+      )}
+      {status}
+    </header>
     <ViewTransition key={step} enter="screenEnter" exit="screenExit" update="none">
       <main className={fit ? `${styles.body} ${styles.fit}` : styles.body}>
         {heading && <div className={styles.heading}>{heading}</div>}

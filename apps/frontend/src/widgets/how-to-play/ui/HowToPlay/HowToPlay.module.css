@@ -51,10 +51,6 @@
   filter: drop-shadow(0 6px 6px var(--color-well));
 }
 
-.host {
-  composes: phone;
-}
-
 .visitor {
   composes: phone;
   opacity: 0;
@@ -65,11 +61,6 @@
 
 .matched {
   composes: visitor;
-}
-
-.resident {
-  composes: visitor;
-  animation-name: settle;
 }
 
 .finger {
@@ -101,30 +92,6 @@
   100% {
     opacity: 0;
     translate: var(--far);
-  }
-}
-
-@keyframes settle {
-  0% {
-    opacity: 0;
-    translate: var(--far);
-  }
-
-  3% {
-    opacity: 1;
-    translate: var(--far);
-  }
-
-  8%,
-  71% {
-    opacity: 1;
-    translate: var(--near);
-  }
-
-  74%,
-  100% {
-    opacity: 0;
-    translate: var(--near);
   }
 }
 
@@ -185,7 +152,6 @@
   }
 
   .matched,
-  .resident,
   .mark:last-child {
     opacity: 1;
   }

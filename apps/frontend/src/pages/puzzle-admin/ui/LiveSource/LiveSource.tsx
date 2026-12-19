@@ -91,34 +91,35 @@ export const LiveSource = ({ publisher, publishing, source, crops }: LiveSourceP
       {live && publishing.kind === "file" && (
         <div className={styles.controls}>
           <Button
-            icon={
-              publishing.paused ? (
-                <PlayIcon weight="bold" aria-hidden="true" />
-              ) : (
-                <PauseIcon weight="bold" aria-hidden="true" />
-              )
-            }
+            className={styles.control}
+            aria-label={publishing.paused ? "Play" : "Pause"}
             onClick={() => {
               publisher.togglePlayback();
             }}
           >
-            {publishing.paused ? "Play" : "Pause"}
+            {publishing.paused ? (
+              <PlayIcon weight="bold" aria-hidden="true" />
+            ) : (
+              <PauseIcon weight="bold" aria-hidden="true" />
+            )}
           </Button>
           <Button
-            icon={<ArrowCounterClockwiseIcon weight="bold" aria-hidden="true" />}
+            className={styles.control}
+            aria-label="From the start"
             onClick={() => {
               publisher.restartPlayback();
             }}
           >
-            From the start
+            <ArrowCounterClockwiseIcon weight="bold" aria-hidden="true" />
           </Button>
           <Button
-            icon={<StopIcon weight="bold" aria-hidden="true" />}
+            className={styles.control}
+            aria-label="Stop the video"
             onClick={() => {
               publisher.stop();
             }}
           >
-            Stop the video
+            <StopIcon weight="bold" aria-hidden="true" />
           </Button>
         </div>
       )}

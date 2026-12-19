@@ -74,6 +74,7 @@ const clientMessageSchema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("ready") }),
   z.object({ id: z.uuid(), type: z.literal("remove") }),
   z.object({ stroke: pinchStrokeSchema, type: z.literal("pinch") }),
+  z.object({ live: z.boolean(), type: z.literal("stream") }),
 ]);
 
 const rotationSchema = z.union(ROTATIONS.map((r) => z.literal(r)));
@@ -142,6 +143,7 @@ export const puzzleStateSchema = z.object({
     })
     .nullable(),
   solvedAt: time.nullable(),
+  streamStopped: z.boolean().default(false),
   tiles: z.array(roomTileSchema).max(PUZZLE_LIMITS.sockets),
 });
 

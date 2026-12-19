@@ -5,19 +5,24 @@ import {
   PuzzleJoinPage,
   roomIdFromJoinText,
 } from "#/pages/puzzle-join/index.ts";
+import { apiContext } from "#/shared/api/index.ts";
 import { APP_NAME } from "#/shared/config/index.ts";
 import { LoadingScreen } from "#/shared/ui/index.ts";
 
-import type { Route } from "./+types/puzzles-join";
+import type { Route } from "./+types/puzzle-join";
 
 export const meta = () => [{ title: `Join a room | ${APP_NAME}` }];
 
-export const action = async ({ request }: Route.ActionArgs) => {
+export const action = async ({ context, request }: Route.ActionArgs) => {
   const form = await request.formData();
   const code = form.get("code");
   const roomId = typeof code === "string" ? roomIdFromJoinText(code) : null;
   if (roomId === null) {
-    return { rejected: true };
+    return { rejected: "invalid" as const };
+  }
+  const res = await context.get(apiContext).api.puzzles[":roomId"].$get({ param: { roomId } });
+  if (!res.ok) {
+    return { rejected: "missing" as const };
   }
   return redirect(`/puzzles/${roomId}`);
 };
@@ -33,12 +38,12 @@ export const shouldRevalidate = () => false;
 
 export const HydrateFallback = () => <LoadingScreen message="Getting ready to join…" />;
 
-const PuzzlesJoin = ({ actionData, loaderData }: Route.ComponentProps) => (
+const PuzzleJoin = ({ actionData, loaderData }: Route.ComponentProps) => (
   <PuzzleJoinPage
     scanner={loaderData.scanner}
     numpad={loaderData.numpad}
-    rejected={actionData?.rejected ?? false}
+    rejection={actionData ?? null}
   />
 );
 
-export default PuzzlesJoin;
+export default PuzzleJoin;

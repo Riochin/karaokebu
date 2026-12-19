@@ -16,6 +16,9 @@ export class JoinTileUsecase {
     id: string;
     secret: string;
   }): { ok: true } | { ok: false; reason: string } {
+    if (this.room.ownerSecret("admin") === undefined) {
+      return { ok: false, reason: "room is not open" };
+    }
     const roster = this.room.roster();
     const known = roster.find((t) => t.id === hello.id);
     if (known && known.secret !== hello.secret) {
