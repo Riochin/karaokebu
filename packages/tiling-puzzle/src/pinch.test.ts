@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { addLinks, countGroups, resolvePinches, type PinchStroke } from "#/pinch.ts";
+import { addLinks, countGroups, ownPinches, resolvePinches, type PinchStroke } from "#/pinch.ts";
 
 import type { Edge, Placement, TileSpec } from "#/geometry.ts";
 
@@ -52,6 +52,20 @@ describe("resolvePinches", () => {
     expect(outcomesOf([stroke(A, "right", 1000), stroke(A, "left", 1100)])).toEqual([
       ["alone", [A]],
       ["alone", [A]],
+    ]);
+  });
+
+  it("links both sides of a device pinched with two neighbors at once", () => {
+    expect(
+      outcomesOf([
+        stroke(B, "left", 0),
+        stroke(B, "right", 10),
+        stroke(A, "right", 20),
+        stroke(C, "left", 30),
+      ]),
+    ).toEqual([
+      ["linked", [B, A]],
+      ["linked", [B, C]],
     ]);
   });
 
@@ -108,6 +122,24 @@ describe("resolvePinches", () => {
     expect(outcomesOf([stroke(A, "right", 0), stroke(B, "bottom", 0)], turned)).toEqual([
       ["linked", [A, B]],
     ]);
+  });
+});
+
+describe("ownPinches", () => {
+  it("lists every edge the device pinched and prefers a linked outcome", () => {
+    const results = resolvePinches(row, specs, [
+      stroke(B, "left", 0),
+      stroke(A, "right", 20),
+      stroke(B, "right", 3000),
+    ]);
+    expect(ownPinches(results, B)).toEqual({
+      outcome: "linked",
+      strokes: [
+        { edge: "left", outcome: "linked" },
+        { edge: "right", outcome: "alone" },
+      ],
+    });
+    expect(ownPinches(results, C)).toBeNull();
   });
 });
 

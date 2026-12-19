@@ -21,6 +21,7 @@
   --color-on-surface: #0b1730;
   --color-clay-shade: #e3eaf6;
   --color-glass: rgb(255 255 255 / 14%);
+  --color-frost: rgb(7 18 43 / 45%);
   --color-well: rgb(0 0 0 / 26%);
   --color-scrim: rgb(0 0 0 / 65%);
   --color-focus-ring: #fff;
@@ -49,4 +50,5 @@
   --radius-s: 0.5rem;
   --radius-m: 1rem;
   --radius-l: 1.5rem;
+  --radius-full: 9999px;
 }

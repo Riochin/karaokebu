@@ -72,9 +72,12 @@ export const createPublishController = (roomId: string) => {
   const { update } = store;
 
   const stop = (status: PublishSnapshot["status"] = "idle", message = "") => {
+    if (session) {
+      announce?.(false);
+    }
     session?.stop();
     session = null;
-    update({ crops: [], kind: null, message, paused: false, status });
+    update({ crops: [], message, paused: false, status });
   };
 
   const follow = (current: Session, plan: StreamPlan) => {
@@ -228,12 +231,11 @@ export const createPublishController = (roomId: string) => {
       }
     },
     restartPlayback: () => {
-      session?.capture.playback?.restart();
+      session?.capture.playback.restart?.();
     },
     start,
     stop: () => {
       stop();
-      announce?.(false);
     },
     subscribe: store.subscribeWith(() => {
       const puzzleSocket = createRealtimeSocket<PuzzleServerMessage, PuzzleClientMessage>({
@@ -262,9 +264,26 @@ export const createPublishController = (roomId: string) => {
       };
     }),
     togglePlayback: () => {
-      const playback = session?.capture.playback;
-      playback?.toggle();
-      update({ paused: playback?.paused() ?? false });
+      const current = session;
+      current?.capture.playback
+        .toggle()
+        .catch((error: unknown) => {
+          console.warn("Failed to switch the source on or off", error);
+        })
+        .then(() => {
+          if (session !== current) {
+            current.capture.stop();
+            return;
+          }
+          const paused = current.capture.playback.paused();
+          update({ paused });
+          if (store.getSnapshot().kind === "camera") {
+            announce?.(!paused);
+          }
+        })
+        .catch((error: unknown) => {
+          console.error("Failed to report the source state", error);
+        });
     },
   };
 };

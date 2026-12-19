@@ -2,8 +2,6 @@ import {
   type Edge,
   EDGES,
   fitImage,
-  type Link,
-  neighborsOf,
   type PinchOutcome,
   type Placement,
   type Rect,
@@ -29,13 +27,16 @@ export type EdgeInsets = Record<Edge, number>;
 export type Scene = {
   self: Placement;
   placements: readonly Placement[];
-  links: readonly Link[];
   specs: ReadonlyMap<string, TileSpec>;
   media: MediaFrame | null;
   sinceSolvedMs: number | null;
-  pinch: { edge: Edge; outcome: PinchOutcome; sinceMs: number } | null;
+  pinch: {
+    outcome: PinchOutcome;
+    strokes: readonly { edge: Edge; outcome: PinchOutcome }[];
+    sinceMs: number;
+  } | null;
   reducedMotion: boolean;
-  trail: readonly { x: number; y: number; ageMs: number; first: boolean }[];
+  trail: readonly { x: number; y: number; fromX: number; fromY: number; ageMs: number }[];
 };
 
 export const TRAIL_LIFE_MS = 450;
@@ -72,56 +73,20 @@ export const physicalInsets = (insets: EdgeInsets, angle: number): EdgeInsets =>
   return physical;
 };
 
-const LINK_BAND_MM = 6;
+const ease = (t: number) => 1 - (1 - Math.min(Math.max(t, 0), 1)) ** 3;
 
-const drawLinkedEdges = (ctx: CanvasRenderingContext2D, scene: Scene) => {
+const drawPinchWave = (
+  ctx: CanvasRenderingContext2D,
+  scene: Scene,
+  { t, pinched }: { t: number; pinched: { edge: Edge; outcome: PinchOutcome } },
+) => {
   const spec = scene.specs.get(scene.self.id);
   if (!spec) {
     return;
   }
+  const linked = pinched.outcome === "linked";
   const view = viewRect(scene.self, spec);
-  const linked = new Set(
-    scene.links.flatMap(({ a, b }) => (a === scene.self.id ? [b] : b === scene.self.id ? [a] : [])),
-  );
-  ctx.fillStyle = "rgb(34 197 94 / 0.7)";
-  for (const { id, edge, from, to } of neighborsOf(scene.self.id, scene.placements, scene.specs)) {
-    if (linked.has(id)) {
-      const vertical = edge === "left" || edge === "right";
-      const start = Math.max(from, vertical ? view.y : view.x);
-      const end = Math.min(to, vertical ? view.y + view.height : view.x + view.width);
-      const band = {
-        bottom: {
-          height: LINK_BAND_MM,
-          width: end - start,
-          x: start,
-          y: view.y + view.height - LINK_BAND_MM,
-        },
-        left: { height: end - start, width: LINK_BAND_MM, x: view.x, y: start },
-        right: {
-          height: end - start,
-          width: LINK_BAND_MM,
-          x: view.x + view.width - LINK_BAND_MM,
-          y: start,
-        },
-        top: { height: LINK_BAND_MM, width: end - start, x: start, y: view.y },
-      }[edge];
-      if (end > start) {
-        ctx.fillRect(band.x, band.y, band.width, band.height);
-      }
-    }
-  }
-};
-
-const ease = (t: number) => 1 - (1 - Math.min(Math.max(t, 0), 1)) ** 3;
-
-const drawPinchWave = (ctx: CanvasRenderingContext2D, scene: Scene, t: number) => {
-  const spec = scene.specs.get(scene.self.id);
-  if (!spec || !scene.pinch) {
-    return;
-  }
-  const linked = scene.pinch.outcome === "linked";
-  const view = viewRect(scene.self, spec);
-  const edge = worldEdge(scene.pinch.edge, scene.self.rotation);
+  const edge = worldEdge(pinched.edge, scene.self.rotation);
   const depth = edge === "left" || edge === "right" ? view.width : view.height;
   const reach = depth * (linked && !scene.reducedMotion ? 0.15 + 0.7 * ease(t) : 0.4);
   const blink =
@@ -198,11 +163,10 @@ const drawTrail = (ctx: CanvasRenderingContext2D, trail: Scene["trail"]) => {
   ctx.strokeStyle = "rgb(255 255 255 / 0.9)";
   ctx.shadowColor = "rgb(0 0 0 / 0.35)";
   ctx.shadowBlur = 8;
-  for (const [i, point] of trail.entries()) {
-    const from = point.first ? point : (trail[i - 1] ?? point);
+  for (const point of trail) {
     ctx.lineWidth = TRAIL_WIDTH_PX * (1 - point.ageMs / TRAIL_LIFE_MS) ** 1.5;
     ctx.beginPath();
-    ctx.moveTo(from.x, from.y);
+    ctx.moveTo(point.fromX, point.fromY);
     ctx.lineTo(point.x, point.y);
     ctx.stroke();
   }
@@ -261,14 +225,11 @@ export const drawScene = (ctx: CanvasRenderingContext2D, screen: Screen, scene: 
   if (scene.media && mediaRect) {
     ctx.drawImage(scene.media.source, mediaRect.x, mediaRect.y, mediaRect.width, mediaRect.height);
   }
-  if (scene.sinceSolvedMs === null) {
-    drawLinkedEdges(ctx, scene);
-  }
   const pinchT = scene.pinch ? scene.pinch.sinceMs / PINCH_EFFECT.durationMs : -1;
   const showPinch =
     pinchT >= 0 && pinchT < 1 && (scene.sinceSolvedMs === null || scene.sinceSolvedMs < 0);
-  if (showPinch) {
-    drawPinchWave(ctx, scene, pinchT);
+  for (const pinched of showPinch ? (scene.pinch?.strokes ?? []) : []) {
+    drawPinchWave(ctx, scene, { pinched, t: pinchT });
   }
   if (
     scene.sinceSolvedMs !== null &&

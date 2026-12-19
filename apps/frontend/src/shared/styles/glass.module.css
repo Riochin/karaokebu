@@ -1,0 +1,10 @@
+.glass {
+  background: var(--color-glass);
+  box-shadow: var(--shadow-glass);
+  backdrop-filter: blur(12px) saturate(1.4);
+}
+
+.frost {
+  background: var(--color-frost);
+  backdrop-filter: blur(14px) saturate(1.2);
+}
