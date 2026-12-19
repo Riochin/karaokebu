@@ -2,7 +2,7 @@ import { useId } from "react";
 
 import { ArrowSquareOutIcon, CompassIcon, XIcon } from "@phosphor-icons/react";
 
-import { Button } from "#/shared/ui/index.ts";
+import { Button, DrawnArrow } from "#/shared/ui/index.ts";
 import {
   externalBrowserHref,
   type InAppBrowser,
@@ -48,10 +48,11 @@ export const OpenInBrowserDialog = ({ browser, url }: OpenInBrowserDialogProps) 
         </Button>
       </form>
       {browser.app === "x" && (
-        <svg className={styles.pointer} viewBox="0 0 80 120" aria-hidden="true">
-          <path className={styles.curl} pathLength={1} d="M62 8C66 50 44 84 12 110" />
-          <path className={styles.head} d="M26 109 12 110l4-13.5" />
-        </svg>
+        <DrawnArrow
+          className={styles.pointer}
+          curl="M62 8C66 50 44 84 12 110"
+          head="M26 109 12 110l4-13.5"
+        />
       )}
     </dialog>
   );
