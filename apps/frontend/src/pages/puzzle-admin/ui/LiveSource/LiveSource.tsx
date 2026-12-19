@@ -78,9 +78,9 @@ export const LiveSource = ({ publisher, publishing, source, crops }: LiveSourceP
                   }}
                 />
                 {publishing.sound ? (
-                  <SpeakerHighIcon className={motion.pop} weight="bold" aria-hidden="true" />
+                  <SpeakerHighIcon weight="bold" aria-hidden="true" />
                 ) : (
-                  <SpeakerSlashIcon className={motion.pop} weight="bold" aria-hidden="true" />
+                  <SpeakerSlashIcon weight="bold" aria-hidden="true" />
                 )}
               </label>
             )}
