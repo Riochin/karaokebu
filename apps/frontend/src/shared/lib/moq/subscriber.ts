@@ -73,17 +73,29 @@ export const openStreamSubscriber = async ({
       }
       await readFrames(group);
     };
-    const current: { track?: Moq.Track.Subscriber } = {};
+    const current: { track?: Moq.Track.Subscriber; group?: Moq.Group.Consumer } = {};
     const readGroups = (track: Moq.Track.Subscriber) => {
       track
         .recvGroup()
-        .then(async (group) => {
-          if (group) {
-            await readFrames(group).catch(() => {
+        .then((group) => {
+          if (current.track !== track) {
+            group?.close();
+            return;
+          }
+          if (!group) {
+            fail(new Error(`The track ${trackName} ended`));
+            return;
+          }
+          if (current.group && group.start < current.group.start) {
+            group.close();
+          } else {
+            current.group?.close();
+            current.group = group;
+            readFrames(group).catch(() => {
               group.close();
             });
-            readGroups(track);
           }
+          readGroups(track);
         })
         .catch((error: unknown) => {
           if (current.track === track) {
@@ -96,6 +108,8 @@ export const openStreamSubscriber = async ({
     });
     const stopWatching = following.active.watch((broadcast) => {
       current.track?.close();
+      current.group?.close();
+      current.group = undefined;
       current.track = broadcast?.track(trackName).subscribe();
       if (current.track) {
         readGroups(current.track);
