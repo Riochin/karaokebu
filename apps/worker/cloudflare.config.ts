@@ -3,6 +3,7 @@ import { bindings, defineConfig, exports } from "cf/config";
 import * as entrypoint from "#/worker.ts" with { type: "cf-worker" };
 
 const isProduction = process.env.KARAOKEBU_ENV === "production";
+const isPreview = process.env.KARAOKEBU_ENV === "preview";
 
 export default defineConfig(() => ({
   worker: {
@@ -21,6 +22,13 @@ export default defineConfig(() => ({
       Room: exports.durableObject({ state: "deleted" }),
     },
     name: isProduction ? "karaokebu" : "karaokebu-dev",
+    observability: isPreview
+      ? { enabled: false, logs: { enabled: false }, traces: { enabled: false } }
+      : {
+          enabled: true,
+          logs: { destinations: ["newrelic-logs"], enabled: true },
+          traces: { destinations: ["newrelic-traces"], enabled: true },
+        },
     previewUrls: !isProduction,
     workersDev: !isProduction,
   },
