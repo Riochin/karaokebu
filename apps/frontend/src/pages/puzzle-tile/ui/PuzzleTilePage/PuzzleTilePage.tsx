@@ -270,7 +270,20 @@ export const PuzzleTilePage = ({ roomId, client }: PuzzleTilePageProps) => {
             </div>
           )}
 
+          {tile.countdown !== null && (
+            <div
+              className={styles.countdown}
+              style={{ rotate: `${-(tile.screenAngle + self.rotation)}deg` }}
+              aria-hidden="true"
+            >
+              <span key={tile.countdown} className={styles.countdownNumber}>
+                {tile.countdown}
+              </span>
+            </div>
+          )}
+
           {phase === "playing" &&
+            tile.countdown === null &&
             tile.status === "open" &&
             tile.mediaStatus === "loading" &&
             !tile.state?.streamStopped && (
@@ -330,6 +343,7 @@ export const PuzzleTilePage = ({ roomId, client }: PuzzleTilePageProps) => {
       )}
       <LiveStatus className={styles.announcer}>
         <VisuallyHidden>
+          {self && tile.countdown !== null && "Shuffled. A new round is about to start"}
           {phase === "playing" &&
             judgement &&
             ownResult &&

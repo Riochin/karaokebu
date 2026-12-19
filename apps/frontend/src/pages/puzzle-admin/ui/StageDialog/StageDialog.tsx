@@ -56,7 +56,6 @@ export const StageDialog = ({
       publisher={publisher}
       publishing={publishing}
       label={publishing.kind === "camera" ? "Camera preview" : "Video preview"}
-      resolution={1280}
       crops={crops}
     >
       {publishing.sound !== null && (

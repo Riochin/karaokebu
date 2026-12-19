@@ -4,6 +4,7 @@ export {
   parsePuzzleServerMessage,
   PUZZLE_LIMITS,
   puzzleStateSchema,
+  RESTART_COUNTDOWN_MS,
   streamPlanSchema,
   tileDeviceSchema,
   type ImageChoice,

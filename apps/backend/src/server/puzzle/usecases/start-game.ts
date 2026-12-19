@@ -1,5 +1,5 @@
 import { generateLayout } from "tiling-puzzle";
-import { PUZZLE_LIMITS, type PuzzleClientMessage } from "websocket-contract";
+import { PUZZLE_LIMITS, RESTART_COUNTDOWN_MS, type PuzzleClientMessage } from "websocket-contract";
 
 import type { Room } from "#/server/puzzle/usecases/room.ts";
 
@@ -21,9 +21,13 @@ export class StartGameUsecase {
     ) {
       return;
     }
+    const previous = this.room.game();
+    const arrangement = previous.phase === "solved" ? "scattered" : previous.arrangement;
+    const now = Date.now();
     this.room.saveRoster(tiles);
     this.room.savePinches([]);
     this.room.saveGame({
+      arrangement,
       judgement: null,
       links: [],
       phase: "playing",
@@ -32,13 +36,12 @@ export class StartGameUsecase {
         mediaAspect,
         placements: generateLayout(
           tiles.map((t) => ({ id: t.id, spec: t.device.spec })),
-          Math.random,
-          mediaAspect,
+          { arrangement, mediaAspect, random: Math.random },
         ),
-        startedAt: Date.now(),
+        startedAt: previous.phase === "lobby" ? now : now + RESTART_COUNTDOWN_MS,
       },
       solvedAt: null,
-      streamStopped: image.kind === "live" && this.room.game().streamStopped,
+      streamStopped: image.kind === "live" && previous.streamStopped,
     });
     this.room.broadcast();
   }

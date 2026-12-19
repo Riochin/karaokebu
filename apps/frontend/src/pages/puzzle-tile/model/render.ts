@@ -2,6 +2,8 @@ import {
   type Edge,
   EDGES,
   fitImage,
+  type Link,
+  neighborsOf,
   type PinchOutcome,
   type Placement,
   type Rect,
@@ -27,6 +29,7 @@ export type EdgeInsets = Record<Edge, number>;
 export type Scene = {
   self: Placement;
   placements: readonly Placement[];
+  links: readonly Link[];
   specs: ReadonlyMap<string, TileSpec>;
   media: MediaFrame | null;
   sinceSolvedMs: number | null;
@@ -71,6 +74,46 @@ export const physicalInsets = (insets: EdgeInsets, angle: number): EdgeInsets =>
     physical[worldEdge(edge, angle)] = insets[edge];
   }
   return physical;
+};
+
+const LINK_BAND_MM = 3;
+
+const drawLinkedEdges = (ctx: CanvasRenderingContext2D, scene: Scene) => {
+  const spec = scene.specs.get(scene.self.id);
+  if (!spec) {
+    return;
+  }
+  const view = viewRect(scene.self, spec);
+  const linked = new Set(
+    scene.links.flatMap(({ a, b }) => (a === scene.self.id ? [b] : b === scene.self.id ? [a] : [])),
+  );
+  ctx.fillStyle = "rgb(34 197 94 / 0.85)";
+  for (const { id, edge, from, to } of neighborsOf(scene.self.id, scene.placements, scene.specs)) {
+    if (linked.has(id)) {
+      const vertical = edge === "left" || edge === "right";
+      const start = Math.max(from, vertical ? view.y : view.x);
+      const end = Math.min(to, vertical ? view.y + view.height : view.x + view.width);
+      const band = {
+        bottom: {
+          height: LINK_BAND_MM,
+          width: end - start,
+          x: start,
+          y: view.y + view.height - LINK_BAND_MM,
+        },
+        left: { height: end - start, width: LINK_BAND_MM, x: view.x, y: start },
+        right: {
+          height: end - start,
+          width: LINK_BAND_MM,
+          x: view.x + view.width - LINK_BAND_MM,
+          y: start,
+        },
+        top: { height: LINK_BAND_MM, width: end - start, x: start, y: view.y },
+      }[edge];
+      if (end > start) {
+        ctx.fillRect(band.x, band.y, band.width, band.height);
+      }
+    }
+  }
 };
 
 const ease = (t: number) => 1 - (1 - Math.min(Math.max(t, 0), 1)) ** 3;
@@ -224,6 +267,9 @@ export const drawScene = (ctx: CanvasRenderingContext2D, screen: Screen, scene: 
       : scene.media && fitImage(bounds, scene.media, "cover");
   if (scene.media && mediaRect) {
     ctx.drawImage(scene.media.source, mediaRect.x, mediaRect.y, mediaRect.width, mediaRect.height);
+  }
+  if (scene.sinceSolvedMs === null || scene.sinceSolvedMs < 0) {
+    drawLinkedEdges(ctx, scene);
   }
   const pinchT = scene.pinch ? scene.pinch.sinceMs / PINCH_EFFECT.durationMs : -1;
   const showPinch =
