@@ -41,12 +41,11 @@ jobs:
     if: github.event_name != 'pull_request'
     needs: validate
     runs-on: ubuntu-latest
-    environment: terraform
     strategy:
       fail-fast: false
       max-parallel: 1
       matrix:
-        environment: [dev, preview, production]
+        environment: [dev, production]
     defaults:
       run:
         working-directory: terraform/environments/${{ matrix.environment }}
