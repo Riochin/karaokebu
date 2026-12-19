@@ -11,8 +11,7 @@ terraform/
 ├── modules/
 │   └── deploy-token/      デプロイ先 1 つ分の Cloudflare のトークン
 └── scripts/
-    ├── bootstrap-state.sh      state を置く R2 バケットを作る (最初の 1 回だけ)
-    └── create-runner-token.sh  Terraform を動かすトークンを作る (最初の 1 回だけ)
+    └── bootstrap-state.sh  state を置く R2 バケットを cf CLI で作る (最初の 1 回だけ)
 ```
 
 | 環境         | 使うワークフロー  | デプロイ先                               |
@@ -25,42 +24,28 @@ terraform/
 
 ## 最初の 1 回
 
-Terraform を動かすのに要るものは、Terraform では管理せず、cf CLI で手で作る。
-
-- state を置く R2 のバケット `karaokebu-tfstate` (S3 互換の backend で使う) と、そのバケットだけを読み書きできるトークン
-- Terraform がデプロイ用トークンを作るのに使うトークン `karaokebu-terraform` (Account API Tokens Read / Write だけを持つ)
+state は R2 のバケット `karaokebu-tfstate` に、S3 互換の backend で置く。バケットは Terraform では管理せず、cf CLI で作る。
 
 ```sh
 pnpm --filter worker exec cf auth login   # karaokebu のアカウントで
-export CLOUDFLARE_ACCOUNT_ID=<アカウント ID>
-terraform/scripts/bootstrap-state.sh
-terraform/scripts/create-runner-token.sh
+CLOUDFLARE_ACCOUNT_ID=<アカウント ID> terraform/scripts/bootstrap-state.sh
 ```
 
-どちらのスクリプトも、接続情報を `terraform/.env` (git の管理外) に書く。
-
-GitHub Actions から `apply` するために、`.env` の値を environment `terraform` の secret に登録する。
-
-```sh
-set -a && source terraform/.env && set +a
-printf %s "$CLOUDFLARE_API_TOKEN" | gh secret set CLOUDFLARE_API_TOKEN --env terraform
-printf %s "$AWS_ACCESS_KEY_ID" | gh secret set AWS_ACCESS_KEY_ID --env terraform
-printf %s "$AWS_SECRET_ACCESS_KEY" | gh secret set AWS_SECRET_ACCESS_KEY --env terraform
-printf %s "$TF_VAR_cloudflare_account_id" | gh secret set CLOUDFLARE_ACCOUNT_ID --env terraform
-```
-
-environment `terraform` には、デプロイできるブランチを `main` だけに絞る設定を入れる (リポジトリの管理者が Settings → Environments で行う)。
+スクリプトはバケットと、そのバケットだけを読み書きできるトークンを作り、backend の接続情報を `terraform/.env` (git の管理外) に書く。
 
 ## 普段の使い方
 
 ```sh
 set -a && source terraform/.env && set +a
+export CLOUDFLARE_API_TOKEN=<アカウントトークンを作れるトークン>
 
 cd terraform/environments/dev
 terraform init
 terraform plan
 terraform apply
 ```
+
+`CLOUDFLARE_API_TOKEN` には、Account API Tokens Write を持つトークンを使う。
 
 ## トークンを GitHub に登録する
 
@@ -77,4 +62,15 @@ done
 
 ## GitHub Actions
 
-`.github/workflows/terraform.yml` が、PR では `fmt` と `validate` だけを、`main` への push と手動実行では 3 環境を順に `apply` する。`apply` のジョブは、「最初の 1 回」で登録した environment `terraform` の secret を読む。
+`.github/workflows/terraform.yml` が、PR では `fmt` と `validate` だけを、`main` への push と手動実行では 3 環境を順に `apply` する。
+
+`apply` のジョブは GitHub の environment `terraform` の secret を読む。
+
+| secret                  | 中身                                                            |
+| ----------------------- | --------------------------------------------------------------- |
+| `CLOUDFLARE_API_TOKEN`  | Account API Tokens Read / Write を持つ Cloudflare のトークン    |
+| `AWS_ACCESS_KEY_ID`     | `bootstrap-state.sh` が作る `karaokebu-tfstate` のトークンの ID |
+| `AWS_SECRET_ACCESS_KEY` | 同じトークンの値の SHA-256                                      |
+| `CLOUDFLARE_ACCOUNT_ID` | karaokebu のアカウント ID                                       |
+
+environment `terraform` には、デプロイできるブランチを `main` だけに絞る設定を入れる。
