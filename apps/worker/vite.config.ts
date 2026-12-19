@@ -6,6 +6,13 @@ export default defineConfig({
   build: {
     cssCodeSplit: false,
   },
+  environments: {
+    ssr: {
+      build: {
+        cssCodeSplit: true,
+      },
+    },
+  },
   optimizeDeps: {
     entries: ["../frontend/src/app/**/*.tsx"],
   },
