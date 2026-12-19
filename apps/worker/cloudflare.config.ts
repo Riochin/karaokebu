@@ -17,6 +17,7 @@ export default defineConfig(() => ({
       PuzzleRoom: exports.durableObject({ storage: "sqlite" }),
       Room: exports.durableObject({ state: "deleted" }),
     },
+    domains: [isProduction ? "tidy.stream" : "dev.tidy.stream"],
     name: isProduction ? "karaokebu" : "karaokebu-dev",
   },
 }));

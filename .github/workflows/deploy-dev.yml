@@ -28,7 +28,7 @@ jobs:
     runs-on: ubuntu-latest
     environment:
       name: dev
-      url: https://karaokebu-dev.karaokebu.workers.dev
+      url: https://dev.tidy.stream
     steps:
       - uses: actions/checkout@v7.0.1
       - uses: $/.github/actions/setup
