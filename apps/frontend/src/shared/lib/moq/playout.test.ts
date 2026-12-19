@@ -1,5 +1,5 @@
-import { STREAM_TIMING } from "tiling-puzzle";
 import { describe, expect, it } from "vitest";
+import { PLAYOUT_DELAY } from "websocket-contract";
 
 import { insertPending, PLAYOUT, selectShown, takeDecodable } from "#/shared/lib/moq/playout.ts";
 
@@ -27,7 +27,7 @@ const play = (arrivals: readonly Arrival[], until: number) => {
   const shown = new Map<number, number | null>();
   const queue = arrivals.toSorted((a, b) => a.at - b.at);
   for (let now = 0; now <= until; now += 10) {
-    const playoutTime = now - STREAM_TIMING.playoutDelayMs;
+    const playoutTime = now - PLAYOUT_DELAY.defaultMs;
     for (const { frame } of queue.filter(({ at }) => at > now - 10 && at <= now)) {
       const inserted = insertPending(pending, frame, { playoutTime, submittedUntil });
       ({ pending } = inserted);

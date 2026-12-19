@@ -41,6 +41,8 @@ ADR 0001 では、「同期した時刻 − 再生の遅延 (500ms から試す)
 
 2 秒にしたのは、group (= GOP) が 1 秒なので、フレームが抜けてもキーフレームから立ち直るまでの 1 秒を含めて吸収できるからである。実機で余裕があれば、1 秒前後まで下げる。
 
+値を実機で詰めるため、dev 環境だけは管理画面から部屋ごとに 0〜5 秒で変えられる。部屋の状態 (`playout`) に載せて全端末に配るので、変えても端末どうしはそろったままになる。本番のビルドには Worker の `PLAYOUT_TUNABLE` が入らず、サーバーが変更を受け付けないので、常に既定の 2 秒になる。
+
 ### ためるのはエンコード済みのフレーム
 
 ためる対象は 2 種類あり、性質がまったく違う。
@@ -98,14 +100,14 @@ canvas に描く
 
 ### 置き場所と変更するファイル
 
-| ファイル                                                   | 変更                                                                                                               |
-| ---------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
-| `packages/tiling-puzzle/src/stream-plan.ts`                | `STREAM_TIMING` に `playoutDelayMs: 2000` を足す。配信 PC とタイルが同じ時刻の決まりで動くので、`groupMs` と並べる |
-| `apps/frontend/src/shared/lib/moq/playout.ts` (新規)       | バッファに入れる処理、デコーダーに渡すフレームを選ぶ処理、描くフレームを選ぶ処理。どれも純粋な関数にする           |
-| `apps/frontend/src/shared/lib/moq/decoder.ts`              | `now` (サーバー時刻) を受け取る。`decode` はバッファに入れるだけにし、`latest` で渡す・選ぶ・`close()` を行う      |
-| `apps/frontend/src/shared/lib/moq/subscriber.ts`           | 直前の group を読み続ける                                                                                          |
-| `apps/frontend/src/pages/puzzle-tile/model/media.ts`       | `openLiveMedia` が `now` を受け取り、`openFrameDecoder` に渡す                                                     |
-| `apps/frontend/src/pages/puzzle-tile/model/tile-client.ts` | `openLiveMedia` に `clock.now` を渡す                                                                              |
+| ファイル                                                   | 変更                                                                                                          |
+| ---------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| `packages/websocket-contract/src/puzzle.ts`                | `PLAYOUT_DELAY` (既定 2000ms、上限 5000ms) と、部屋の状態の `playout`、管理者の `playout` メッセージを足す    |
+| `apps/frontend/src/shared/lib/moq/playout.ts` (新規)       | バッファに入れる処理、デコーダーに渡すフレームを選ぶ処理、描くフレームを選ぶ処理。どれも純粋な関数にする      |
+| `apps/frontend/src/shared/lib/moq/decoder.ts`              | `now` (サーバー時刻) を受け取る。`decode` はバッファに入れるだけにし、`latest` で渡す・選ぶ・`close()` を行う |
+| `apps/frontend/src/shared/lib/moq/subscriber.ts`           | 直前の group を読み続ける                                                                                     |
+| `apps/frontend/src/pages/puzzle-tile/model/media.ts`       | `openLiveMedia` が `now` を受け取り、`openFrameDecoder` に渡す                                                |
+| `apps/frontend/src/pages/puzzle-tile/model/tile-client.ts` | `openLiveMedia` に `clock.now` を渡す                                                                         |
 
 ### テスト (`playout.test.ts`)
 

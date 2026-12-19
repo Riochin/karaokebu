@@ -15,6 +15,7 @@ export default defineConfig(() => ({
       MOQ_RELAY_ID: bindings.secret(),
       MOQ_RELAY_PUBLISH_TOKEN: bindings.secret(),
       MOQ_RELAY_SUBSCRIBE_TOKEN: bindings.secret(),
+      PLAYOUT_TUNABLE: !isProduction && bindings.text("1"),
     },
     exports: {
       PuzzleRoom: exports.durableObject({ storage: "sqlite" }),

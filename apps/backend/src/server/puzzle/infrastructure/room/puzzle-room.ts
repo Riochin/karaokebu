@@ -12,6 +12,7 @@ import {
   CLOSE_CODE,
   MOQ_RELAY_URL,
   parsePuzzleClientMessage,
+  PLAYOUT_DELAY,
   PUZZLE_LIMITS,
   type PuzzleClientMessage,
   type PuzzleServerMessage,
@@ -74,6 +75,7 @@ type PuzzleRoomEnv = {
   MOQ_RELAY_ID?: string;
   MOQ_RELAY_PUBLISH_TOKEN?: string;
   MOQ_RELAY_SUBSCRIBE_TOKEN?: string;
+  PLAYOUT_TUNABLE?: string;
 };
 
 const RELAY_CAT_TTL_SECONDS = 24 * 60 * 60;
@@ -230,6 +232,13 @@ export class PuzzleRoom extends DurableObject<PuzzleRoomEnv> {
         }
         return;
       }
+      case "playout": {
+        if (attachment.role === "admin" && this.env.PLAYOUT_TUNABLE) {
+          this.ctx.storage.kv.put("playoutDelayMs", message.delayMs);
+          this.broadcast();
+        }
+        return;
+      }
       default: {
         message satisfies never;
       }
@@ -292,6 +301,16 @@ export class PuzzleRoom extends DurableObject<PuzzleRoomEnv> {
     if (JSON.stringify(game.puzzle?.placements ?? []) !== before) {
       this.replan(game.puzzle?.placements ?? []);
     }
+  }
+
+  private playout(): PuzzleState["playout"] {
+    if (!this.env.PLAYOUT_TUNABLE) {
+      return { delayMs: PLAYOUT_DELAY.defaultMs, tunable: false };
+    }
+    return {
+      delayMs: this.ctx.storage.kv.get<number>("playoutDelayMs") ?? PLAYOUT_DELAY.defaultMs,
+      tunable: true,
+    };
   }
 
   private plan(): StreamPlan {
@@ -460,6 +479,7 @@ export class PuzzleRoom extends DurableObject<PuzzleRoomEnv> {
     const state: PuzzleState = {
       ...this.game(),
       adminConnected: sockets.some((ws) => readAttachment(ws).role === "admin"),
+      playout: this.playout(),
       tiles: this.roster().map(
         ({ device: { label, resolution, sizeSource, spec }, id, ready }) => ({
           connected: connected.has(id),

@@ -19,6 +19,7 @@ import { mediaUrl, SAMPLE_IMAGES } from "#/entities/puzzle/index.ts";
 import { DeviceList } from "#/pages/puzzle-admin/ui/DeviceList/index.ts";
 import { LayoutPreview } from "#/pages/puzzle-admin/ui/LayoutPreview/index.ts";
 import { LiveSource } from "#/pages/puzzle-admin/ui/LiveSource/index.ts";
+import { PlayoutDelayField } from "#/pages/puzzle-admin/ui/PlayoutDelayField/index.ts";
 import styles from "#/pages/puzzle-admin/ui/PuzzleAdminPage/PuzzleAdminPage.module.css";
 import { RoomCode } from "#/pages/puzzle-admin/ui/RoomCode/index.ts";
 import { UploadErrorDialog } from "#/pages/puzzle-admin/ui/UploadErrorDialog/index.ts";
@@ -286,6 +287,14 @@ export const PuzzleAdminPage = ({
               publishing={publishing}
               source={mode === "video" ? "file" : "camera"}
             />
+            {state?.playout.tunable && (
+              <PlayoutDelayField
+                delayMs={state.playout.delayMs}
+                onChange={(delayMs) => {
+                  client.setPlayoutDelay(delayMs);
+                }}
+              />
+            )}
           </>
         )}
         {view === "picture" && mode === "picture" && (
@@ -369,6 +378,14 @@ export const PuzzleAdminPage = ({
                 publisher={publisher}
                 publishing={publishing}
                 source={publishing.kind === "file" ? "file" : "camera"}
+              />
+            )}
+            {state.puzzle.image.kind === "live" && state.playout.tunable && (
+              <PlayoutDelayField
+                delayMs={state.playout.delayMs}
+                onChange={(delayMs) => {
+                  client.setPlayoutDelay(delayMs);
+                }}
               />
             )}
             {state.puzzle.image.kind === "live" ? null : view === "solved" ? (

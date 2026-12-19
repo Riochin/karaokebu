@@ -38,7 +38,7 @@ export const openStillMedia = async (url: string): Promise<PuzzleMedia> => {
 
 export const openLiveMedia = (
   { relayUrl, relayCat, streamId, track }: LiveSource,
-  now: () => number,
+  playoutTime: () => number,
   onStatus: (status: LiveMediaStatus) => void,
 ): PuzzleMedia => {
   let disposed = false;
@@ -78,7 +78,7 @@ export const openLiveMedia = (
         connect();
       }, 2000);
     };
-    const current = openFrameDecoder(now, scheduleRetry);
+    const current = openFrameDecoder(playoutTime, scheduleRetry);
     decoder = current;
     openStreamSubscriber({
       onClosed: scheduleRetry,
@@ -110,9 +110,9 @@ export const openLiveMedia = (
     frame: () => {
       const latest = decoder?.latest() ?? null;
       if (!latest) {
-        const startsAt = decoder?.startsAt() ?? null;
-        if (reported.status === "loading" && startsAt !== null) {
-          const secondsLeft = Math.ceil((startsAt - now()) / 1000);
+        const firstFrameAt = decoder?.firstFrameAt() ?? null;
+        if (reported.status === "loading" && firstFrameAt !== null) {
+          const secondsLeft = Math.ceil((firstFrameAt - playoutTime()) / 1000);
           report("loading", Math.max(1, secondsLeft));
         }
         return null;

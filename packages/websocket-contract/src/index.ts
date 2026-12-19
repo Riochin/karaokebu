@@ -2,6 +2,7 @@ export {
   imageChoiceSchema,
   parsePuzzleClientMessage,
   parsePuzzleServerMessage,
+  PLAYOUT_DELAY,
   PUZZLE_LIMITS,
   puzzleStateSchema,
   streamPlanSchema,

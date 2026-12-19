@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   MOQ_RELAY_URL,
   parsePuzzleServerMessage,
+  PLAYOUT_DELAY,
   type PuzzleServerMessage,
   type TileDevice,
 } from "websocket-contract";
@@ -351,6 +352,33 @@ describe("PuzzleRoom stream plan", () => {
     const publisherCat = publisher.ws.last("plan")?.relayCat;
     expect(publisherCat).toBeTruthy();
     expect(publisherCat).not.toBe(subscriberCat);
+  });
+
+  it("lets the admin change the playout delay for every tile only where it is tunable", () => {
+    const room = openRoom({ PLAYOUT_TUNABLE: "1" });
+    const admin = room.admin();
+    const tile = room.tile(1);
+    expect(tile.ws.last("state")?.playout).toEqual({
+      delayMs: PLAYOUT_DELAY.defaultMs,
+      tunable: true,
+    });
+    admin.send({ delayMs: 500, type: "playout" });
+    expect(tile.ws.last("state")?.playout).toEqual({ delayMs: 500, tunable: true });
+    tile.send({ delayMs: 4000, type: "playout" });
+    expect(tile.ws.last("state")?.playout.delayMs).toBe(500);
+    admin.send({ type: "reset" });
+    expect(tile.ws.last("state")?.playout.delayMs).toBe(500);
+  });
+
+  it("keeps the default playout delay where it is not tunable", () => {
+    const room = openRoom();
+    const admin = room.admin();
+    const tile = room.tile(1);
+    admin.send({ delayMs: 500, type: "playout" });
+    expect(tile.ws.last("state")?.playout).toEqual({
+      delayMs: PLAYOUT_DELAY.defaultMs,
+      tunable: false,
+    });
   });
 
   it("lets only the first publisher secret in", () => {

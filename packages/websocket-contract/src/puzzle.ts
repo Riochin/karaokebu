@@ -14,6 +14,10 @@ export const PUZZLE_LIMITS = {
   sockets: 24,
 } as const;
 
+export const PLAYOUT_DELAY = { defaultMs: 2000, maxMs: 5000, minMs: 0 } as const;
+
+const playoutDelayMs = z.number().int().min(PLAYOUT_DELAY.minMs).max(PLAYOUT_DELAY.maxMs);
+
 const mm = z.number().min(10).max(600);
 const time = z.number().nonnegative();
 
@@ -75,6 +79,7 @@ const clientMessageSchema = z.discriminatedUnion("type", [
   z.object({ id: z.uuid(), type: z.literal("remove") }),
   z.object({ stroke: pinchStrokeSchema, type: z.literal("pinch") }),
   z.object({ live: z.boolean(), type: z.literal("stream") }),
+  z.object({ delayMs: playoutDelayMs, type: z.literal("playout") }),
 ]);
 
 const rotationSchema = z.union(ROTATIONS.map((r) => z.literal(r)));
@@ -141,6 +146,9 @@ export const puzzleStateSchema = z.object({
   judgement: judgementSchema.nullable(),
   links: z.array(linkSchema).max(PUZZLE_LIMITS.maxTiles ** 2),
   phase: z.enum(["lobby", "playing", "solved"]),
+  playout: z
+    .object({ delayMs: playoutDelayMs, tunable: z.boolean() })
+    .default({ delayMs: PLAYOUT_DELAY.defaultMs, tunable: false }),
   puzzle: z
     .object({
       image: imageChoiceSchema,

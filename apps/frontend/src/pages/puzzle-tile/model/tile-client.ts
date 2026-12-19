@@ -2,6 +2,7 @@ import { pinchEdge, type Vec } from "tiling-puzzle";
 import {
   CLOSE_CODE,
   parsePuzzleServerMessage,
+  PLAYOUT_DELAY,
   type PuzzleClientMessage,
   type PuzzleServerMessage,
   type PuzzleState,
@@ -245,9 +246,14 @@ export const createTileClient = (roomId: string) => {
     }
     if (live) {
       media = {
-        current: openLiveMedia(live, clock.now, ({ status, countdown }) => {
-          update({ mediaCountdown: countdown, mediaStatus: status });
-        }),
+        current: openLiveMedia(
+          live,
+          () =>
+            clock.now() - (store.getSnapshot().state?.playout.delayMs ?? PLAYOUT_DELAY.defaultMs),
+          ({ status, countdown }) => {
+            update({ mediaCountdown: countdown, mediaStatus: status });
+          },
+        ),
         key,
       };
       return;

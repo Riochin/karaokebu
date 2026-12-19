@@ -1,5 +1,3 @@
-import { STREAM_TIMING } from "tiling-puzzle";
-
 import { insertPending, PLAYOUT, selectShown, takeDecodable } from "#/shared/lib/moq/playout.ts";
 
 import type { DecoderSetup, StreamFrame } from "#/shared/lib/moq/stream-frame.ts";
@@ -7,7 +5,7 @@ import type { DecoderSetup, StreamFrame } from "#/shared/lib/moq/stream-frame.ts
 const sameSetup = (a: DecoderSetup | null, b: DecoderSetup) =>
   a?.codec === b.codec && a.codedWidth === b.codedWidth && a.codedHeight === b.codedHeight;
 
-export const openFrameDecoder = (now: () => number, onError: (error: unknown) => void) => {
+export const openFrameDecoder = (playoutTime: () => number, onError: (error: unknown) => void) => {
   let pending: StreamFrame[] = [];
   let decoded: VideoFrame[] = [];
   let setup: DecoderSetup | null = null;
@@ -22,7 +20,6 @@ export const openFrameDecoder = (now: () => number, onError: (error: unknown) =>
       }
     },
   });
-  const playoutTime = () => now() - STREAM_TIMING.playoutDelayMs;
 
   const submit = ({ capturedAt, data, setup: frameSetup }: StreamFrame) => {
     if (frameSetup && !sameSetup(setup, frameSetup)) {
@@ -62,6 +59,10 @@ export const openFrameDecoder = (now: () => number, onError: (error: unknown) =>
       ({ pending } = inserted);
       waitingForKey ||= inserted.dropped;
     },
+    firstFrameAt: () =>
+      decoded.length > 0
+        ? decoded[0].timestamp / 1000
+        : (pending.find((p) => p.setup)?.capturedAt ?? null),
     latest: () => {
       if (decoder.state === "closed") {
         return null;
@@ -84,11 +85,6 @@ export const openFrameDecoder = (now: () => number, onError: (error: unknown) =>
         frame.close();
       }
       return shown ? (decoded[0] ?? null) : null;
-    },
-    startsAt: () => {
-      const first =
-        decoded.length > 0 ? decoded[0].timestamp / 1000 : pending.find((p) => p.setup)?.capturedAt;
-      return first === undefined ? null : first + STREAM_TIMING.playoutDelayMs;
     },
   };
 };

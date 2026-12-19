@@ -68,6 +68,9 @@ export const createAdminClient = (roomId: string) => {
     reset: () => {
       socket?.send({ type: "reset" });
     },
+    setPlayoutDelay: (delayMs: number) => {
+      socket?.send({ delayMs, type: "playout" });
+    },
     start: async (form: FormData, liveSource: { width: number; height: number } | null) => {
       const field = form.get("image");
       const raw = typeof field === "string" ? field : "";

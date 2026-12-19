@@ -1,6 +1,6 @@
 import type { StreamFrame } from "#/shared/lib/moq/stream-frame.ts";
 
-export const PLAYOUT = { decodeLeadMs: 100, maxDecoded: 6, maxPending: 240 } as const;
+export const PLAYOUT = { decodeLeadMs: 100, maxDecoded: 6, maxPending: 360 } as const;
 
 export const insertPending = (
   pending: readonly StreamFrame[],
