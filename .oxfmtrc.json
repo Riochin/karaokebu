@@ -6,6 +6,7 @@
     ".cloudflare/",
     ".wrangler/",
     "pnpm-lock.yaml",
+    ".claude/worktrees/",
     ".claude/skills/hono/",
     ".claude/skills/cf-cli/",
     ".claude/skills/workers-best-practices/",
