@@ -1,5 +1,8 @@
 export {
+  encodeAudioChunk,
   encodeStreamFrame,
+  STREAM_AUDIO,
+  type AudioChunk,
   RELAY_VERSIONS,
   relayTokens,
   type DecoderSetup,

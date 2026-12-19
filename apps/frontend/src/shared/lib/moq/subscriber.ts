@@ -3,9 +3,11 @@ import { broadcastPath } from "websocket-contract";
 
 import { createCleanup } from "#/shared/lib/cleanup.ts";
 import {
+  decodeAudioChunk,
   decodeStreamFrame,
   RELAY_VERSIONS,
   relayTokens,
+  type AudioChunk,
   type StreamFrame,
 } from "#/shared/lib/moq/stream-frame.ts";
 
@@ -15,6 +17,7 @@ type StreamSubscriberOptions = {
   streamId: string;
   track: string;
   onFrame: (frame: StreamFrame) => void;
+  onAudio: (chunk: AudioChunk) => void;
   onClosed: (error: unknown) => void;
 };
 
@@ -26,6 +29,7 @@ export const openStreamSubscriber = async ({
   streamId,
   track: trackName,
   onFrame,
+  onAudio,
   onClosed,
 }: StreamSubscriberOptions): Promise<StreamSubscriber> => {
   const cleanup = createCleanup("the relay subscription");
@@ -63,9 +67,12 @@ export const openStreamSubscriber = async ({
         group.close();
         return;
       }
-      const decoded = decodeStreamFrame(frame.payload);
-      if (decoded) {
-        onFrame(decoded);
+      const audio = decodeAudioChunk(frame.payload);
+      const video = audio ? undefined : decodeStreamFrame(frame.payload);
+      if (audio) {
+        onAudio(audio);
+      } else if (video) {
+        onFrame(video);
       }
       await readFrames(group);
     };

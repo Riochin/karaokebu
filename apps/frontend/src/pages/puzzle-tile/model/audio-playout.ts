@@ -1,0 +1,110 @@
+import { ensureReady } from "@web-kits/audio";
+import { STREAM_TIMING } from "tiling-puzzle";
+
+import { STREAM_AUDIO, type AudioChunk } from "#/shared/lib/moq/index.ts";
+
+const SCHEDULE = {
+  aheadMs: 300,
+  joinSeconds: 0.025,
+  maxPending: 300,
+  retryMs: 2000,
+  tickMs: 50,
+} as const;
+
+export const planChunkStart = (
+  desired: number,
+  previousEnd: number | null,
+  currentTime: number,
+): number | null => {
+  const start =
+    previousEnd !== null && Math.abs(desired - previousEnd) < SCHEDULE.joinSeconds
+      ? previousEnd
+      : desired;
+  return start > currentTime ? start : null;
+};
+
+const playAt = (chunk: AudioChunk) => chunk.capturedAt + STREAM_TIMING.playoutDelayMs;
+
+const contextTimeAt = (context: AudioContext, serverTime: number, serverNow: number) => {
+  const perfNow = performance.now();
+  const { contextTime = 0, performanceTime = 0 } =
+    "getOutputTimestamp" in context ? context.getOutputTimestamp() : {};
+  const latency = context.outputLatency || context.baseLatency || 0;
+  const [contextRef, perfRef] =
+    performanceTime > 0 ? [contextTime, performanceTime] : [context.currentTime - latency, perfNow];
+  return contextRef + (serverTime - (serverNow - (perfNow - perfRef))) / 1000;
+};
+
+const preferMediaPlayback = () => {
+  if ("audioSession" in navigator && typeof navigator.audioSession === "object") {
+    Reflect.set(navigator.audioSession ?? {}, "type", "playback");
+  }
+};
+
+export const openAudioPlayout = (now: () => number) => {
+  let pending: AudioChunk[] = [];
+  let previousEnd: number | null = null;
+  let context: AudioContext | null = null;
+  let retryAt = 0;
+  const playing = new Set<AudioBufferSourceNode>();
+
+  const playChunk = (output: AudioContext, chunk: AudioChunk, start: number) => {
+    const buffer = output.createBuffer(1, chunk.samples.length, STREAM_AUDIO.sampleRate);
+    buffer.getChannelData(0).set(Float32Array.from(chunk.samples, (s) => s / 32_768));
+    const node = output.createBufferSource();
+    node.buffer = buffer;
+    node.connect(output.destination);
+    node.addEventListener("ended", () => {
+      playing.delete(node);
+    });
+    node.start(start);
+    playing.add(node);
+    return buffer.duration;
+  };
+
+  const timer = setInterval(() => {
+    const serverNow = now();
+    pending = pending.filter((chunk) => playAt(chunk) + STREAM_AUDIO.chunkMs > serverNow);
+    if (context?.state !== "running") {
+      return;
+    }
+    const due = pending.filter((chunk) => playAt(chunk) < serverNow + SCHEDULE.aheadMs);
+    pending = pending.slice(due.length);
+    for (const chunk of due) {
+      const start = planChunkStart(
+        contextTimeAt(context, playAt(chunk), serverNow),
+        previousEnd,
+        context.currentTime,
+      );
+      previousEnd = start === null ? null : start + playChunk(context, chunk, start);
+    }
+  }, SCHEDULE.tickMs);
+
+  return {
+    close: () => {
+      clearInterval(timer);
+      for (const node of playing) {
+        node.stop();
+      }
+      playing.clear();
+      pending = [];
+    },
+    push: (chunk: AudioChunk) => {
+      if (!context && performance.now() >= retryAt) {
+        retryAt = performance.now() + SCHEDULE.retryMs;
+        preferMediaPlayback();
+        ensureReady().then(
+          (ready) => {
+            context = ready;
+          },
+          (error: unknown) => {
+            console.warn("Could not play the sound of the video", error);
+          },
+        );
+      }
+      pending = [...pending.filter((p) => p.capturedAt !== chunk.capturedAt), chunk]
+        .toSorted((a, b) => a.capturedAt - b.capturedAt)
+        .slice(-SCHEDULE.maxPending);
+    },
+  };
+};
