@@ -21,9 +21,12 @@ export class StartGameUsecase {
     ) {
       return;
     }
+    const previous = this.room.game();
+    const arrangement = previous.phase === "solved" ? "scattered" : previous.arrangement;
     this.room.saveRoster(tiles);
     this.room.savePinches([]);
     this.room.saveGame({
+      arrangement,
       judgement: null,
       links: [],
       phase: "playing",
@@ -32,13 +35,12 @@ export class StartGameUsecase {
         mediaAspect,
         placements: generateLayout(
           tiles.map((t) => ({ id: t.id, spec: t.device.spec })),
-          Math.random,
-          mediaAspect,
+          { arrangement, mediaAspect, random: Math.random },
         ),
         startedAt: Date.now(),
       },
       solvedAt: null,
-      streamStopped: image.kind === "live" && this.room.game().streamStopped,
+      streamStopped: image.kind === "live" && previous.streamStopped,
     });
     this.room.broadcast();
   }

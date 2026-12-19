@@ -168,14 +168,23 @@ const mediaCoverArea = (
   return cover.width * cover.height;
 };
 
+export const ARRANGEMENTS = ["packed", "scattered"] as const;
+
+export type Arrangement = (typeof ARRANGEMENTS)[number];
+
 export const generateLayout = (
   tiles: readonly LayoutTile[],
-  random: () => number,
-  mediaAspect: number,
+  {
+    arrangement,
+    mediaAspect,
+    random,
+  }: { arrangement: Arrangement; mediaAspect: number; random: () => number },
 ): Placement[] => {
   const specs = new Map(tiles.map((t) => [t.id, t.spec]));
   const shuffled = tiles.toSorted(() => random() - 0.5);
-  const upright = packTiles(shuffled, random) ?? placeTiles([], shuffled, random);
+  const upright =
+    (arrangement === "packed" ? packTiles(shuffled, random) : null) ??
+    placeTiles([], shuffled, random);
   const turned = normalize(
     placedFrom(
       upright.map(({ id, rotation, x, y }) => ({

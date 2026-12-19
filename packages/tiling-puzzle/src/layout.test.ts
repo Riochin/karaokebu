@@ -9,6 +9,7 @@ import {
   type TileSpec,
 } from "#/geometry.ts";
 import {
+  ARRANGEMENTS,
   extendLayout,
   generateLayout,
   isConnectedLayout,
@@ -45,42 +46,70 @@ const tilesFor = (count: number) =>
   }));
 
 describe("generateLayout", () => {
-  it.each([2, 3, 6, 10])("places %i tiles as one connected group without overlaps", (count) => {
-    for (let seed = 1; seed <= 5; seed++) {
-      const tiles = tilesFor(count);
-      const specs = new Map(tiles.map((t) => [t.id, t.spec]));
-      const placements = generateLayout(tiles, seeded(seed), 1);
-      expect(placements).toHaveLength(count);
-      const rects = placements.map((p) => bodyRect(p, specs.get(p.id) ?? phone));
-      for (const [i, a] of rects.entries()) {
-        for (const b of rects.slice(i + 1)) {
-          expect(rectsOverlap(a, b)).toBe(false);
+  it.each(
+    ARRANGEMENTS.flatMap((arrangement) => [2, 3, 6, 10].map((count) => ({ arrangement, count }))),
+  )(
+    "places $count $arrangement tiles as one connected group without overlaps",
+    ({ arrangement, count }) => {
+      for (let seed = 1; seed <= 5; seed++) {
+        const tiles = tilesFor(count);
+        const specs = new Map(tiles.map((t) => [t.id, t.spec]));
+        const placements = generateLayout(tiles, {
+          arrangement,
+          mediaAspect: 1,
+          random: seeded(seed),
+        });
+        expect(placements).toHaveLength(count);
+        const rects = placements.map((p) => bodyRect(p, specs.get(p.id) ?? phone));
+        for (const [i, a] of rects.entries()) {
+          for (const b of rects.slice(i + 1)) {
+            expect(rectsOverlap(a, b)).toBe(false);
+          }
+          expect(a.x).toBeGreaterThanOrEqual(-0.5);
+          expect(a.y).toBeGreaterThanOrEqual(-0.5);
         }
-        expect(a.x).toBeGreaterThanOrEqual(-0.5);
-        expect(a.y).toBeGreaterThanOrEqual(-0.5);
-      }
-      const reached = new Set([placements[0].id]);
-      const queue = [placements[0].id];
-      while (queue.length > 0) {
-        for (const n of neighborsOf(queue.shift() ?? "", placements, specs)) {
-          if (!reached.has(n.id)) {
-            reached.add(n.id);
-            queue.push(n.id);
+        const reached = new Set([placements[0].id]);
+        const queue = [placements[0].id];
+        while (queue.length > 0) {
+          for (const n of neighborsOf(queue.shift() ?? "", placements, specs)) {
+            if (!reached.has(n.id)) {
+              reached.add(n.id);
+              queue.push(n.id);
+            }
           }
         }
+        expect(reached.size).toBe(count);
+        expect(
+          placements.every((p) => Number.isInteger(p.x * 2) && Number.isInteger(p.y * 2)),
+        ).toBe(true);
       }
-      expect(reached.size).toBe(count);
-      expect(placements.every((p) => Number.isInteger(p.x * 2) && Number.isInteger(p.y * 2))).toBe(
-        true,
+    },
+  );
+
+  it("scatters the tiles differently from the packed square", () => {
+    const tiles = tilesFor(5).slice(1);
+    const sides = [1, 2, 3, 4, 5].map((seed) => {
+      const bounds = unionBounds(
+        generateLayout(tiles, {
+          arrangement: "scattered",
+          mediaAspect: 1,
+          random: seeded(seed),
+        }).map((p) => bodyRect(p, phone)),
       );
-    }
+      return Math.max(bounds.width, bounds.height);
+    });
+    expect(Math.max(...sides)).toBeGreaterThan(220);
   });
 
   it("packs the tiles into the smallest square it can find", () => {
     for (let seed = 1; seed <= 5; seed++) {
       const tiles = tilesFor(5).slice(1);
       const bounds = unionBounds(
-        generateLayout(tiles, seeded(seed), 1).map((p) => bodyRect(p, phone)),
+        generateLayout(tiles, {
+          arrangement: "packed",
+          mediaAspect: 1,
+          random: seeded(seed),
+        }).map((p) => bodyRect(p, phone)),
       );
       expect(Math.max(bounds.width, bounds.height)).toBeLessThanOrEqual(220);
     }
@@ -96,8 +125,8 @@ describe("generateLayout", () => {
         const tiles = tilesFor(4);
         const specs = new Map(tiles.map((t) => [t.id, t.spec]));
         const bounds = unionBounds(
-          generateLayout(tiles, seeded(seed), mediaAspect).map((p) =>
-            viewRect(p, specs.get(p.id) ?? phone),
+          generateLayout(tiles, { arrangement: "packed", mediaAspect, random: seeded(seed) }).map(
+            (p) => viewRect(p, specs.get(p.id) ?? phone),
           ),
         );
         expect(bounds[long]).toBeGreaterThanOrEqual(bounds[short]);
@@ -128,13 +157,15 @@ describe("topsMeet", () => {
     expect(topsMeet(base, below)).toBe(false);
   });
 
-  it("never appears in a generated layout", () => {
+  it.each(ARRANGEMENTS)("never appears in a %s layout", (arrangement) => {
     for (let seed = 1; seed <= 5; seed++) {
       const tiles = tilesFor(8);
       const specs = new Map(tiles.map((t) => [t.id, t.spec]));
-      const placed = generateLayout(tiles, seeded(seed), 1).map((p) =>
-        placedOf(p, specs.get(p.id) ?? phone),
-      );
+      const placed = generateLayout(tiles, {
+        arrangement,
+        mediaAspect: 1,
+        random: seeded(seed),
+      }).map((p) => placedOf(p, specs.get(p.id) ?? phone));
       for (const [i, a] of placed.entries()) {
         for (const b of placed.slice(i + 1)) {
           expect(topsMeet(a, b)).toBe(false);
@@ -149,7 +180,11 @@ describe("extendLayout and shrinkLayout", () => {
     for (let seed = 1; seed <= 20; seed++) {
       const tiles = tilesFor(4);
       const specs = new Map(tiles.map((t) => [t.id, t.spec]));
-      const before = generateLayout(tiles.slice(0, 3), seeded(seed), 1);
+      const before = generateLayout(tiles.slice(0, 3), {
+        arrangement: "packed",
+        mediaAspect: 1,
+        random: seeded(seed),
+      });
       const after = extendLayout({ placements: before, specs }, tiles[3], seeded(seed + 100));
       expect(after).toHaveLength(4);
       expect(isConnectedLayout(after, specs)).toBe(true);

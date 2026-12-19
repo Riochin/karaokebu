@@ -18,11 +18,13 @@ export {
   type Vec,
 } from "#/geometry.ts";
 export {
+  ARRANGEMENTS,
   extendLayout,
   generateLayout,
   isConnectedLayout,
   neighborsOf,
   shrinkLayout,
+  type Arrangement,
   type LayoutTile,
 } from "#/layout.ts";
 export { packRects, type PackedRect, type Packing } from "#/packing.ts";
