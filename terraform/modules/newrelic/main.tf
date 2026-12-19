@@ -305,7 +305,30 @@ resource "newrelic_notification_channel" "discord" {
           {
             "title": {{ json issueTitle }},
             "url": {{ json issuePageUrl }},
-            "description": {{ json state }}
+            "color": {{#eq "CLOSED" state}}3066993{{else}}15158332{{/eq}},
+            "description": "{{#eq "CLOSED" state}}✅ 解消しました{{else}}🚨 発生しています{{/eq}}",
+            "fields": [
+              {
+                "name": "条件",
+                "value": {{#if accumulations.conditionName}}{{ json accumulations.conditionName.[0] }}{{else}}"-"{{/if}}
+              },
+              {
+                "name": "優先度",
+                "value": {{#if priorityText}}{{ json priorityText }}{{else}}"-"{{/if}},
+                "inline": true
+              },
+              {
+                "name": "継続時間",
+                "value": {{#if issueDurationText}}{{ json issueDurationText }}{{else}}"-"{{/if}},
+                "inline": true
+              },
+              {
+                "name": "発生 (日本時間)",
+                "value": "{{#if activatedAt}}{{#timezone activatedAt 'Asia/Tokyo'}}{{/timezone}}{{else}}-{{/if}}",
+                "inline": true
+              }
+            ],
+            "footer": { "text": "${var.worker_name} ・ New Relic" }
           }
         ]
       }
