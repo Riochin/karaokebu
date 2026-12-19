@@ -84,7 +84,7 @@ resource "newrelic_one_dashboard" "this" {
       height = 3
 
       nrql_query {
-        query = "SELECT count(*) AS '部屋', sum(sockets) AS '端末' FROM (SELECT latest(sockets) AS sockets ${local.connections} FACET room SINCE 1 day ago LIMIT MAX) WHERE sockets > 0"
+        query = "SELECT count(*) AS '部屋', sum(sockets) AS '端末' FROM (SELECT latest(sockets) AS sockets ${local.connections} FACET room LIMIT MAX) WHERE sockets > 0 SINCE 1 day ago"
       }
     }
 
