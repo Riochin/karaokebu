@@ -38,7 +38,7 @@ export class StartGameUsecase {
         startedAt: Date.now(),
       },
       solvedAt: null,
-      streamStopped: false,
+      streamStopped: image.kind === "live" && this.room.game().streamStopped,
     });
     this.room.broadcast();
   }
