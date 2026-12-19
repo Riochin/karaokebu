@@ -6,8 +6,8 @@ const spec = { bodyHeightMm: 150, bodyWidthMm: 70, viewHeightMm: 140, viewWidthM
 const phone = { height: 2532, width: 1170 };
 
 const sideBySide = [
-  { placement: { id: "a", rotation: 0, x: 35, y: 75 }, resolution: phone, spec },
-  { placement: { id: "b", rotation: 0, x: 105, y: 75 }, resolution: phone, spec },
+  { placement: { id: "a", rotation: 0, x: 35, y: 75 }, resolution: phone, spec, track: "tile/a" },
+  { placement: { id: "b", rotation: 0, x: 105, y: 75 }, resolution: phone, spec, track: "tile/b" },
 ] as const;
 
 describe("fitOutput", () => {
@@ -52,9 +52,11 @@ describe("planCrops", () => {
         placement: { id: "r", rotation: 90, x: 75, y: 35 },
         resolution: { height: 600, width: 300 },
         spec,
+        track: "tile/r",
       },
     ]);
     expect(tile.rotation).toBe(90);
+    expect(tile.track).toBe("tile/r");
     expect(tile.source).toEqual({ height: 600, width: 1400, x: 0, y: 0 });
     expect(tile.output).toEqual({ height: 256, width: 600 });
   });

@@ -10,9 +10,9 @@ import {
 
 export type Size = { width: number; height: number };
 
-export type CropTile = { placement: Placement; spec: TileSpec; resolution: Size };
+export type CropTile = { track: string; placement: Placement; spec: TileSpec; resolution: Size };
 
-export type TileCrop = { id: string; rotation: Rotation; source: Rect; output: Size };
+export type TileCrop = { track: string; rotation: Rotation; source: Rect; output: Size };
 
 const ENCODE_CAP = { long: 1280, short: 720 } as const;
 
@@ -37,7 +37,7 @@ export const planCrops = (source: Size, tiles: readonly CropTile[]): TileCrop[] 
   const views = tiles.map((tile) => viewRect(tile.placement, tile.spec));
   const cover = fitImage(unionBounds(views), source, "cover");
   const pxPerMm = source.width / cover.width;
-  return tiles.map(({ placement, resolution }, index) => {
+  return tiles.map(({ placement, resolution, track }, index) => {
     const view = views[index];
     const left = Math.max(0, (view.x - cover.x) * pxPerMm);
     const top = Math.max(0, (view.y - cover.y) * pxPerMm);
@@ -49,10 +49,10 @@ export const planCrops = (source: Size, tiles: readonly CropTile[]): TileCrop[] 
         ? resolution
         : { height: resolution.width, width: resolution.height };
     return {
-      id: placement.id,
       output: fitOutput(crop, screen),
       rotation: placement.rotation,
       source: crop,
+      track,
     };
   });
 };

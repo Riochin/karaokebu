@@ -6,10 +6,12 @@ import { PINCH_OUTCOMES } from "#/pinch.ts";
 export const PUZZLE_LIMITS = {
   imageBytes: 1_500_000,
   maxTiles: 10,
+  mediaChunkBytes: 1_000_000,
   messageBytes: 8192,
   minTiles: 2,
   pinchesPerJudgement: 64,
   sockets: 24,
+  videoBytes: 20_000_000,
 } as const;
 
 const mm = z.number().min(10).max(600);
@@ -24,9 +26,11 @@ const tileSpecSchema = z.object({
 
 const pixels = z.number().int().min(1).max(20_000);
 
+const resolutionSchema = z.object({ height: pixels, width: pixels });
+
 export const tileDeviceSchema = z.object({
   label: z.string().min(1).max(40),
-  resolution: z.object({ height: pixels, width: pixels }),
+  resolution: resolutionSchema,
   sizeSource: z.enum(["catalog", "card", "estimate"]),
   spec: tileSpecSchema,
 });
@@ -34,12 +38,14 @@ export const tileDeviceSchema = z.object({
 export const imageChoiceSchema = z.discriminatedUnion("kind", [
   z.object({ id: z.string().regex(/^[a-z0-9-]{1,32}$/), kind: z.literal("sample") }),
   z.object({ kind: z.literal("upload"), version: z.number().int().positive() }),
+  z.object({ kind: z.literal("video"), version: z.number().int().positive() }),
 ]);
 
 const secretSchema = z.string().min(16).max(128);
 
 const helloSchema = z.discriminatedUnion("role", [
   z.object({ role: z.literal("admin"), secret: secretSchema, type: z.literal("hello") }),
+  z.object({ role: z.literal("publisher"), secret: secretSchema, type: z.literal("hello") }),
   z.object({
     device: tileDeviceSchema,
     id: z.uuid(),
@@ -62,11 +68,30 @@ const clientMessageSchema = z.discriminatedUnion("type", [
   z.object({ stroke: pinchStrokeSchema, type: z.literal("pinch") }),
 ]);
 
+const rotationSchema = z.union(ROTATIONS.map((r) => z.literal(r)));
+
 const placementSchema = z.object({
   id: z.uuid(),
-  rotation: z.union(ROTATIONS.map((r) => z.literal(r))),
+  rotation: rotationSchema,
   x: z.number(),
   y: z.number(),
+});
+
+const trackSchema = z.string().regex(/^tile\/[a-z0-9-]{1,40}$/);
+
+export const streamPlanSchema = z.object({
+  layoutVersion: z.number().int().nonnegative(),
+  switchAt: time,
+  tiles: z
+    .array(
+      z.object({
+        placement: placementSchema,
+        resolution: resolutionSchema,
+        spec: tileSpecSchema,
+        track: trackSchema,
+      }),
+    )
+    .max(PUZZLE_LIMITS.maxTiles),
 });
 
 const roomTileSchema = tileDeviceSchema.extend({ connected: z.boolean(), id: z.uuid() });
@@ -105,6 +130,11 @@ export const puzzleStateSchema = z.object({
 const serverMessageSchema = z.discriminatedUnion("type", [
   puzzleStateSchema.extend({ type: z.literal("state") }),
   z.object({ serverTime: z.number(), t0: z.number(), type: z.literal("pong") }),
+  streamPlanSchema.extend({ type: z.literal("plan") }),
+  streamPlanSchema.pick({ layoutVersion: true, switchAt: true }).extend({
+    track: z.object({ name: trackSchema, rotation: rotationSchema }).nullable(),
+    type: z.literal("track"),
+  }),
 ]);
 
 export type TileDevice = z.infer<typeof tileDeviceSchema>;

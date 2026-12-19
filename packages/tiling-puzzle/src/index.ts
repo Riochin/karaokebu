@@ -1,4 +1,4 @@
-export { fitOutput, planCrops, type CropTile, type Size, type TileCrop } from "#/crop.ts";
+export { planCrops, type CropTile, type Size, type TileCrop } from "#/crop.ts";
 export {
   bodyRect,
   EDGES,
@@ -40,6 +40,7 @@ export {
   parsePuzzleServerMessage,
   PUZZLE_LIMITS,
   puzzleStateSchema,
+  streamPlanSchema,
   tileDeviceSchema,
   type ImageChoice,
   type PuzzleClientMessage,
@@ -48,3 +49,10 @@ export {
   type RoomTile,
   type TileDevice,
 } from "#/messages.ts";
+export {
+  EMPTY_STREAM_PLAN,
+  nextStreamPlan,
+  STREAM_TIMING,
+  tileTrack,
+  type StreamPlan,
+} from "#/stream-plan.ts";

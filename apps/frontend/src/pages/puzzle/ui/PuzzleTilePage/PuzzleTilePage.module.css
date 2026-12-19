@@ -26,25 +26,35 @@
   height: 100vh;
 }
 
-.fullscreenButton {
+.fullscreenPrompt {
   position: fixed;
-  top: calc(0.5rem + env(safe-area-inset-top));
-  right: calc(0.5rem + env(safe-area-inset-right));
-  z-index: 1;
+  inset: 0;
+  z-index: 2;
   display: grid;
-  place-items: center;
-  width: 2.75rem;
-  height: 2.75rem;
-  padding: 0;
-  cursor: pointer;
-  background: none;
+  gap: 1.25rem;
+  place-content: center;
+  justify-items: center;
+  width: 100%;
+  padding: 1.5rem;
+  font: inherit;
+  color: var(--color-ink);
+  background: var(--color-scrim);
   border: 0;
-  border-radius: 50%;
 }
 
-.fullscreenButton:focus-visible {
-  outline: 3px solid var(--color-surface);
-  outline-offset: -3px;
+.fullscreenPrompt:focus-visible {
+  outline: 3px solid var(--color-focus-ring);
+  outline-offset: -6px;
+}
+
+.fullscreenLabel {
+  padding: calc(0.75rem + var(--shift-ja-center)) 2rem calc(0.75rem - var(--shift-ja-center));
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: var(--color-on-surface);
+  background: var(--gradient-clay);
+  border-radius: var(--radius-l);
+  box-shadow: var(--shadow-clay);
 }
 
 .result,
@@ -157,6 +167,7 @@
 
 @media (forced-colors: active) {
   .notice,
+  .fullscreenLabel,
   .clearedText {
     border: 2px solid CanvasText;
   }

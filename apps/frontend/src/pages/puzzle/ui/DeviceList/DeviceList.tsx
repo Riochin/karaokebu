@@ -16,10 +16,8 @@ export const DeviceList = ({ tiles, statusOf, onRemove }: DeviceListProps) => (
       const status = statusOf?.(tile) ?? "";
       return (
         <li key={tile.id} className={styles.device}>
-          <span className={styles.text}>
-            <span className={styles.label}>{tile.label}</span>
-            {status && <strong className={styles.status}>{status}</strong>}
-          </span>
+          <span className={styles.label}>{tile.label}</span>
+          {status && <strong className={styles.status}>{status}</strong>}
           <button
             type="button"
             className={styles.remove}

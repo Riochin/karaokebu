@@ -50,6 +50,7 @@ jobs:
       - uses: $/.github/actions/setup
       - run: pnpm --filter frontend test
       - run: pnpm --filter tiling-puzzle test
+      - run: pnpm --filter worker test
 
   build:
     name: Build

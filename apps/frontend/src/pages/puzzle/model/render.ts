@@ -29,13 +29,13 @@ export type Scene = {
   placements: readonly Placement[];
   links: readonly Link[];
   specs: ReadonlyMap<string, TileSpec>;
-  image: HTMLImageElement | null;
+  media: { source: CanvasImageSource; width: number; height: number } | null;
   sinceSolvedMs: number | null;
   pinch: { edge: Edge; outcome: PinchOutcome; sinceMs: number } | null;
   reducedMotion: boolean;
 };
 
-const EFFECT = { confetti: 160, durationMs: 5000, zoomMs: 1400 } as const;
+const EFFECT = { confetti: 160, durationMs: 5000 } as const;
 
 const PINCH_EFFECT = { blinks: 3, durationMs: 800, iconPx: 44 } as const;
 
@@ -185,13 +185,6 @@ const drawPinchIcon = (
   ctx.restore();
 };
 
-const lerpRect = (a: Rect, b: Rect, t: number): Rect => ({
-  height: a.height + (b.height - a.height) * t,
-  width: a.width + (b.width - a.width) * t,
-  x: a.x + (b.x - a.x) * t,
-  y: a.y + (b.y - a.y) * t,
-});
-
 const hash = (n: number) => {
   const s = Math.sin(n * 127.1 + 311.7) * 43_758.5453;
   return s - Math.floor(s);
@@ -236,17 +229,9 @@ export const drawScene = (ctx: CanvasRenderingContext2D, screen: Screen, scene: 
       return spec ? [viewRect(p, spec)] : [];
     }),
   );
-  if (scene.image) {
-    const cover = fitImage(bounds, scene.image, "cover");
-    const rect =
-      scene.sinceSolvedMs === null
-        ? cover
-        : lerpRect(
-            cover,
-            fitImage(bounds, scene.image, "contain"),
-            ease(scene.sinceSolvedMs / EFFECT.zoomMs),
-          );
-    ctx.drawImage(scene.image, rect.x, rect.y, rect.width, rect.height);
+  if (scene.media) {
+    const rect = fitImage(bounds, scene.media, "cover");
+    ctx.drawImage(scene.media.source, rect.x, rect.y, rect.width, rect.height);
   }
   if (scene.sinceSolvedMs === null) {
     drawLinkedEdges(ctx, scene);

@@ -7,9 +7,10 @@ import { LiveStatus, VisuallyHidden } from "#/shared/ui/index.ts";
 
 type RoomCodeProps = {
   roomId: string;
+  surface?: "backdrop" | "glass";
 };
 
-export const RoomCode = ({ roomId }: RoomCodeProps) => {
+export const RoomCode = ({ roomId, surface = "backdrop" }: RoomCodeProps) => {
   const [copy, copyAction] = useActionState(
     async (previous: { count: number; copied: boolean }) => {
       try {
@@ -29,7 +30,9 @@ export const RoomCode = ({ roomId }: RoomCodeProps) => {
         className={styles.code}
         aria-label={`Copy room code ${roomId.toUpperCase()}`}
       >
-        <span className={styles.letters}>{roomId}</span>
+        <span className={surface === "glass" ? styles.letters : styles.lettersOnBackdrop}>
+          {roomId}
+        </span>
         <span key={copy.count} className={copy.copied ? styles.copied : styles.icons}>
           <CopyIcon weight="bold" aria-hidden="true" className={styles.copyIcon} />
           <CheckIcon weight="bold" aria-hidden="true" className={styles.checkIcon} />

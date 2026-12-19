@@ -19,7 +19,13 @@ import {
   type Detection,
   type ScreenInfo,
 } from "#/pages/puzzle/model/device-catalog.ts";
-import { imageUrl, loadImage } from "#/pages/puzzle/model/images.ts";
+import {
+  disposeVideo,
+  loadImage,
+  loadVideo,
+  mediaUrl,
+  syncVideo,
+} from "#/pages/puzzle/model/media.ts";
 import {
   cssToPhysicalMm,
   drawScene,
@@ -37,12 +43,15 @@ import {
 
 import type { AppType } from "backend";
 
+type TileStream = Omit<Extract<PuzzleServerMessage, { type: "track" }>, "type">;
+
 export type TileSnapshot = {
   status: ConnectionStatus;
   state: PuzzleState | null;
+  stream: TileStream | null;
   detection: Detection;
   device: TileDevice;
-  imageStatus: "none" | "loading" | "ready" | "error";
+  mediaStatus: "none" | "loading" | "ready" | "error";
   fullscreen: "unsupported" | "on" | "off" | "standalone";
 };
 
@@ -143,7 +152,7 @@ export const createTileClient = (roomId: string) => {
   let socket: RealtimeSocket<PuzzleClientMessage> | null = null;
   let stop: (() => void) | null = null;
   const clock = createServerClock();
-  let image: { url: string; element: HTMLImageElement | null } | null = null;
+  let media: { url: string; element: HTMLImageElement | HTMLVideoElement | null } | null = null;
   let stroke: { points: Vec[]; startAt: number } | null = null;
   let enterTimer: ReturnType<typeof setTimeout> | null = null;
 
@@ -168,9 +177,10 @@ export const createTileClient = (roomId: string) => {
     detection: initialDetection,
     device: deviceFor(initialDetection),
     fullscreen: fullscreenState(),
-    imageStatus: "none",
+    mediaStatus: "none",
     state: null,
     status: "connecting",
+    stream: null,
   };
 
   const canEnter = () =>
@@ -215,26 +225,34 @@ export const createTileClient = (roomId: string) => {
     socket?.send({ device, type: "device" });
   };
 
-  const syncImage = (state: PuzzleState) => {
-    const url = state.puzzle ? imageUrl(roomId, state.puzzle.image) : null;
-    if (url === (image?.url ?? null)) {
+  const syncMedia = (state: PuzzleState) => {
+    const choice = state.puzzle?.image;
+    const url = choice ? mediaUrl(roomId, choice) : null;
+    if (url === (media?.url ?? null)) {
       return;
     }
-    image = url ? { element: null, url } : null;
-    update({ imageStatus: url ? "loading" : "none" });
+    if (media?.element instanceof HTMLVideoElement) {
+      disposeVideo(media.element);
+    }
+    media = url ? { element: null, url } : null;
+    update({ mediaStatus: url ? "loading" : "none" });
     if (!url) {
       return;
     }
-    loadImage(url).then(
+    const load: Promise<HTMLImageElement | HTMLVideoElement> =
+      choice?.kind === "video" ? loadVideo(url) : loadImage(url);
+    load.then(
       (element) => {
-        if (image?.url === url) {
-          image = { element, url };
-          update({ imageStatus: "ready" });
+        if (media?.url === url) {
+          media = { element, url };
+          update({ mediaStatus: "ready" });
+        } else if (element instanceof HTMLVideoElement) {
+          disposeVideo(element);
         }
       },
       (error: unknown) => {
-        console.warn("Failed to load the puzzle image", error);
-        update({ imageStatus: "error" });
+        console.warn("Failed to load the puzzle media", error);
+        update({ mediaStatus: "error" });
       },
     );
   };
@@ -244,9 +262,16 @@ export const createTileClient = (roomId: string) => {
       clock.receive(message);
       return;
     }
-    const { type: _type, ...state } = message;
-    syncImage(state);
-    update({ state });
+    if (message.type === "track") {
+      const { type: _type, ...stream } = message;
+      update({ stream });
+      return;
+    }
+    if (message.type === "state") {
+      const { type: _type, ...state } = message;
+      syncMedia(state);
+      update({ state });
+    }
   };
 
   const start = () => {
@@ -279,7 +304,7 @@ export const createTileClient = (roomId: string) => {
         acquireWakeLock();
       },
       onStatus: (status) => {
-        update(status === "rejected" ? { state: null, status } : { status });
+        update(status === "rejected" ? { state: null, status, stream: null } : { status });
       },
       parse: parsePuzzleServerMessage,
       url: () =>
@@ -365,9 +390,20 @@ export const createTileClient = (roomId: string) => {
           r.strokes.some((pinched) => pinched.deviceId === identity.id),
         );
         const ownEdge = own?.strokes.find((pinched) => pinched.deviceId === identity.id)?.edge;
+        const element = media?.element ?? null;
+        if (element instanceof HTMLVideoElement) {
+          syncVideo(element, serverNow() - state.puzzle.startedAt);
+        }
         drawScene(ctx, view, {
-          image: image?.element ?? null,
           links: state.links,
+          media:
+            element instanceof HTMLVideoElement
+              ? { height: element.videoHeight, source: element, width: element.videoWidth }
+              : element && {
+                  height: element.naturalHeight,
+                  source: element,
+                  width: element.naturalWidth,
+                },
           pinch:
             judgement && own && ownEdge
               ? { edge: ownEdge, outcome: own.outcome, sinceMs: serverNow() - judgement.at }

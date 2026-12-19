@@ -38,6 +38,11 @@
   text-align: center;
 }
 
+.fit {
+  height: calc(100dvh - 3.75rem - env(safe-area-inset-top));
+  min-height: 30rem;
+}
+
 .body :where(h1, p) {
   margin: 0;
 }
@@ -60,6 +65,10 @@
   gap: 1.25rem;
   align-items: center;
   justify-content: center;
+}
+
+.fit .content {
+  min-height: 0;
 }
 
 .content > * {

@@ -1,4 +1,4 @@
-import { useState, type ComponentProps } from "react";
+import { useState, type ComponentProps, type ReactNode } from "react";
 
 import { Link, useLocation, useNavigation } from "react-router";
 
@@ -9,6 +9,7 @@ type ButtonProps = Omit<ComponentProps<"button">, "type"> & {
   to?: string;
   type?: "button" | "submit";
   variant?: "primary" | "secondary";
+  icon?: ReactNode;
   direction?: "forward" | "back";
   pending?: boolean;
 };
@@ -18,6 +19,7 @@ export const Button = ({
   className,
   type = "button",
   variant = "secondary",
+  icon,
   direction,
   pending = false,
   disabled = false,
@@ -46,7 +48,10 @@ export const Button = ({
         onClick?.(event);
       }}
     >
-      <span className={styles.content}>{children}</span>
+      <span className={styles.content}>
+        {icon && <span className={styles.icon}>{icon}</span>}
+        {children}
+      </span>
       {pending && <Spinner className={styles.spinner} />}
     </button>
   ) : (
@@ -60,7 +65,10 @@ export const Button = ({
         setPressedAt(location.key);
       }}
     >
-      <span className={styles.content}>{children}</span>
+      <span className={styles.content}>
+        {icon && <span className={styles.icon}>{icon}</span>}
+        {children}
+      </span>
       {navigating && <Spinner className={styles.spinner} />}
     </Link>
   );

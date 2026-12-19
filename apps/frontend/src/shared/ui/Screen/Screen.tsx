@@ -12,6 +12,7 @@ type ScreenProps = {
   back?: ReactNode;
   status?: ReactNode;
   brand?: boolean;
+  fit?: boolean;
   step?: string;
   children: ReactNode;
 };
@@ -22,6 +23,7 @@ export const Screen = ({
   back,
   status,
   brand = true,
+  fit = false,
   step = "",
   children,
 }: ScreenProps) => (
@@ -50,7 +52,7 @@ export const Screen = ({
       </header>
     </ViewTransition>
     <ViewTransition key={step} enter="screenEnter" exit="screenExit" update="none">
-      <main className={styles.body}>
+      <main className={fit ? `${styles.body} ${styles.fit}` : styles.body}>
         {heading && <div className={styles.heading}>{heading}</div>}
         <div className={styles.content}>{children}</div>
         {(back ?? actions) && (
