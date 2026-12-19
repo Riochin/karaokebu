@@ -31,8 +31,19 @@
 }
 
 .joined {
-  flex: 0 0 9.25rem;
+  flex: 0 0 0;
   width: 100%;
+  margin-top: -1.25rem;
+  overflow: clip;
+  transition:
+    flex-basis 0.4s,
+    margin-top 0.4s;
+}
+
+.joinedFilled {
+  composes: joined;
+  flex-basis: 9.25rem;
+  margin-top: 0;
 }
 
 .form {
@@ -282,6 +293,12 @@
   font-size: 2rem;
   font-weight: 700;
   line-height: 1.3;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .joined {
+    transition: none;
+  }
 }
 
 @media (forced-colors: active) {
