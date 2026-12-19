@@ -80,11 +80,10 @@ const leastCoordinates = (count: number, constraints: readonly Constraint[]) => 
   return null;
 };
 
-export const packRects = (sizes: readonly Size[], timeLimitMs: number): Packing => {
+export const packRects = (sizes: readonly Size[], maxVisits: number): Packing => {
   if (sizes.length === 0) {
     return { exact: true, height: 0, rects: [], width: 0 };
   }
-  const deadline = performance.now() + timeLimitMs;
   const count = sizes.length;
   const minContact = Math.min(...sizes.flatMap((size) => [size.width, size.height]));
   const totalArea = sizes.reduce((sum, size) => sum + size.width * size.height, 0);
@@ -99,16 +98,12 @@ export const packRects = (sizes: readonly Size[], timeLimitMs: number): Packing 
   const turned = sizes.map(() => false);
   let best = greedyPacking(sizes);
   let visited = 0;
-  let timedOut = false;
 
   const search = (lastParentOrder: number, lastChild: number): void => {
-    if (timedOut) {
+    if (visited >= maxVisits) {
       return;
     }
-    if (visited++ % 64 === 0 && performance.now() >= deadline) {
-      timedOut = true;
-      return;
-    }
+    visited++;
     const xs = leastCoordinates(count, x.constraints);
     const ys = xs && leastCoordinates(count, y.constraints);
     if (!xs || !ys) {
@@ -192,5 +187,5 @@ export const packRects = (sizes: readonly Size[], timeLimitMs: number): Packing 
   };
 
   search(0, 0);
-  return { ...best, exact: !timedOut };
+  return { ...best, exact: visited < maxVisits };
 };

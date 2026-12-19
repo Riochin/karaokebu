@@ -181,7 +181,7 @@ describe("packRects", () => {
     const random = seeded(count);
     for (let i = 0; i < cases; i++) {
       const sizes = randomSizes(count, maxSide, random);
-      const packing = packRects(sizes, 60_000);
+      const packing = packRects(sizes, 10_000_000);
       expectValid(sizes, packing);
       expect(packing.exact).toBe(true);
       expect({
@@ -191,15 +191,16 @@ describe("packRects", () => {
     }
   });
 
-  it("returns the greedy layout when there is no time to search", () => {
+  it("returns the greedy layout when it may not search at all", () => {
     const packing = packRects(devices, 0);
     expect(packing.exact).toBe(false);
     expectValid(devices, packing);
   });
 
-  it("returns a layout no worse than the greedy one when time runs out", () => {
+  it("returns a layout no worse than the greedy one when the search is cut short", () => {
     const greedy = packRects(devices, 0);
-    const packing = packRects(devices, 50);
+    const packing = packRects(devices, 2000);
+    expect(packing.exact).toBe(false);
     expectValid(devices, packing);
     const side = Math.max(packing.width, packing.height);
     const greedySide = Math.max(greedy.width, greedy.height);
