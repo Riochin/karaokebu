@@ -2,6 +2,14 @@
   composes: ink from "#/shared/ui/FluidBackdrop/FluidBackdrop.module.css";
 }
 
+.nudge {
+  --drawn-arrow-delay: 10s;
+
+  position: absolute;
+  right: 1rem;
+  bottom: calc(100% + 0.5rem);
+}
+
 .root {
   position: fixed;
   inset: 0;

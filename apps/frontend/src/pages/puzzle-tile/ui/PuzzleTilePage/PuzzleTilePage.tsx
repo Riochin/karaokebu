@@ -13,6 +13,7 @@ import {
   BackButton,
   Button,
   ClayBadge,
+  DrawnArrow,
   LiveStatus,
   Screen,
   Spinner,
@@ -108,15 +109,22 @@ export const PuzzleTilePage = ({ roomId, client }: PuzzleTilePageProps) => {
               </Button>
             ) : (
               step === "guide" && (
-                <Button
-                  variant="primary"
-                  icon={<CheckIcon weight="bold" aria-hidden="true" />}
-                  onClick={() => {
-                    client.finishGuide();
-                  }}
-                >
-                  Got it!
-                </Button>
+                <>
+                  <Button
+                    variant="primary"
+                    icon={<CheckIcon weight="bold" aria-hidden="true" />}
+                    onClick={() => {
+                      client.finishGuide();
+                    }}
+                  >
+                    Got it!
+                  </Button>
+                  <DrawnArrow
+                    className={styles.nudge}
+                    curl="M70 6C60 30 20 30 22 52c2 20 34 18 30 0C48 36 16 60 12 110"
+                    head="M3 97l9 14 12-11"
+                  />
+                </>
               )
             )
           }

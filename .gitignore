@@ -8,3 +8,4 @@ dist/
 .wrangler/
 .dev.vars
 videos/
+.claude/worktrees/

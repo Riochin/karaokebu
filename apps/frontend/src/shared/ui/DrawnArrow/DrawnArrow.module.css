@@ -1,0 +1,68 @@
+.arrow {
+  width: 5rem;
+  height: 7.5rem;
+  overflow: visible;
+  pointer-events: none;
+  fill: none;
+  stroke: var(--color-ink);
+  stroke-width: 4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  animation: 0s var(--drawn-arrow-delay, 0s) backwards wait;
+}
+
+.curl {
+  stroke-dasharray: 1;
+  animation: draw 2.8s var(--drawn-arrow-delay, 0s) ease-in-out infinite;
+}
+
+.head {
+  animation: point 2.8s var(--drawn-arrow-delay, 0s) ease-in-out infinite;
+}
+
+@keyframes wait {
+  from {
+    visibility: hidden;
+  }
+}
+
+@keyframes draw {
+  0% {
+    opacity: 1;
+    stroke-dashoffset: 1;
+  }
+
+  40%,
+  80% {
+    opacity: 1;
+    stroke-dashoffset: 0;
+  }
+
+  100% {
+    opacity: 0;
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes point {
+  0%,
+  36% {
+    opacity: 0;
+  }
+
+  42%,
+  80% {
+    opacity: 1;
+  }
+
+  100% {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .curl,
+  .head {
+    animation: none;
+  }
+}

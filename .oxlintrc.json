@@ -1,6 +1,13 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "ignorePatterns": ["node_modules/", "dist/", ".cloudflare/", ".wrangler/", ".claude/skills/"],
+  "ignorePatterns": [
+    "node_modules/",
+    "dist/",
+    ".cloudflare/",
+    ".wrangler/",
+    ".claude/skills/",
+    ".claude/worktrees/"
+  ],
   "env": {
     "browser": true,
     "node": true
