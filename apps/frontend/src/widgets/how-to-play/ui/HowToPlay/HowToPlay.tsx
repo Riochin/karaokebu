@@ -22,12 +22,11 @@ const PHONE = { height: 86, width: 48 };
 const LARGE_PHONE = { height: 108, width: 62 };
 const TABLET = { height: 122, width: 92 };
 
-const SCENE_SECONDS = 3.5;
+const CYCLE_SECONDS = 14;
 const APPROACH = 14;
 
 const SCENES: Record<HowToPlayProps["phones"], Scene[]> = {
   2: [
-    { device: SMALL_PHONE, mark: "cross", side: -1, turn: -90, y: 22 },
     { device: TABLET, mark: "cross", side: 1, turn: 0, y: 0 },
     { device: LARGE_PHONE, mark: "cross", side: 1, turn: 90, y: -22 },
     { device: PHONE, mark: "check", side: 1, turn: 90, y: 22 },
@@ -57,7 +56,7 @@ export const HowToPlay = ({ phones }: HowToPlayProps) => {
           <span
             key={sceneKey(scene)}
             className={styles.mark}
-            style={{ animationDelay: `${index * SCENE_SECONDS}s` }}
+            style={{ animationDelay: `${(index * CYCLE_SECONDS) / scenes.length}s` }}
           >
             <ClayBadge tone={scene.mark === "check" ? "success" : "danger"} icon={scene.mark} />
           </span>
@@ -69,7 +68,7 @@ export const HowToPlay = ({ phones }: HowToPlayProps) => {
         role="img"
         aria-label={
           phones === 2
-            ? "Phones and tablets of different sizes are put against a phone, one after another, at different sides and angles. A cross appears each time the picture doesn't line up, including when a device is slid along the edge, and a check mark appears when it does."
+            ? "Phones and tablets of different sizes are put against a phone, one after another. A cross appears when a device is turned the wrong way or slid along the edge, and a check mark appears when the picture lines up."
             : "Phones and tablets of different sizes are put against a phone, one after another, at different sides and angles. Each one gets a cross when its picture doesn't line up, including when it is slid along the edge, and a check mark when it does."
         }
       >
@@ -98,7 +97,7 @@ export const HowToPlay = ({ phones }: HowToPlayProps) => {
               "--far": `${nearX(scene) + scene.side * APPROACH}px ${scene.y}px`,
               "--near": `${nearX(scene)}px ${scene.y}px`,
               "--turn": `${scene.turn}deg`,
-              animationDelay: `${index * SCENE_SECONDS}s`,
+              animationDelay: `${(index * CYCLE_SECONDS) / scenes.length}s`,
             } as CSSProperties,
           })),
         ].map(({ className, device, key, style }) => (
@@ -145,7 +144,7 @@ export const HowToPlay = ({ phones }: HowToPlayProps) => {
                 {
                   "--from": `${scene.side * finger.from}px ${scene.y}px`,
                   "--to": `${scene.side * finger.to}px ${scene.y}px`,
-                  animationDelay: `${index * SCENE_SECONDS}s`,
+                  animationDelay: `${(index * CYCLE_SECONDS) / scenes.length}s`,
                 } as CSSProperties
               }
             />
