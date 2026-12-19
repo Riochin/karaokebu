@@ -1,4 +1,4 @@
-import { useId, useSyncExternalStore } from "react";
+import { useId, useState, useSyncExternalStore } from "react";
 
 import { QrCodeIcon, SignInIcon } from "@phosphor-icons/react";
 import { Form, Navigate, useNavigation } from "react-router";
@@ -19,6 +19,7 @@ export const PuzzleJoinPage = ({ scanner, rejected }: PuzzleJoinPageProps) => {
   const formId = useId();
   const errorId = useId();
   const navigation = useNavigation();
+  const [code, setCode] = useState("");
 
   return (
     <>
@@ -74,7 +75,7 @@ export const PuzzleJoinPage = ({ scanner, rejected }: PuzzleJoinPageProps) => {
           {
             {
               idle: "",
-              scanning: "Point the camera at the QR code",
+              scanning: "",
               starting: "Starting the camera…",
               unavailable: "Camera unavailable",
             }[scan.camera]
@@ -92,10 +93,11 @@ export const PuzzleJoinPage = ({ scanner, rejected }: PuzzleJoinPageProps) => {
             or, enter Room Code
           </label>
           <div className={styles.code}>
-            <span className={styles.slot} aria-hidden="true" />
-            <span className={styles.slot} aria-hidden="true" />
-            <span className={styles.slot} aria-hidden="true" />
-            <span className={styles.slot} aria-hidden="true" />
+            {[0, 1, 2, 3].map((index) => (
+              <span key={index} className={styles.slot} aria-hidden="true">
+                {code[index]}
+              </span>
+            ))}
             <input
               id={codeId}
               className={styles.input}
@@ -108,10 +110,9 @@ export const PuzzleJoinPage = ({ scanner, rejected }: PuzzleJoinPageProps) => {
               enterKeyHint="go"
               aria-invalid={rejected}
               aria-describedby={errorId}
-              onInput={(event) => {
-                event.currentTarget.value = event.currentTarget.value
-                  .replaceAll(/[^a-z]/gi, "")
-                  .slice(0, 4);
+              value={code}
+              onChange={(event) => {
+                setCode(event.currentTarget.value.replaceAll(/[^a-z]/gi, "").slice(0, 4));
               }}
             />
           </div>

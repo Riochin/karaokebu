@@ -43,7 +43,6 @@
   position: absolute;
   inset: 0;
   margin: auto;
-  translate: 0 calc(-1 * var(--shift-ja-center));
 }
 
 .button[aria-busy="true"] {

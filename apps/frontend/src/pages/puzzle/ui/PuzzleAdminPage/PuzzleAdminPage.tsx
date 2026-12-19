@@ -209,12 +209,14 @@ export const PuzzleAdminPage = ({ roomId, joinUrl, client, publisher }: PuzzleAd
             <QrCode value={joinUrl} label={`QR code for the join URL: ${joinUrl}`} />
           </div>
           <RoomCode roomId={roomId} />
-          <DeviceList
-            tiles={connected}
-            onRemove={(id) => {
-              client.remove(id);
-            }}
-          />
+          <div className={styles.joined}>
+            <DeviceList
+              tiles={connected}
+              onRemove={(id) => {
+                client.remove(id);
+              }}
+            />
+          </div>
         </>
       )}
 
@@ -251,7 +253,12 @@ export const PuzzleAdminPage = ({ roomId, joinUrl, client, publisher }: PuzzleAd
           </nav>
           {mode === "live" && (
             <>
-              <form key={mode} id={startFormId} action={startAction} className={styles.form}>
+              <form
+                key={`start-${mode}`}
+                id={startFormId}
+                action={startAction}
+                className={styles.form}
+              >
                 <input type="hidden" name="image" value="live" />
                 <p className={styles.note}>
                   Point this device&apos;s camera at what you want to show. Each phone plays its own
@@ -262,7 +269,12 @@ export const PuzzleAdminPage = ({ roomId, joinUrl, client, publisher }: PuzzleAd
             </>
           )}
           {mode !== "live" && (
-            <form key={mode} id={startFormId} action={startAction} className={styles.form}>
+            <form
+              key={`start-${mode}`}
+              id={startFormId}
+              action={startAction}
+              className={styles.form}
+            >
               <fieldset className={styles.choices}>
                 <legend>
                   <VisuallyHidden>{mode === "video" ? "Video" : "Picture"}</VisuallyHidden>
@@ -334,7 +346,7 @@ export const PuzzleAdminPage = ({ roomId, joinUrl, client, publisher }: PuzzleAd
           )}
           {mode !== "live" && (
             <Disclosure
-              key={mode}
+              key={`upload-${mode}`}
               summary={mode === "video" ? "Upload a video" : "Use your own image"}
               icon={<UploadSimpleIcon weight="bold" aria-hidden="true" />}
               defaultOpen={mode === "video" && admin.uploads.video === null}

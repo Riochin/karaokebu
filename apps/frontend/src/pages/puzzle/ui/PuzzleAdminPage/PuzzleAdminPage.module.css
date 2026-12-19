@@ -30,6 +30,11 @@
   max-width: none;
 }
 
+.joined {
+  flex: 0 0 9.25rem;
+  width: 100%;
+}
+
 .form {
   display: grid;
   gap: 1rem;
