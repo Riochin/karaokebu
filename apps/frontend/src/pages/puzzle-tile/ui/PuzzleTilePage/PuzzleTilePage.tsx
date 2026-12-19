@@ -57,9 +57,7 @@ export const PuzzleTilePage = ({ roomId, client }: PuzzleTilePageProps) => {
       {phase === "lobby" || !self ? (
         <Screen
           step={step}
-          back={
-            refused || tile.status === "replaced" ? undefined : <BackButton to="/puzzles/join" />
-          }
+          back={<BackButton to="/puzzles/join" />}
           heading={
             <>
               <VisuallyHidden as="h1">
@@ -303,7 +301,7 @@ export const PuzzleTilePage = ({ roomId, client }: PuzzleTilePageProps) => {
             <div className={styles.notice}>
               <p className={styles.noticeText}>
                 {tile.status === "open"
-                  ? "Couldn't load the picture or video"
+                  ? "Couldn't load"
                   : {
                       connecting: "Reconnecting…",
                       full: "This room is full",
