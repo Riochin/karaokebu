@@ -8,20 +8,19 @@ import {
 } from "websocket-contract";
 import { z } from "zod";
 
-import { openVideoCapture } from "#/pages/stream-publish/model/capture/index.ts";
-import { openStreamPublisher } from "#/pages/stream-publish/model/stream-publisher/index.ts";
+import { openVideoCapture } from "#/features/publish-stream/model/capture/index.ts";
+import { openStreamPublisher } from "#/features/publish-stream/model/stream-publisher/index.ts";
 import {
   createTileEncoders,
   type TileEncoders,
-} from "#/pages/stream-publish/model/tile-encoders.ts";
-import { relayEndpoint, relayFormSchema } from "#/shared/lib/moq/index.ts";
+} from "#/features/publish-stream/model/tile-encoders.ts";
 import {
   createRealtimeSocket,
   createServerClock,
   type ConnectionStatus,
 } from "#/shared/lib/realtime/index.ts";
 
-import type { Size, VideoCapture } from "#/pages/stream-publish/model/contracts.ts";
+import type { Size, VideoCapture } from "#/features/publish-stream/model/contracts.ts";
 
 import type { AppType } from "backend";
 
@@ -34,6 +33,7 @@ export type PublishSnapshot = {
   message: string;
   room: ConnectionStatus;
   plan: StreamPlan | null;
+  relayUrl: string | null;
   source: Size | null;
   tracks: TrackStatus[];
   work: WorkStats | null;
@@ -41,7 +41,7 @@ export type PublishSnapshot = {
 
 const FRAME_RATE = 30;
 
-const startFormSchema = relayFormSchema.extend({ source: z.enum(["pattern", "screen"]) });
+const startFormSchema = z.object({ source: z.enum(["pattern", "screen", "camera"]) });
 
 type Session = { capture: VideoCapture; encoders: TileEncoders; stop: () => void };
 
@@ -57,6 +57,7 @@ export const createPublishController = (roomId: string) => {
   let snapshot: PublishSnapshot = {
     message: "",
     plan: null,
+    relayUrl: null,
     room: "connecting",
     source: null,
     status: "idle",
@@ -96,10 +97,16 @@ export const createPublishController = (roomId: string) => {
       clock.receive(message);
       return;
     }
-    if (message.type !== "plan" || message.layoutVersion === snapshot.plan?.layoutVersion) {
+    if (message.type !== "plan") {
       return;
     }
-    const { type: _type, ...plan } = message;
+    const { type: _type, relayUrl, ...plan } = message;
+    if (relayUrl !== snapshot.relayUrl) {
+      update({ relayUrl });
+    }
+    if (plan.layoutVersion === snapshot.plan?.layoutVersion) {
+      return;
+    }
     update({ plan });
     if (session) {
       follow(session, plan);
@@ -134,7 +141,11 @@ export const createPublishController = (roomId: string) => {
   const start = async (form: FormData) => {
     const input = startFormSchema.safeParse(Object.fromEntries(form));
     if (!input.success) {
-      return "Check the relay URL (https)";
+      return "Choose a source video";
+    }
+    const { relayUrl } = snapshot;
+    if (!relayUrl) {
+      return "The relay is not set up on this server";
     }
     stop();
     update({ message: "", status: "starting" });
@@ -163,7 +174,7 @@ export const createPublishController = (roomId: string) => {
           }
         },
         streamId: roomId,
-        url: relayEndpoint(input.data),
+        url: new URL(relayUrl),
       });
       cleanups.push(publisher.close);
 

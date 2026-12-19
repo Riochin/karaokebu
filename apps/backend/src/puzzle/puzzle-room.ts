@@ -13,6 +13,7 @@ import {
 } from "tiling-puzzle";
 import {
   CLOSE_CODE,
+  MOQ_RELAY_URL,
   parsePuzzleClientMessage,
   PUZZLE_LIMITS,
   type PuzzleClientMessage,
@@ -65,7 +66,15 @@ const send = (ws: WebSocket, message: PuzzleServerMessage) => {
   }
 };
 
-export class PuzzleRoom extends DurableObject {
+type PuzzleRoomEnv = {
+  MOQ_RELAY_PUBLISH_TOKEN?: string;
+  MOQ_RELAY_SUBSCRIBE_TOKEN?: string;
+};
+
+const relayUrl = (token: string | undefined) =>
+  token ? `${MOQ_RELAY_URL}/${encodeURIComponent(token)}` : null;
+
+export class PuzzleRoom extends DurableObject<PuzzleRoomEnv> {
   public override async fetch(request: Request): Promise<Response> {
     const { pathname } = new URL(request.url);
     const media = (["image", "video"] as const).find((kind) => pathname.endsWith(`/${kind}`));
@@ -244,12 +253,13 @@ export class PuzzleRoom extends DurableObject {
   private sendPlan(ws: WebSocket, plan = this.plan()) {
     const attachment = readAttachment(ws);
     if (attachment.role === "publisher") {
-      send(ws, { ...plan, type: "plan" });
+      send(ws, { ...plan, relayUrl: relayUrl(this.env.MOQ_RELAY_PUBLISH_TOKEN), type: "plan" });
     }
     if (attachment.role === "tile") {
       const own = plan.tiles.find((tile) => tile.placement.id === attachment.id);
       send(ws, {
         layoutVersion: plan.layoutVersion,
+        relayUrl: relayUrl(this.env.MOQ_RELAY_SUBSCRIBE_TOKEN),
         switchAt: plan.switchAt,
         track: own ? { name: own.track, rotation: own.placement.rotation } : null,
         type: "track",
@@ -341,14 +351,14 @@ export class PuzzleRoom extends DurableObject {
     const connected = this.connectedTileIds();
     const tiles = this.roster().filter((t) => connected.has(t.id));
     const uploaded =
-      image.kind === "sample"
-        ? null
-        : readMediaMeta(this.ctx.storage.kv, image.kind === "upload" ? "image" : "video");
+      image.kind === "upload" || image.kind === "video"
+        ? readMediaMeta(this.ctx.storage.kv, image.kind === "upload" ? "image" : "video")
+        : null;
     if (
       tiles.length < PUZZLE_LIMITS.minTiles ||
       tiles.length > PUZZLE_LIMITS.maxTiles ||
       tiles.some((t) => !t.ready) ||
-      (image.kind !== "sample" && uploaded?.version !== image.version)
+      ((image.kind === "upload" || image.kind === "video") && uploaded?.version !== image.version)
     ) {
       return;
     }

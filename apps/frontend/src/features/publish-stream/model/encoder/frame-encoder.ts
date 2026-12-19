@@ -1,4 +1,8 @@
-import type { EncodedFrame, FrameEncoder, Size } from "#/pages/stream-publish/model/contracts.ts";
+import type {
+  EncodedFrame,
+  FrameEncoder,
+  Size,
+} from "#/features/publish-stream/model/contracts.ts";
 import type { DecoderSetup } from "#/shared/lib/moq/index.ts";
 
 import type { TileCrop } from "tiling-puzzle";

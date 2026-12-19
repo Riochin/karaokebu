@@ -1,0 +1,32 @@
+.root {
+  display: grid;
+  gap: 0.75rem;
+  justify-items: center;
+  width: 100%;
+}
+
+.preview,
+.placeholder {
+  width: 100%;
+  max-width: 28rem;
+  border-radius: var(--radius-m);
+}
+
+.preview {
+  height: auto;
+  background: var(--color-screen);
+}
+
+.placeholder {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 16 / 9;
+  font-size: 2.5rem;
+  color: var(--color-ink-fluid);
+  background: var(--color-well);
+}
+
+.status {
+  font-size: 0.875rem;
+  color: var(--color-ink-fluid);
+}

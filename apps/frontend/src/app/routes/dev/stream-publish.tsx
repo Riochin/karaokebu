@@ -1,7 +1,8 @@
 import { data } from "react-router";
 import { roomIdSchema } from "websocket-contract";
 
-import { createPublishController, StreamPublishPage } from "#/pages/stream-publish/index.ts";
+import { createPublishController } from "#/features/publish-stream/index.ts";
+import { StreamPublishPage } from "#/pages/stream-publish/index.ts";
 import { APP_NAME } from "#/shared/config/index.ts";
 
 import type { Route } from "./+types/stream-publish";

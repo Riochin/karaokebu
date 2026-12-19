@@ -117,9 +117,11 @@ export const createAdminClient = (roomId: string) => {
       const field = form.get("image");
       const raw = typeof field === "string" ? field : "";
       const choice: unknown =
-        raw === "upload" || raw === "video"
-          ? { kind: raw, version: snapshot.uploads[raw === "upload" ? "image" : "video"] }
-          : { id: raw, kind: "sample" };
+        raw === "live"
+          ? { kind: "live" }
+          : raw === "upload" || raw === "video"
+            ? { kind: raw, version: snapshot.uploads[raw === "upload" ? "image" : "video"] }
+            : { id: raw, kind: "sample" };
       const image: ImageChoice | undefined = imageChoiceSchema.safeParse(choice).data;
       if (!image) {
         return "Choose a picture";

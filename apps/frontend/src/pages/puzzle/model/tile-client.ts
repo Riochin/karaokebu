@@ -19,11 +19,11 @@ import {
   type ScreenInfo,
 } from "#/pages/puzzle/model/device-catalog.ts";
 import {
-  disposeVideo,
-  loadImage,
-  loadVideo,
   mediaUrl,
-  syncVideo,
+  openLiveMedia,
+  openStillMedia,
+  openVideoMedia,
+  type PuzzleMedia,
 } from "#/pages/puzzle/model/media.ts";
 import {
   cssToPhysicalMm,
@@ -153,7 +153,7 @@ export const createTileClient = (roomId: string) => {
   let socket: RealtimeSocket<PuzzleClientMessage> | null = null;
   let stop: (() => void) | null = null;
   const clock = createServerClock();
-  let media: { url: string; element: HTMLImageElement | HTMLVideoElement | null } | null = null;
+  let media: { key: string; current: PuzzleMedia | null } | null = null;
   let stroke: { points: Vec[]; startAt: number } | null = null;
   let enterTimer: ReturnType<typeof setTimeout> | null = null;
 
@@ -228,30 +228,41 @@ export const createTileClient = (roomId: string) => {
     socket?.send({ device, type: "device" });
   };
 
-  const syncMedia = (state: PuzzleState) => {
-    const choice = state.puzzle?.image;
-    const url = choice ? mediaUrl(roomId, choice) : null;
-    if (url === (media?.url ?? null)) {
+  const syncMedia = () => {
+    const choice = snapshot.state?.puzzle?.image ?? null;
+    const track = snapshot.stream?.track?.name ?? null;
+    const relayUrl = snapshot.stream?.relayUrl ?? null;
+    const live =
+      choice?.kind === "live" && track && relayUrl ? { relayUrl, streamId: roomId, track } : null;
+    const key = live ? JSON.stringify(live) : choice && mediaUrl(roomId, choice);
+    if (key === (media?.key ?? null)) {
       return;
     }
-    if (media?.element instanceof HTMLVideoElement) {
-      disposeVideo(media.element);
-    }
-    media = url ? { element: null, url } : null;
-    update({ mediaStatus: url ? "loading" : "none" });
-    if (!url) {
+    media?.current?.dispose();
+    media = null;
+    update({ mediaStatus: key || choice?.kind === "live" ? "loading" : "none" });
+    if (!choice || !key) {
       return;
     }
-    const load: Promise<HTMLImageElement | HTMLVideoElement> =
-      choice?.kind === "video" ? loadVideo(url) : loadImage(url);
-    load.then(
-      (element) => {
-        if (media?.url === url) {
-          media = { element, url };
-          update({ mediaStatus: "ready" });
-        } else if (element instanceof HTMLVideoElement) {
-          disposeVideo(element);
+    if (live) {
+      media = {
+        current: openLiveMedia(live, (mediaStatus) => {
+          update({ mediaStatus });
+        }),
+        key,
+      };
+      return;
+    }
+    const slot: { key: string; current: PuzzleMedia | null } = { current: null, key };
+    media = slot;
+    (choice.kind === "video" ? openVideoMedia(key) : openStillMedia(key)).then(
+      (opened) => {
+        if (media !== slot) {
+          opened.dispose();
+          return;
         }
+        slot.current = opened;
+        update({ mediaStatus: "ready" });
       },
       (error: unknown) => {
         console.warn("Failed to load the puzzle media", error);
@@ -268,12 +279,13 @@ export const createTileClient = (roomId: string) => {
     if (message.type === "track") {
       const { type: _type, ...stream } = message;
       update({ stream });
+      syncMedia();
       return;
     }
     if (message.type === "state") {
       const { type: _type, ...state } = message;
-      syncMedia(state);
       update({ state });
+      syncMedia();
     }
   };
 
@@ -337,6 +349,8 @@ export const createTileClient = (roomId: string) => {
       socket = null;
       puzzleSocket.dispose();
       stopClock();
+      media?.current?.dispose();
+      media = null;
       window.removeEventListener("resize", refreshDevice);
       document.removeEventListener("fullscreenchange", refreshDevice);
       if (enterTimer !== null) {
@@ -396,20 +410,9 @@ export const createTileClient = (roomId: string) => {
           r.strokes.some((pinched) => pinched.deviceId === identity.id),
         );
         const ownEdge = own?.strokes.find((pinched) => pinched.deviceId === identity.id)?.edge;
-        const element = media?.element ?? null;
-        if (element instanceof HTMLVideoElement) {
-          syncVideo(element, serverNow() - state.puzzle.startedAt);
-        }
         drawScene(ctx, view, {
           links: state.links,
-          media:
-            element instanceof HTMLVideoElement
-              ? { height: element.videoHeight, source: element, width: element.videoWidth }
-              : element && {
-                  height: element.naturalHeight,
-                  source: element,
-                  width: element.naturalWidth,
-                },
+          media: media?.current?.frame(serverNow() - state.puzzle.startedAt) ?? null,
           pinch:
             judgement && own && ownEdge
               ? { edge: ownEdge, outcome: own.outcome, sinceMs: serverNow() - judgement.at }

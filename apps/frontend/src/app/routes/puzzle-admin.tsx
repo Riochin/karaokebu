@@ -1,6 +1,7 @@
 import { data, type ShouldRevalidateFunctionArgs } from "react-router";
 import { roomIdSchema } from "websocket-contract";
 
+import { createPublishController } from "#/features/publish-stream/index.ts";
 import { createAdminClient, PuzzleAdminPage } from "#/pages/puzzle/index.ts";
 import { APP_NAME } from "#/shared/config/index.ts";
 import { LoadingScreen } from "#/shared/ui/index.ts";
@@ -21,7 +22,11 @@ export const loader = ({ params, request }: Route.LoaderArgs) => {
 
 export const clientLoader = async ({ serverLoader }: Route.ClientLoaderArgs) => {
   const loaded = await serverLoader();
-  return { ...loaded, client: createAdminClient(loaded.roomId) };
+  return {
+    ...loaded,
+    client: createAdminClient(loaded.roomId),
+    publisher: createPublishController(loaded.roomId),
+  };
 };
 
 clientLoader.hydrate = true as const;
