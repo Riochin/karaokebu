@@ -6,11 +6,17 @@ export type StreamFrame = {
   setup: DecoderSetup | null;
 };
 
+export type AudioChunk = { capturedAt: number; samples: Int16Array };
+
+export const STREAM_AUDIO = { chunkMs: 20, maxSamples: 4800, sampleRate: 24_000 } as const;
+
 export const RELAY_VERSIONS = ["moq-transport-18"];
 
 export const relayTokens = (relayCat: string | null) => (relayCat ? [`cat:${relayCat}`] : []);
 
 const KEY_FLAG = 1;
+const AUDIO_FLAG = 2;
+const HEADER_BYTES = 9;
 
 export const encodeStreamFrame = ({ capturedAt, data, setup }: StreamFrame): Uint8Array => {
   const codec = new TextEncoder().encode(setup?.codec ?? "");
@@ -54,4 +60,25 @@ export const decodeStreamFrame = (bytes: Uint8Array): StreamFrame | undefined =>
     return undefined;
   }
   return { capturedAt, data: bytes.subarray(codecEnd), setup: { codec, codedHeight, codedWidth } };
+};
+
+export const encodeAudioChunk = ({ capturedAt, samples }: AudioChunk): Uint8Array => {
+  const bytes = new Uint8Array(HEADER_BYTES + samples.byteLength);
+  const view = new DataView(bytes.buffer);
+  view.setUint8(0, AUDIO_FLAG);
+  view.setFloat64(1, capturedAt);
+  bytes.set(new Uint8Array(samples.buffer, samples.byteOffset, samples.byteLength), HEADER_BYTES);
+  return bytes;
+};
+
+export const decodeAudioChunk = (bytes: Uint8Array): AudioChunk | undefined => {
+  if (bytes.byteLength < HEADER_BYTES || bytes[0] !== AUDIO_FLAG) {
+    return undefined;
+  }
+  const capturedAt = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength).getFloat64(1);
+  const length = bytes.byteLength - HEADER_BYTES;
+  if (!Number.isFinite(capturedAt) || length % 2 !== 0 || length / 2 > STREAM_AUDIO.maxSamples) {
+    return undefined;
+  }
+  return { capturedAt, samples: new Int16Array(bytes.slice(HEADER_BYTES).buffer) };
 };

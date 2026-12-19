@@ -3,6 +3,7 @@ type CaptureSource = { kind: "camera" } | { kind: "file"; file: File };
 export type VideoCapture = {
   size: { width: number; height: number };
   image: CanvasImageSource;
+  audible: HTMLMediaElement | null;
   stop: () => void;
   playback: { toggle: () => Promise<void>; restart?: () => void; paused: () => boolean };
 };
@@ -33,6 +34,7 @@ const openCamera = async (frameRate: number): Promise<VideoCapture> => {
   };
   await turnOn();
   return {
+    audible: null,
     image: video,
     playback: {
       paused: () => video.srcObject === null,
@@ -62,6 +64,7 @@ const openFile = async (file: File): Promise<VideoCapture> => {
     throw error;
   }
   return {
+    audible: video,
     image: video,
     playback: {
       paused: () => video.paused,

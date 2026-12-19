@@ -2,7 +2,13 @@ import * as Moq from "@moq/net";
 import { broadcastPath } from "websocket-contract";
 
 import { createCleanup } from "#/shared/lib/cleanup.ts";
-import { encodeStreamFrame, RELAY_VERSIONS, relayTokens } from "#/shared/lib/moq/index.ts";
+import {
+  encodeAudioChunk,
+  encodeStreamFrame,
+  RELAY_VERSIONS,
+  relayTokens,
+  type AudioChunk,
+} from "#/shared/lib/moq/index.ts";
 
 import type { EncodedFrame } from "#/pages/puzzle-admin/model/tile-encoders.ts";
 
@@ -25,13 +31,15 @@ type OpenTrack = { writer: ReturnType<typeof createGroupWriter>; close: () => vo
 
 export const createGroupWriter = (track: TrackSink) => {
   let group: GroupSink | null = null;
+  let latest = 0;
   return {
     finish: () => {
       group?.finish();
       group = null;
     },
     write: ({ payload, capturedAt, key }: WriteInput) => {
-      const timestamp = Moq.Time.Timestamp.fromMillis(capturedAt);
+      latest = key ? capturedAt : Math.max(latest, capturedAt);
+      const timestamp = Moq.Time.Timestamp.fromMillis(latest);
       if (key) {
         group?.finish();
         group = track.appendGroup({ payload, timestamp });
@@ -93,6 +101,13 @@ export const openStreamPublisher = async ({
           capturedAt: frame.capturedAt,
           key: frame.key,
           payload: encodeStreamFrame(frame),
+        });
+      },
+      publishAudio: (track: string, chunk: AudioChunk) => {
+        tracks.get(track)?.writer.write({
+          capturedAt: chunk.capturedAt,
+          key: false,
+          payload: encodeAudioChunk(chunk),
         });
       },
       setTracks: (names: readonly string[]) => {

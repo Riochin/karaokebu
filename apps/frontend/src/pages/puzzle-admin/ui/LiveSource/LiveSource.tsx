@@ -9,6 +9,8 @@ import {
   FilmStripIcon,
   PauseIcon,
   PlayIcon,
+  SpeakerHighIcon,
+  SpeakerSlashIcon,
   StopIcon,
   XIcon,
 } from "@phosphor-icons/react";
@@ -64,6 +66,24 @@ export const LiveSource = ({ publisher, publishing, source, crops }: LiveSourceP
             aria-label={source === "camera" ? "Camera preview" : "Video preview"}
           />
           <div className={styles.stageActions}>
+            {publishing.sound !== null && (
+              <label className={styles.soundToggle}>
+                <input
+                  type="checkbox"
+                  className={styles.input}
+                  checked={publishing.sound}
+                  aria-label="Play the sound on the phones"
+                  onChange={() => {
+                    publisher.toggleSound();
+                  }}
+                />
+                {publishing.sound ? (
+                  <SpeakerHighIcon weight="bold" aria-hidden="true" />
+                ) : (
+                  <SpeakerSlashIcon weight="bold" aria-hidden="true" />
+                )}
+              </label>
+            )}
             {crops === "toggle" && publishing.source && publishing.crops.length > 0 && (
               <label className={styles.cropsToggle}>
                 <input

@@ -1,4 +1,5 @@
 import { loadImage } from "#/entities/puzzle/index.ts";
+import { openAudioPlayout } from "#/pages/puzzle-tile/model/audio-playout.ts";
 import {
   openFrameDecoder,
   openStreamSubscriber,
@@ -43,6 +44,7 @@ export const openLiveMedia = (
   let subscriber: StreamSubscriber | null = null;
   let retry: ReturnType<typeof setTimeout> | null = null;
   let failures = 0;
+  const sound = openAudioPlayout(now);
   let reported: LiveMediaStatus = "loading";
 
   const report = (status: LiveMediaStatus) => {
@@ -78,6 +80,7 @@ export const openLiveMedia = (
     const current = openFrameDecoder(now, scheduleRetry);
     decoder = current;
     openStreamSubscriber({
+      onAudio: sound.push,
       onClosed: scheduleRetry,
       onFrame: (frame) => {
         current.decode(frame);
@@ -99,6 +102,7 @@ export const openLiveMedia = (
   return {
     dispose: () => {
       disposed = true;
+      sound.close();
       if (retry !== null) {
         clearTimeout(retry);
       }

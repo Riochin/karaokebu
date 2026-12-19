@@ -15,6 +15,7 @@ import {
 import { z } from "zod";
 
 import { socketUrl } from "#/entities/puzzle/index.ts";
+import { mixForPosition, openAudioCapture } from "#/pages/puzzle-admin/model/audio-capture.ts";
 import {
   createEffectStage,
   VIDEO_EFFECTS,
@@ -42,6 +43,7 @@ export type PublishSnapshot = {
   kind: "camera" | "file" | null;
   paused: boolean;
   effect: VideoEffect;
+  sound: boolean | null;
   crops: readonly TileCrop[];
   anchor: Vec;
 };
@@ -75,6 +77,7 @@ export const createPublishController = (roomId: string) => {
     relayCat: null,
     relayUrl: null,
     room: "connecting",
+    sound: null,
     source: null,
     status: "idle",
   });
@@ -86,7 +89,7 @@ export const createPublishController = (roomId: string) => {
     }
     session?.stop();
     session = null;
-    update({ crops: [], message, paused: false, status });
+    update({ crops: [], message, paused: false, sound: null, status });
   };
 
   const follow = (current: Session, plan: StreamPlan) => {
@@ -191,12 +194,45 @@ export const createPublishController = (roomId: string) => {
         clearInterval(ticker);
       });
 
-      session = { capture, encoders, output: () => output, stop: cleanup.run };
+      const audible =
+        source.kind === "file" && capture.audible
+          ? await openAudioCapture(
+              { file: source.file, media: capture.audible },
+              clock.now,
+              (block) => {
+                const { crops, sound } = store.getSnapshot();
+                if (!sound || !isCurrent()) {
+                  return;
+                }
+                for (const crop of crops) {
+                  const center = crop.source.x + crop.source.width / 2;
+                  publisher.publishAudio(crop.track, {
+                    capturedAt: block.capturedAt,
+                    samples: mixForPosition(block, center / capture.size.width),
+                  });
+                }
+              },
+            ).catch((error: unknown) => {
+              console.warn("Could not capture the sound of the video", error);
+              return null;
+            })
+          : null;
+      if (audible) {
+        cleanup.add(audible.close);
+      }
+
+      session = {
+        capture,
+        encoders,
+        output: () => output,
+        stop: cleanup.run,
+      };
       update({
         anchor: CENTERED,
         crops: [],
         kind: source.kind,
         paused: false,
+        sound: audible ? true : null,
         source: capture.size,
         status: "live",
       });
@@ -297,6 +333,12 @@ export const createPublishController = (roomId: string) => {
         .catch((error: unknown) => {
           console.error("Failed to report the source state", error);
         });
+    },
+    toggleSound: () => {
+      const { sound } = store.getSnapshot();
+      if (sound !== null) {
+        update({ sound: !sound });
+      }
     },
   };
 };

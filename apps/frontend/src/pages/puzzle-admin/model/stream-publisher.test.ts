@@ -14,8 +14,8 @@ const fakeTrack = () => {
         finish: () => {
           log.push(`finish ${id}`);
         },
-        writeFrame: () => {
-          log.push(`frame ${id}`);
+        writeFrame: ({ timestamp }: { timestamp: { value: number } }) => {
+          log.push(`frame ${id} at ${timestamp.value}`);
         },
       };
     },
@@ -38,7 +38,14 @@ describe("createGroupWriter", () => {
     writer.write(frame(1000, true));
     writer.write(frame(1033, false));
     writer.finish();
-    expect(track.log).toEqual(["open 1", "frame 1", "finish 1", "open 2", "frame 2", "finish 2"]);
+    expect(track.log).toEqual([
+      "open 1",
+      "frame 1 at 33",
+      "finish 1",
+      "open 2",
+      "frame 2 at 1033",
+      "finish 2",
+    ]);
   });
 
   it("drops delta frames that arrive before the first keyframe", () => {
@@ -47,5 +54,15 @@ describe("createGroupWriter", () => {
     writer.write(frame(0, false));
     writer.write(frame(33, true));
     expect(track.log).toEqual(["open 1"]);
+  });
+
+  it("never moves a frame's timestamp back within a group, so a late audio chunk is not refused", () => {
+    const track = fakeTrack();
+    const writer = createGroupWriter(track);
+    writer.write(frame(1000, true));
+    writer.write(frame(1040, false));
+    writer.write(frame(1020, false));
+    writer.write(frame(1060, false));
+    expect(track.log).toEqual(["open 1", "frame 1 at 1040", "frame 1 at 1040", "frame 1 at 1060"]);
   });
 });
