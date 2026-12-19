@@ -74,6 +74,7 @@ pnpm --filter worker dev    # http://localhost:5173 (画面と /api/* の両方)
 - 本番リリース: main へのマージで dev と同時に更新される。やり直すときは Actions から `Deploy (prod)` を手動実行する
 - 認証はリポジトリシークレットの `CLOUDFLARE_API_TOKEN` / `CLOUDFLARE_ACCOUNT_ID`
 - MoQ relay は `terraform/` で作り、relay を作ると `terraform.yml` がトークンを発行して Worker のシークレット `MOQ_RELAY_PUBLISH_TOKEN` / `MOQ_RELAY_SUBSCRIBE_TOKEN` に入れる。トークンの期限は 1 年 (`terraform/README.md`)
+- ログとトレースは OpenTelemetry で New Relic に送る。送り先 (`newrelic-logs` / `newrelic-traces`) はアカウントに 1 つずつ `cf o11y destinations create` で作ってあり、`cloudflare.config.ts` の `observability` が名前で参照する。ヘッダー `api-key` に New Relic のライセンスキーを入れる。ダッシュボードからの作成は事前のテスト送信で失敗するので、`--skip-preflight-check true` を付ける。`/api/*` は `apps/backend/src/lib/access-log.ts` がルートごとの所要時間を JSON のログで出す
 - 共通セットアップは `.github/actions/setup` (pnpm は `package.json` の `packageManager`、Node.js は `devEngines.runtime` を参照)。`uses: $/.github/actions/setup` で参照する (`./` だと lockfile の対象外になる)
 - Actions は完全なバージョンタグ (`@v7.0.1`) で指定し、SHA は `.github/workflows/actions.lock` で固定する。`uses:` を追加・変更したら `gh actions-lock` で lockfile を更新する (`gh extension install github/gh-actions-lock`)。CI の `actions-lock.yml` が `--verify` で検証する
 

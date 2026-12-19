@@ -21,6 +21,11 @@ export default defineConfig(() => ({
       Room: exports.durableObject({ state: "deleted" }),
     },
     name: isProduction ? "karaokebu" : "karaokebu-dev",
+    observability: {
+      enabled: true,
+      logs: { destinations: ["newrelic-logs"] },
+      traces: { destinations: ["newrelic-traces"], enabled: true },
+    },
     previewUrls: !isProduction,
     workersDev: !isProduction,
   },
