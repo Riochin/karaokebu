@@ -1,6 +1,8 @@
 .area {
   display: grid;
-  place-items: center;
+  gap: var(--stage-gap, 0);
+  place-content: center;
+  justify-items: center;
   width: 100%;
   min-width: 0;
   height: 100%;

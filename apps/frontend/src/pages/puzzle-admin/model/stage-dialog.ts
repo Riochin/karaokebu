@@ -20,6 +20,6 @@ export const morphStageDialog = (dialog: HTMLDialogElement | null, open: boolean
   const settle = () => {
     delete root.dataset.stageMorph;
   };
-  root.dataset.stageMorph = "";
+  root.dataset.stageMorph = open ? "open" : "close";
   document.startViewTransition(apply).finished.then(settle, settle);
 };

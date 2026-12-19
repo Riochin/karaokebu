@@ -57,25 +57,94 @@ export const StageDialog = ({
       publishing={publishing}
       label={publishing.kind === "camera" ? "Camera preview" : "Video preview"}
       crops={crops}
-    >
-      {publishing.sound !== null && (
-        <label className={styles.sound}>
-          <input
-            type="checkbox"
-            className={styles.input}
-            checked={publishing.sound}
-            aria-label="Play the sound on the phones"
-            onChange={() => {
-              publisher.toggleSound();
-            }}
-          />
-          {publishing.sound ? (
-            <SpeakerHighIcon weight="bold" aria-hidden="true" />
+      footer={
+        <div className={styles.controls}>
+          {publishing.kind === "file" ? (
+            <Button
+              className={styles.control}
+              aria-label={publishing.paused ? "Play" : "Pause"}
+              onClick={() => {
+                publisher.togglePlayback();
+              }}
+            >
+              {publishing.paused ? (
+                <PlayIcon weight="bold" aria-hidden="true" />
+              ) : (
+                <PauseIcon weight="bold" aria-hidden="true" />
+              )}
+            </Button>
           ) : (
-            <SpeakerSlashIcon weight="bold" aria-hidden="true" />
+            <Button
+              className={styles.control}
+              aria-label={publishing.paused ? "Turn on the camera" : "Turn off the camera"}
+              onClick={() => {
+                publisher.togglePlayback();
+              }}
+            >
+              {publishing.paused ? (
+                <CameraIcon weight="bold" aria-hidden="true" />
+              ) : (
+                <CameraSlashIcon weight="bold" aria-hidden="true" />
+              )}
+            </Button>
           )}
-        </label>
-      )}
+          {publishing.sound !== null && (
+            <Button
+              className={styles.control}
+              aria-label="Play the sound on the phones"
+              aria-pressed={publishing.sound}
+              onClick={() => {
+                publisher.toggleSound();
+              }}
+            >
+              {publishing.sound ? (
+                <SpeakerHighIcon weight="bold" aria-hidden="true" />
+              ) : (
+                <SpeakerSlashIcon weight="bold" aria-hidden="true" />
+              )}
+            </Button>
+          )}
+          <Button
+            className={styles.control}
+            aria-label="Change effect"
+            onClick={() => {
+              publisher.rotateEffect();
+            }}
+          >
+            <MagicWandIcon weight="bold" aria-hidden="true" />
+            {publishing.effect !== "none" && <span className={styles.indicator} />}
+          </Button>
+          <VisuallyHidden>
+            <span role="status">
+              Effect:{" "}
+              {
+                {
+                  blur: "Blur",
+                  grayscale: "Black & white",
+                  invert: "Invert",
+                  none: "None",
+                  sepia: "Sepia",
+                }[publishing.effect]
+              }
+            </span>
+          </VisuallyHidden>
+          {changeVideoId !== undefined && !playing && (
+            <Button
+              className={styles.control}
+              aria-label="Change video"
+              aria-haspopup="dialog"
+              onClick={(event) => {
+                morphStageDialog(event.currentTarget.closest("dialog"), false);
+                document.querySelector<HTMLElement>(`#${CSS.escape(changeVideoId)}`)?.showPopover();
+              }}
+            >
+              <FilmStripIcon weight="bold" aria-hidden="true" />
+            </Button>
+          )}
+          {actions}
+        </div>
+      }
+    >
       {children}
       <button
         type="button"
@@ -88,73 +157,5 @@ export const StageDialog = ({
         <ArrowsInSimpleIcon weight="bold" aria-hidden="true" />
       </button>
     </StageView>
-    <div className={styles.controls}>
-      {publishing.kind === "file" ? (
-        <Button
-          className={styles.control}
-          aria-label={publishing.paused ? "Play" : "Pause"}
-          onClick={() => {
-            publisher.togglePlayback();
-          }}
-        >
-          {publishing.paused ? (
-            <PlayIcon weight="bold" aria-hidden="true" />
-          ) : (
-            <PauseIcon weight="bold" aria-hidden="true" />
-          )}
-        </Button>
-      ) : (
-        <Button
-          className={styles.control}
-          aria-label={publishing.paused ? "Turn on the camera" : "Turn off the camera"}
-          onClick={() => {
-            publisher.togglePlayback();
-          }}
-        >
-          {publishing.paused ? (
-            <CameraIcon weight="bold" aria-hidden="true" />
-          ) : (
-            <CameraSlashIcon weight="bold" aria-hidden="true" />
-          )}
-        </Button>
-      )}
-      <Button
-        className={styles.control}
-        aria-label="Change effect"
-        onClick={() => {
-          publisher.rotateEffect();
-        }}
-      >
-        <MagicWandIcon weight="bold" aria-hidden="true" />
-      </Button>
-      <VisuallyHidden>
-        <span role="status">
-          Effect:{" "}
-          {
-            {
-              blur: "Blur",
-              grayscale: "Black & white",
-              invert: "Invert",
-              none: "None",
-              sepia: "Sepia",
-            }[publishing.effect]
-          }
-        </span>
-      </VisuallyHidden>
-      {changeVideoId !== undefined && !playing && (
-        <Button
-          className={styles.control}
-          aria-label="Change video"
-          aria-haspopup="dialog"
-          onClick={(event) => {
-            morphStageDialog(event.currentTarget.closest("dialog"), false);
-            document.querySelector<HTMLElement>(`#${CSS.escape(changeVideoId)}`)?.showPopover();
-          }}
-        >
-          <FilmStripIcon weight="bold" aria-hidden="true" />
-        </Button>
-      )}
-      {actions}
-    </div>
   </dialog>
 );

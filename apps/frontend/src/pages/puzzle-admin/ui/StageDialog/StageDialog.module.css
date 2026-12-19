@@ -1,10 +1,11 @@
 .dialog {
+  --stage-gap: 0.75rem;
+  --stage-reserve: 3.75rem;
+
   position: fixed;
   inset: 0;
   box-sizing: border-box;
-  grid-template-rows: minmax(0, 1fr) auto;
-  gap: 1.25rem;
-  justify-items: center;
+  grid-template-rows: minmax(0, 1fr);
   width: 100%;
   max-width: none;
   height: 100%;
@@ -30,6 +31,26 @@
   view-transition-name: match-element;
 }
 
+:root[data-stage-morph="open"]::view-transition-group(host-stage-dialog) {
+  animation: 0.25s both stage-dialog-blur-in;
+}
+
+:root[data-stage-morph="close"]::view-transition-group(host-stage-dialog) {
+  animation: 0.25s both stage-dialog-blur-out;
+}
+
+@keyframes stage-dialog-blur-in {
+  from {
+    backdrop-filter: blur(0) saturate(1);
+  }
+}
+
+@keyframes stage-dialog-blur-out {
+  to {
+    backdrop-filter: blur(0) saturate(1);
+  }
+}
+
 .dialog::backdrop {
   background: none;
 }
@@ -47,12 +68,20 @@
   padding: 0;
 }
 
-.sound {
-  composes: action from "#/pages/puzzle-admin/ui/StageView/StageView.module.css";
+.indicator {
+  position: absolute;
+  top: 0.375rem;
+  right: 0.375rem;
+  width: 0.5rem;
+  height: 0.5rem;
+  background: var(--color-ink);
+  border-radius: 50%;
 }
 
-.input {
-  composes: choiceInput from "#/pages/puzzle-admin/ui/PictureChoices/PictureChoices.module.css";
+@media (forced-colors: active) {
+  .indicator {
+    background: ButtonText;
+  }
 }
 
 .shrink {
