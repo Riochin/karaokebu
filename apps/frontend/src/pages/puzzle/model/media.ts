@@ -36,6 +36,8 @@ export type PuzzleMedia = {
 
 type LiveSource = { relayUrl: string; streamId: string; track: string };
 
+export const MEDIA_MODES = ["picture", "video", "live"] as const;
+
 export const SAMPLE_IMAGES = [
   { id: "lake", label: "Lake and boat", thumb: lakeThumb, url: lake },
   { id: "beach", label: "Beach at sunset", thumb: beachThumb, url: beach },

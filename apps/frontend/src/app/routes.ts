@@ -5,7 +5,7 @@ export default [
   route("puzzles/new", "routes/puzzles-new.tsx"),
   route("puzzles/join", "routes/puzzles-join.tsx"),
   route("puzzles/:roomId", "routes/puzzle-tile.tsx"),
-  route("puzzles/:roomId/admin", "routes/puzzle-admin.tsx"),
+  route("puzzles/:roomId/admin/:step?/:mode?", "routes/puzzle-admin.tsx"),
   layout(
     "routes/dev/layout.tsx",
     prefix("dev", [

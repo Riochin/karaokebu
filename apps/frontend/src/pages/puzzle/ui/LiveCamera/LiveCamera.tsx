@@ -3,7 +3,7 @@ import { useActionState } from "react";
 import { CameraIcon, StopIcon } from "@phosphor-icons/react";
 
 import styles from "#/pages/puzzle/ui/LiveCamera/LiveCamera.module.css";
-import { Button, LiveStatus } from "#/shared/ui/index.ts";
+import { Button, LiveStatus, Spinner } from "#/shared/ui/index.ts";
 
 import type { PublishController, PublishSnapshot } from "#/features/publish-stream/index.ts";
 
@@ -25,33 +25,38 @@ export const LiveCamera = ({ publisher, publishing }: LiveCameraProps) => {
   return (
     <div className={styles.root}>
       {live ? (
-        <canvas ref={publisher.attachPreview} width={640} className={styles.preview} />
-      ) : (
-        <div className={styles.placeholder}>
-          <CameraIcon weight="bold" aria-hidden="true" />
-        </div>
-      )}
-      {live ? (
-        <Button
-          icon={<StopIcon weight="bold" aria-hidden="true" />}
-          onClick={() => {
-            publisher.stop();
-          }}
-        >
-          Turn off the camera
-        </Button>
-      ) : (
-        <form action={startAction}>
-          <input type="hidden" name="source" value="camera" />
+        <>
+          <canvas
+            ref={publisher.attachPreview}
+            width={640}
+            className={styles.preview}
+            aria-label="Camera preview"
+          />
           <Button
-            type="submit"
-            variant="primary"
-            pending={starting}
-            disabled={publishing.relayUrl === null}
-            icon={<CameraIcon weight="bold" aria-hidden="true" />}
+            icon={<StopIcon weight="bold" aria-hidden="true" />}
+            onClick={() => {
+              publisher.stop();
+            }}
           >
-            Turn on the camera
+            Turn off the camera
           </Button>
+        </>
+      ) : (
+        <form action={startAction} className={styles.form}>
+          <input type="hidden" name="source" value="camera" />
+          <button
+            type="submit"
+            className={styles.tile}
+            disabled={starting || publishing.relayUrl === null}
+            aria-busy={starting}
+          >
+            {starting ? (
+              <Spinner size="large" />
+            ) : (
+              <CameraIcon weight="duotone" aria-hidden="true" />
+            )}
+            <span className={styles.tileLabel}>Turn on the camera</span>
+          </button>
         </form>
       )}
       <LiveStatus className={styles.status}>

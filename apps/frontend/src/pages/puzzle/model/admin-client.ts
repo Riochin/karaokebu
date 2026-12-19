@@ -164,7 +164,7 @@ export const createAdminClient = (roomId: string) => {
           return `Upload failed (${res.status})`;
         }
         update({ uploads: { ...snapshot.uploads, [kind]: result.version } });
-        return "Uploaded";
+        return "";
       } catch (error) {
         console.warn("Failed to upload the puzzle media", error);
         return kind === "image" ? "Couldn't load the image" : "Couldn't load the video";
