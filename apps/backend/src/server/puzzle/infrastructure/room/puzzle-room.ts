@@ -111,6 +111,7 @@ export class PuzzleRoom extends DurableObject<PuzzleRoomEnv> {
     if (full) {
       server.close(CLOSE_CODE.full, "room is full");
     }
+    this.logConnections();
     return new Response(null, { status: 101, webSocket: client });
   }
 
@@ -446,6 +447,17 @@ export class PuzzleRoom extends DurableObject<PuzzleRoomEnv> {
       new LeaveTileUsecase(this.room(ws)).execute(attachment.id);
     }
     this.broadcast(ws);
+    this.logConnections(ws);
+  }
+
+  private logConnections(exclude?: WebSocket) {
+    const entry = {
+      event: "room_connections",
+      room: this.ctx.id.toString(),
+      sockets: this.openSockets(exclude).length,
+    };
+    // oxlint-disable-next-line no-console -- 接続数の記録は info レベルで出す
+    console.log(JSON.stringify(entry));
   }
 
   private connectedTileIds(exclude?: WebSocket) {
