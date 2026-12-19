@@ -12,8 +12,11 @@ import {
   extendLayout,
   generateLayout,
   isConnectedLayout,
+  layoutProblems,
   neighborsOf,
+  normalizeLayout,
   shrinkLayout,
+  snapPlacement,
   topsMeet,
 } from "#/layout.ts";
 
@@ -163,5 +166,63 @@ describe("extendLayout and shrinkLayout", () => {
     const withoutMiddle = shrinkLayout(aligned, specs, aligned[1].id);
     expect(withoutMiddle).toHaveLength(2);
     expect(isConnectedLayout(withoutMiddle, specs)).toBe(false);
+  });
+});
+
+const row = (bx: number, cx: number, dy = 0): Placement[] => [
+  { id: "a", rotation: 0, x: 0, y: dy },
+  { id: "b", rotation: 0, x: bx, y: dy },
+  { id: "c", rotation: 0, x: cx, y: dy },
+];
+
+describe("arranging by hand", () => {
+  const specs = new Map([
+    ["a", phone],
+    ["b", phone],
+    ["c", phone],
+  ]);
+  const w = phone.bodyWidthMm;
+
+  it("finds no problem in a touching row", () => {
+    expect(layoutProblems(row(w, 2 * w), specs)).toEqual(new Set());
+  });
+
+  it("marks both phones that overlap", () => {
+    expect(layoutProblems(row(w / 2, 2 * w + 10), specs)).toEqual(new Set(["a", "b", "c"]));
+    expect(layoutProblems(row(w / 2, w / 2 + w), specs)).toEqual(new Set(["a", "b"]));
+  });
+
+  it("marks the phones apart from the largest group", () => {
+    expect(layoutProblems(row(w, 3 * w), specs)).toEqual(new Set(["c"]));
+  });
+
+  it("snaps a phone onto a nearby side", () => {
+    const placements = row(w, 3 * w);
+    const snapped = snapPlacement({ id: "c", rotation: 0, x: 2 * w + 14, y: 3 }, placements, specs);
+    expect(snapped.x).toBeCloseTo(2 * w);
+    expect(snapped.y).toBe(3);
+  });
+
+  it("leaves a phone alone when nothing is near", () => {
+    const moving: Placement = { id: "c", rotation: 0, x: 2 * w + 30, y: 0 };
+    expect(snapPlacement(moving, row(w, 3 * w), specs)).toEqual(moving);
+  });
+
+  it("snaps a turned phone by its turned body", () => {
+    const placements = row(w, 3 * w);
+    const turned = snapPlacement(
+      { id: "c", rotation: 90, x: 1.5 * w + phone.bodyHeightMm / 2 + 4, y: 0 },
+      placements,
+      specs,
+    );
+    expect(turned.x).toBeCloseTo(1.5 * w + phone.bodyHeightMm / 2);
+  });
+
+  it("moves the layout back to the origin without changing its shape", () => {
+    const moved = normalizeLayout(row(w, 2 * w, -300), specs);
+    expect(moved[1].x - moved[0].x).toBeCloseTo(w);
+    expect(Math.min(...moved.map((p) => p.x - w / 2))).toBeGreaterThanOrEqual(0);
+    expect(Math.min(...moved.map((p) => p.x - w / 2))).toBeLessThan(1);
+    expect(isConnectedLayout(moved, specs)).toBe(true);
   });
 });

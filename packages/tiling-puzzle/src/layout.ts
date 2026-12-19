@@ -203,19 +203,92 @@ export const neighborsOf = (
   });
 };
 
-export const isConnectedLayout = (
+const reachableFrom = (
+  id: string,
   placements: readonly Placement[],
   specs: ReadonlyMap<string, TileSpec>,
 ) => {
-  const reached = new Set(placements.slice(0, 1).map((p) => p.id));
-  const queue = [...reached];
-  for (let id = queue.shift(); id !== undefined; id = queue.shift()) {
-    for (const neighbor of neighborsOf(id, placements, specs)) {
-      if (!reached.has(neighbor.id)) {
-        reached.add(neighbor.id);
-        queue.push(neighbor.id);
-      }
+  const reached = new Set([id]);
+  for (const member of reached) {
+    for (const neighbor of neighborsOf(member, placements, specs)) {
+      reached.add(neighbor.id);
     }
   }
-  return reached.size === placements.length;
+  return reached;
+};
+
+export const isConnectedLayout = (
+  placements: readonly Placement[],
+  specs: ReadonlyMap<string, TileSpec>,
+) =>
+  placements.length === 0 ||
+  reachableFrom(placements[0].id, placements, specs).size === placements.length;
+
+export const normalizeLayout = (
+  placements: readonly Placement[],
+  specs: ReadonlyMap<string, TileSpec>,
+): Placement[] => normalize(placedFrom(placements, specs));
+
+const groupsOf = (placements: readonly Placement[], specs: ReadonlyMap<string, TileSpec>) => {
+  const groups: string[][] = [];
+  for (const { id } of placements) {
+    if (groups.every((group) => !group.includes(id))) {
+      groups.push([...reachableFrom(id, placements, specs)]);
+    }
+  }
+  return groups;
+};
+
+export const layoutProblems = (
+  placements: readonly Placement[],
+  specs: ReadonlyMap<string, TileSpec>,
+): Set<string> => {
+  const placed = placedFrom(placements, specs);
+  const overlapping = placed.flatMap((a, i) =>
+    placed
+      .slice(i + 1)
+      .flatMap((b) => (rectsOverlap(a.rect, b.rect) ? [a.placement.id, b.placement.id] : [])),
+  );
+  const [, ...apart] = groupsOf(
+    placed.map((p) => p.placement),
+    specs,
+  ).toSorted((a, b) => b.length - a.length);
+  return new Set([...overlapping, ...apart.flat()]);
+};
+
+const SNAP_MM = 16;
+
+const nearest = (options: readonly number[]) =>
+  options.filter((d) => Math.abs(d) <= SNAP_MM).toSorted((a, b) => Math.abs(a) - Math.abs(b))[0] ??
+  0;
+
+export const snapPlacement = (
+  moving: Placement,
+  placements: readonly Placement[],
+  specs: ReadonlyMap<string, TileSpec>,
+): Placement => {
+  const spec = specs.get(moving.id);
+  if (!spec) {
+    return moving;
+  }
+  const rect = bodyRect(moving, spec);
+  const others = placedFrom(
+    placements.filter((p) => p.id !== moving.id),
+    specs,
+  ).map((p) => p.rect);
+  const dx = nearest(
+    others.flatMap((o) =>
+      o.y < rect.y + rect.height && rect.y < o.y + o.height
+        ? [o.x + o.width - rect.x, o.x - (rect.x + rect.width)]
+        : [],
+    ),
+  );
+  const dy = nearest(
+    others.flatMap((o) =>
+      o.x < rect.x + rect.width && rect.x < o.x + o.width
+        ? [o.y + o.height - rect.y, o.y - (rect.y + rect.height)]
+        : [],
+    ),
+  );
+  return { ...moving, x: moving.x + dx, y: moving.y + dy };
 };

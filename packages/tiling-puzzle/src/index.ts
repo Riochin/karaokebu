@@ -1,4 +1,4 @@
-export { CENTERED, dragCrops, planCrops, type CropTile, type Size, type TileCrop } from "#/crop.ts";
+export { planCrops, type CropTile, type Size, type TileCrop } from "#/crop.ts";
 export {
   bodyRect,
   EDGES,
@@ -21,8 +21,11 @@ export {
   extendLayout,
   generateLayout,
   isConnectedLayout,
+  layoutProblems,
   neighborsOf,
+  normalizeLayout,
   shrinkLayout,
+  snapPlacement,
   type LayoutTile,
 } from "#/layout.ts";
 export {

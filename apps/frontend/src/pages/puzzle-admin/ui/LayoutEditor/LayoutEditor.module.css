@@ -1,0 +1,92 @@
+.canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  touch-action: none;
+}
+
+.phone {
+  cursor: grab;
+}
+
+.phone[data-dragging] {
+  cursor: grabbing;
+}
+
+.body {
+  fill: var(--color-glass);
+  stroke: var(--color-ink);
+  stroke-width: 2;
+  vector-effect: non-scaling-stroke;
+}
+
+.view {
+  fill: none;
+  stroke: var(--color-accent);
+  stroke-width: 1.5;
+  vector-effect: non-scaling-stroke;
+}
+
+.marker {
+  stroke: var(--color-accent);
+  stroke-width: 3;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.phone[data-selected] .body {
+  stroke-width: 4;
+}
+
+.phone[data-problem] .body {
+  fill: var(--color-danger-veil);
+  stroke: var(--color-danger);
+}
+
+.phone[data-problem] .view,
+.phone[data-problem] .marker {
+  stroke: var(--color-danger);
+}
+
+.toolbar {
+  position: absolute;
+  bottom: 0.5rem;
+  left: 50%;
+  z-index: 1;
+  display: flex;
+  gap: 0.5rem;
+  translate: -50% 0;
+}
+
+.tool {
+  width: 3rem;
+  height: 3rem;
+  padding: 0;
+}
+
+.status {
+  position: absolute;
+  top: 0.5rem;
+  left: 0.5rem;
+  max-width: calc(100% - 1rem);
+  padding: 0.25rem 0.625rem;
+  font-size: 0.875rem;
+  line-height: 1.5;
+  background: var(--color-scrim);
+  border-radius: var(--radius-s);
+}
+
+@media (forced-colors: active) {
+  .body,
+  .view,
+  .marker {
+    stroke: CanvasText;
+  }
+
+  .phone[data-problem] .body {
+    stroke: Mark;
+    stroke-dasharray: 6 4;
+  }
+}

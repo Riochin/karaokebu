@@ -116,6 +116,11 @@ const openRoom = (env: Record<string, string> = {}) => {
   };
 };
 
+const sideBySide = (x: number) => [
+  { id: tileId(1), rotation: 0, x: 0, y: 0 },
+  { id: tileId(2), rotation: 0, x, y: 0 },
+];
+
 const start = { image: { id: "aurora", kind: "sample" }, mediaAspect: 1.6, type: "start" };
 
 describe("PuzzleRoom stream plan", () => {
@@ -238,6 +243,63 @@ describe("PuzzleRoom stream plan", () => {
       layoutVersion: 2,
       track: { name: `tile/${tileId(4)}` },
     });
+  });
+
+  it("lets the admin rearrange a live puzzle, starting it over and replanning", async () => {
+    const room = openRoom();
+    const admin = room.admin();
+    const publisher = room.publisher();
+    room.tile(1);
+    room.tile(2);
+    admin.send({ ...start, image: { kind: "live" } });
+    vi.setSystemTime(30_000);
+    const w = phone.spec.bodyWidthMm;
+    const row = [
+      { id: tileId(1), rotation: 0, x: 100, y: 100 },
+      { id: tileId(2), rotation: 0, x: 100 + w, y: 100 },
+    ];
+    admin.send({ placements: row, type: "arrange" });
+    await settle();
+    const state = admin.ws.last("state");
+    expect(state?.puzzle?.startedAt).toBe(30_000);
+    expect(state?.links).toEqual([]);
+    expect(state?.phase).toBe("playing");
+    const [a, b] = state?.puzzle?.placements ?? [];
+    expect(b.x - a.x).toBeCloseTo(w);
+    expect(b.y).toBe(a.y);
+    expect(publisher.ws.last("plan")?.layoutVersion).toBe(2);
+  });
+
+  it("refuses a rearranged layout with overlapping, apart or missing phones", async () => {
+    const room = openRoom();
+    const admin = room.admin();
+    room.tile(1);
+    room.tile(2);
+    admin.send({ ...start, image: { kind: "live" } });
+    const before = admin.ws.last("state")?.puzzle;
+    admin.send({ placements: sideBySide(20), type: "arrange" });
+    admin.send({ placements: sideBySide(200), type: "arrange" });
+    admin.send({ placements: sideBySide(phone.spec.bodyWidthMm).slice(0, 1), type: "arrange" });
+    await settle();
+    expect(admin.ws.last("state")?.puzzle).toEqual(before);
+  });
+
+  it("does not rearrange a picture puzzle", async () => {
+    const room = openRoom();
+    const admin = room.admin();
+    room.tile(1);
+    room.tile(2);
+    admin.send(start);
+    const before = admin.ws.last("state")?.puzzle;
+    admin.send({
+      placements: [
+        { id: tileId(1), rotation: 0, x: 0, y: 0 },
+        { id: tileId(2), rotation: 0, x: phone.spec.bodyWidthMm, y: 0 },
+      ],
+      type: "arrange",
+    });
+    await settle();
+    expect(admin.ws.last("state")?.puzzle).toEqual(before);
   });
 
   it("does not replan when nothing moves", async () => {
