@@ -86,7 +86,9 @@ export const openAudioCapture = async (
       });
     });
     tap.port.start();
-    await context.resume();
+    context.resume().catch((error: unknown) => {
+      console.warn("Could not start capturing the sound", error);
+    });
   } catch (error) {
     context.close().catch(() => {});
     throw error;
