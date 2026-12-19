@@ -18,7 +18,10 @@ export const action = async ({ request }: Route.ActionArgs) => {
   return redirect(`/puzzles/${roomId}`);
 };
 
-export const clientLoader = () => ({ scanner: createJoinScanner() });
+export const clientLoader = () => ({
+  numpad: window.matchMedia("(pointer: coarse)").matches,
+  scanner: createJoinScanner(),
+});
 
 clientLoader.hydrate = true as const;
 
@@ -27,7 +30,11 @@ export const shouldRevalidate = () => false;
 export const HydrateFallback = () => <LoadingScreen message="Getting ready to join…" />;
 
 const PuzzlesJoin = ({ actionData, loaderData }: Route.ComponentProps) => (
-  <PuzzleJoinPage scanner={loaderData.scanner} rejected={actionData?.rejected ?? false} />
+  <PuzzleJoinPage
+    scanner={loaderData.scanner}
+    numpad={loaderData.numpad}
+    rejected={actionData?.rejected ?? false}
+  />
 );
 
 export default PuzzlesJoin;

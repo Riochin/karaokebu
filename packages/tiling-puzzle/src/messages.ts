@@ -64,6 +64,7 @@ const clientMessageSchema = z.discriminatedUnion("type", [
   z.object({ image: imageChoiceSchema, type: z.literal("start") }),
   z.object({ type: z.literal("reset") }),
   z.object({ type: z.literal("enter") }),
+  z.object({ type: z.literal("ready") }),
   z.object({ id: z.uuid(), type: z.literal("remove") }),
   z.object({ stroke: pinchStrokeSchema, type: z.literal("pinch") }),
 ]);
@@ -94,7 +95,11 @@ export const streamPlanSchema = z.object({
     .max(PUZZLE_LIMITS.maxTiles),
 });
 
-const roomTileSchema = tileDeviceSchema.extend({ connected: z.boolean(), id: z.uuid() });
+const roomTileSchema = tileDeviceSchema.extend({
+  connected: z.boolean(),
+  id: z.uuid(),
+  ready: z.boolean(),
+});
 
 const pinchedEdgeSchema = z.object({ deviceId: z.uuid(), edge: z.enum(EDGES) });
 

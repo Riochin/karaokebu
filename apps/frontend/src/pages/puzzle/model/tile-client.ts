@@ -53,6 +53,7 @@ export type TileSnapshot = {
   device: TileDevice;
   mediaStatus: "none" | "loading" | "ready" | "error";
   fullscreen: "unsupported" | "on" | "off" | "standalone";
+  guided: boolean;
 };
 
 const modelHintSchema = z.object({ model: z.string().max(100).optional() });
@@ -62,6 +63,7 @@ const cardSchema = z.object({ mmPerPx: z.number().positive().max(2) });
 
 const IDENTITY_KEY = "karaokebu:puzzle-device";
 const CARD_KEY = "karaokebu:puzzle-card";
+const GUIDED_KEY = "karaokebu:puzzle-guided";
 const ENTER_DELAY_MS = 400;
 
 const readStored = <T>(storage: Storage, key: string, schema: z.ZodType<T>) => {
@@ -177,6 +179,7 @@ export const createTileClient = (roomId: string) => {
     detection: initialDetection,
     device: deviceFor(initialDetection),
     fullscreen: fullscreenState(),
+    guided: sessionStorage.getItem(GUIDED_KEY) === "1",
     mediaStatus: "none",
     state: null,
     status: "connecting",
@@ -187,6 +190,7 @@ export const createTileClient = (roomId: string) => {
     snapshot.status === "open" &&
     snapshot.fullscreen !== "off" &&
     snapshot.detection.size.sizeSource !== "estimate" &&
+    snapshot.guided &&
     snapshot.state !== null &&
     snapshot.state.puzzle !== null &&
     !snapshot.state.puzzle.placements.some((p) => p.id === identity.id);
@@ -300,6 +304,9 @@ export const createTileClient = (roomId: string) => {
           secret: identity.secret,
           type: "hello",
         });
+        if (snapshot.guided) {
+          puzzleSocket.send({ type: "ready" });
+        }
         clock.burst();
         acquireWakeLock();
       },
@@ -431,6 +438,11 @@ export const createTileClient = (roomId: string) => {
         .catch((error: unknown) => {
           console.warn("Fullscreen request failed", error);
         });
+    },
+    finishGuide: () => {
+      sessionStorage.setItem(GUIDED_KEY, "1");
+      socket?.send({ type: "ready" });
+      update({ guided: true });
     },
     getSnapshot: () => snapshot,
     subscribe: (listener: () => void) => {

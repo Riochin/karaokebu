@@ -60,7 +60,8 @@ export const PuzzleAdminPage = ({ roomId, joinUrl, client }: PuzzleAdminPageProp
   const canStart =
     admin.status === "open" &&
     connected.length >= PUZZLE_LIMITS.minTiles &&
-    connected.length <= PUZZLE_LIMITS.maxTiles;
+    connected.length <= PUZZLE_LIMITS.maxTiles &&
+    connected.every((t) => t.ready);
   const view =
     phase === "lobby"
       ? searchParams.get("step") === "picture" && canStart
@@ -173,6 +174,7 @@ export const PuzzleAdminPage = ({ roomId, joinUrl, client }: PuzzleAdminPageProp
                 type="submit"
                 variant={view === "solved" ? "primary" : "secondary"}
                 pending={starting}
+                disabled={!canStart}
                 icon={<ShuffleIcon weight="bold" aria-hidden="true" />}
               >
                 {view === "solved" ? "Play again" : "Shuffle and restart"}
@@ -191,6 +193,7 @@ export const PuzzleAdminPage = ({ roomId, joinUrl, client }: PuzzleAdminPageProp
           <div className={styles.joined}>
             <DeviceList
               tiles={connected}
+              statusOf={(tile) => (tile.ready ? "" : "Reading the guide")}
               onRemove={(id) => {
                 client.remove(id);
               }}
@@ -367,7 +370,13 @@ export const PuzzleAdminPage = ({ roomId, joinUrl, client }: PuzzleAdminPageProp
           <DeviceList
             tiles={state.tiles}
             statusOf={(tile) =>
-              placedIds.includes(tile.id) ? (tile.connected ? "" : "Offline") : "Waiting"
+              placedIds.includes(tile.id)
+                ? tile.connected
+                  ? ""
+                  : "Offline"
+                : tile.ready
+                  ? "Waiting"
+                  : "Reading the guide"
             }
             onRemove={(id) => {
               client.remove(id);

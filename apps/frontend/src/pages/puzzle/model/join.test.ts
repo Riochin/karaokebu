@@ -4,19 +4,19 @@ import { roomIdFromJoinText } from "#/pages/puzzle/model/join.ts";
 
 describe("roomIdFromJoinText", () => {
   it("reads the room from a join URL", () => {
-    expect(roomIdFromJoinText("https://example.com/puzzles/abcd")).toBe("abcd");
+    expect(roomIdFromJoinText("https://example.com/puzzles/0428")).toBe("0428");
   });
 
-  it("accepts a typed code with spaces and capital letters", () => {
-    expect(roomIdFromJoinText(" AB cd ")).toBe("abcd");
+  it("accepts a typed code with spaces", () => {
+    expect(roomIdFromJoinText(" 04 28 ")).toBe("0428");
   });
 
   it("rejects other URLs and malformed codes", () => {
-    expect(roomIdFromJoinText("https://example.com/puzzles/abcd/admin")).toBeNull();
+    expect(roomIdFromJoinText("https://example.com/puzzles/0428/admin")).toBeNull();
     expect(roomIdFromJoinText("https://example.com/songs")).toBeNull();
-    expect(roomIdFromJoinText("ab")).toBeNull();
-    expect(roomIdFromJoinText("ab1d")).toBeNull();
-    expect(roomIdFromJoinText("abcde")).toBeNull();
-    expect(roomIdFromJoinText("ab/cd")).toBeNull();
+    expect(roomIdFromJoinText("04")).toBeNull();
+    expect(roomIdFromJoinText("04a8")).toBeNull();
+    expect(roomIdFromJoinText("04289")).toBeNull();
+    expect(roomIdFromJoinText("04/28")).toBeNull();
   });
 });
