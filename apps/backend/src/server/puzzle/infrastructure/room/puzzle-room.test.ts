@@ -224,7 +224,10 @@ describe("PuzzleRoom stream plan", () => {
     room.tile(2);
     admin.send(start);
     tile.send({ device: { ...phone, label: "Other" }, type: "device" });
-    tile.send({ stroke: { edge: "left", endAt: 10_100, startAt: 10_000 }, type: "pinch" });
+    tile.send({
+      stroke: { edge: "left", endAt: 10_100, offsetMm: 0, startAt: 10_000 },
+      type: "pinch",
+    });
     expect(publisher.ws.received.filter((m) => m.type === "plan")).toHaveLength(2);
   });
 

@@ -313,6 +313,7 @@ export const PuzzleTilePage = ({ roomId, client }: PuzzleTilePageProps) => {
               apart: "Those two phones aren't neighbors",
               flipped: "A phone is facing the wrong way",
               linked: `Connected. ${judgement.remaining} to go`,
+              shifted: "Pinch at the same spot on both phones",
             }[ownResult.outcome]}
           {phase === "solved" && "Puzzle solved"}
         </VisuallyHidden>

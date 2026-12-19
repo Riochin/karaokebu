@@ -2,7 +2,7 @@ import { z } from "zod";
 
 const EDGES = ["top", "right", "bottom", "left"] as const;
 const ROTATIONS = [0, 90, 180, 270] as const;
-const PINCH_OUTCOMES = ["linked", "flipped", "apart", "alone"] as const;
+const PINCH_OUTCOMES = ["linked", "flipped", "shifted", "apart", "alone"] as const;
 
 export const PUZZLE_LIMITS = {
   imageBytes: 1_500_000,
@@ -57,7 +57,12 @@ const helloSchema = z.discriminatedUnion("role", [
   }),
 ]);
 
-const pinchStrokeSchema = z.object({ edge: z.enum(EDGES), endAt: time, startAt: time });
+const pinchStrokeSchema = z.object({
+  edge: z.enum(EDGES),
+  endAt: time,
+  offsetMm: z.number().min(-600).max(600),
+  startAt: time,
+});
 
 const clientMessageSchema = z.discriminatedUnion("type", [
   helloSchema,
