@@ -65,7 +65,10 @@ export const PuzzleAdminPage = ({
     { at: 0, message: "" },
   );
   const [startMessage, startAction, starting] = useActionState(
-    (_previous: string, form: FormData) => client.start(form),
+    async (_previous: string, form: FormData) => {
+      const message = await client.start(form, publishing.source);
+      return message;
+    },
     "",
   );
   const { state } = admin;
@@ -352,12 +355,14 @@ export const PuzzleAdminPage = ({
             </LiveStatus>
             {state.puzzle.image.kind === "live" && (
               <LiveSource
+                key={state.puzzle.startedAt}
+                crops={view === "solved" ? "shown" : "toggle"}
                 publisher={publisher}
                 publishing={publishing}
                 source={publishing.kind === "file" ? "file" : "camera"}
               />
             )}
-            {view === "solved" ? (
+            {state.puzzle.image.kind === "live" ? null : view === "solved" ? (
               <div className={styles.solution}>
                 <LayoutPreview
                   placements={state.puzzle.placements}

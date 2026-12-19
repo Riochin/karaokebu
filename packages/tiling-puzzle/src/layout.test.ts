@@ -1,6 +1,13 @@
 import { describe, expect, it } from "vitest";
 
-import { bodyRect, rectsOverlap, type Placement, type TileSpec } from "#/geometry.ts";
+import {
+  bodyRect,
+  rectsOverlap,
+  unionBounds,
+  viewRect,
+  type Placement,
+  type TileSpec,
+} from "#/geometry.ts";
 import {
   extendLayout,
   generateLayout,
@@ -42,7 +49,7 @@ describe("generateLayout", () => {
     for (let seed = 1; seed <= 20; seed++) {
       const tiles = tilesFor(count);
       const specs = new Map(tiles.map((t) => [t.id, t.spec]));
-      const placements = generateLayout(tiles, seeded(seed));
+      const placements = generateLayout(tiles, seeded(seed), 1);
       expect(placements).toHaveLength(count);
       const rects = placements.map((p) => bodyRect(p, specs.get(p.id) ?? phone));
       for (const [i, a] of rects.entries()) {
@@ -66,6 +73,25 @@ describe("generateLayout", () => {
       expect(placements.every((p) => Number.isInteger(p.x) && Number.isInteger(p.y))).toBe(true);
     }
   });
+
+  it.each([
+    { long: "width", mediaAspect: 16 / 9, short: "height" },
+    { long: "height", mediaAspect: 9 / 16, short: "width" },
+  ] as const)(
+    "turns the whole group so its $long follows the media's longer side",
+    ({ long, mediaAspect, short }) => {
+      for (let seed = 1; seed <= 40; seed++) {
+        const tiles = tilesFor(4);
+        const specs = new Map(tiles.map((t) => [t.id, t.spec]));
+        const bounds = unionBounds(
+          generateLayout(tiles, seeded(seed), mediaAspect).map((p) =>
+            viewRect(p, specs.get(p.id) ?? phone),
+          ),
+        );
+        expect(bounds[long]).toBeGreaterThanOrEqual(bounds[short]);
+      }
+    },
+  );
 });
 
 const placedOf = (placement: Placement, spec: TileSpec) => ({
@@ -94,7 +120,7 @@ describe("topsMeet", () => {
     for (let seed = 1; seed <= 40; seed++) {
       const tiles = tilesFor(8);
       const specs = new Map(tiles.map((t) => [t.id, t.spec]));
-      const placed = generateLayout(tiles, seeded(seed)).map((p) =>
+      const placed = generateLayout(tiles, seeded(seed), 1).map((p) =>
         placedOf(p, specs.get(p.id) ?? phone),
       );
       for (const [i, a] of placed.entries()) {
@@ -111,7 +137,7 @@ describe("extendLayout and shrinkLayout", () => {
     for (let seed = 1; seed <= 20; seed++) {
       const tiles = tilesFor(4);
       const specs = new Map(tiles.map((t) => [t.id, t.spec]));
-      const before = generateLayout(tiles.slice(0, 3), seeded(seed));
+      const before = generateLayout(tiles.slice(0, 3), seeded(seed), 1);
       const after = extendLayout({ placements: before, specs }, tiles[3], seeded(seed + 100));
       expect(after).toHaveLength(4);
       expect(isConnectedLayout(after, specs)).toBe(true);

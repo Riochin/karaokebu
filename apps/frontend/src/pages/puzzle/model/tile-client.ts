@@ -51,6 +51,7 @@ export type TileSnapshot = {
   device: TileDevice;
   mediaStatus: "none" | "loading" | "ready" | "error";
   fullscreen: "unsupported" | "on" | "off" | "standalone";
+  screenAngle: number;
   guided: boolean;
   helpOffered: boolean;
 };
@@ -184,6 +185,7 @@ export const createTileClient = (roomId: string) => {
     guided: sessionStorage.getItem(GUIDED_KEY) === "1",
     helpOffered: false,
     mediaStatus: "none",
+    screenAngle: currentScreen(initialDetection.size.mmPerPx).angle,
     state: null,
     status: "connecting",
     stream: null,
@@ -240,7 +242,12 @@ export const createTileClient = (roomId: string) => {
     const device = deviceFor(detection);
     // oxlint-disable-next-line no-console -- 参加者に見せない端末情報は開発者ツールで確かめる
     console.log("puzzle device", { detection, device, id: identity.id, roomId });
-    update({ detection, device, fullscreen: fullscreenState() });
+    update({
+      detection,
+      device,
+      fullscreen: fullscreenState(),
+      screenAngle: currentScreen(detection.size.mmPerPx).angle,
+    });
     socket?.send({ device, type: "device" });
   };
 

@@ -174,7 +174,7 @@ export class PuzzleRoom extends DurableObject<PuzzleRoomEnv> {
       }
       case "start": {
         if (attachment.role === "admin") {
-          this.start(message.image);
+          this.start(message);
         }
         return;
       }
@@ -346,7 +346,7 @@ export class PuzzleRoom extends DurableObject<PuzzleRoomEnv> {
     this.broadcast(ws);
   }
 
-  private start(image: Extract<PuzzleClientMessage, { type: "start" }>["image"]) {
+  private start({ image, mediaAspect }: Extract<PuzzleClientMessage, { type: "start" }>) {
     const connected = this.connectedTileIds();
     const tiles = this.roster().filter((t) => connected.has(t.id));
     const uploaded = image.kind === "upload" ? readImageMeta(this.ctx.storage.kv) : null;
@@ -366,9 +366,11 @@ export class PuzzleRoom extends DurableObject<PuzzleRoomEnv> {
       phase: "playing",
       puzzle: {
         image,
+        mediaAspect,
         placements: generateLayout(
           tiles.map((t) => ({ id: t.id, spec: t.device.spec })),
           Math.random,
+          mediaAspect,
         ),
         startedAt: Date.now(),
       },

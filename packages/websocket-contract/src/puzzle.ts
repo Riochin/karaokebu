@@ -41,6 +41,8 @@ export const imageChoiceSchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("live") }),
 ]);
 
+const mediaAspectSchema = z.number().min(0.1).max(10);
+
 const secretSchema = z.string().min(16).max(128);
 
 const helloSchema = z.discriminatedUnion("role", [
@@ -61,7 +63,7 @@ const clientMessageSchema = z.discriminatedUnion("type", [
   helloSchema,
   z.object({ device: tileDeviceSchema, type: z.literal("device") }),
   z.object({ t0: z.number(), type: z.literal("ping") }),
-  z.object({ image: imageChoiceSchema, type: z.literal("start") }),
+  z.object({ image: imageChoiceSchema, mediaAspect: mediaAspectSchema, type: z.literal("start") }),
   z.object({ type: z.literal("reset") }),
   z.object({ type: z.literal("enter") }),
   z.object({ type: z.literal("ready") }),
@@ -129,6 +131,7 @@ export const puzzleStateSchema = z.object({
   puzzle: z
     .object({
       image: imageChoiceSchema,
+      mediaAspect: mediaAspectSchema.default(16 / 10),
       placements: z.array(placementSchema).max(PUZZLE_LIMITS.maxTiles),
       startedAt: time,
     })

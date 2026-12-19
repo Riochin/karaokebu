@@ -3,6 +3,8 @@ import { useActionState } from "react";
 import {
   ArrowCounterClockwiseIcon,
   CameraIcon,
+  EyeIcon,
+  EyeSlashIcon,
   FilmStripIcon,
   PauseIcon,
   PlayIcon,
@@ -19,9 +21,10 @@ type LiveSourceProps = {
   publisher: PublishController;
   publishing: PublishSnapshot;
   source: "camera" | "file";
+  crops?: "toggle" | "shown";
 };
 
-export const LiveSource = ({ publisher, publishing, source }: LiveSourceProps) => {
+export const LiveSource = ({ publisher, publishing, source, crops }: LiveSourceProps) => {
   const [started, startAction, starting] = useActionState(
     async (_previous: { at: number; message: string }, form: FormData) => ({
       at: Date.now(),
@@ -35,12 +38,45 @@ export const LiveSource = ({ publisher, publishing, source }: LiveSourceProps) =
   return (
     <div className={styles.root}>
       {live && (
-        <canvas
-          ref={publisher.attachPreview}
-          width={640}
-          className={styles.preview}
-          aria-label={source === "camera" ? "Camera preview" : "Video preview"}
-        />
+        <div className={styles.stage}>
+          <canvas
+            ref={publisher.attachSourcePreview}
+            width={640}
+            className={styles.preview}
+            aria-label={source === "camera" ? "Camera preview" : "Video preview"}
+          />
+          {crops && publishing.source && publishing.tracks.length > 0 && (
+            <>
+              {crops === "toggle" && (
+                <label className={styles.cropsToggle}>
+                  <input
+                    type="checkbox"
+                    className={styles.input}
+                    aria-label="Show where each phone is"
+                  />
+                  <EyeIcon weight="bold" aria-hidden="true" className={styles.cropsOff} />
+                  <EyeSlashIcon weight="bold" aria-hidden="true" className={styles.cropsOn} />
+                </label>
+              )}
+              <svg
+                className={styles.crops}
+                viewBox={`0 0 ${publishing.source.width} ${publishing.source.height}`}
+                role="img"
+                aria-label={`Where the ${publishing.tracks.length} phones are in the video`}
+              >
+                {publishing.tracks.map(({ plan }) => (
+                  <rect
+                    key={plan.track}
+                    x={plan.source.x}
+                    y={plan.source.y}
+                    width={plan.source.width}
+                    height={plan.source.height}
+                  />
+                ))}
+              </svg>
+            </>
+          )}
+        </div>
       )}
       {live && (
         <div className={styles.controls}>
