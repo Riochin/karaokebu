@@ -21,8 +21,8 @@
 
 .pointer {
   position: fixed;
-  bottom: 5rem;
-  left: calc(62% - 0.75rem);
+  bottom: 0.5rem;
+  left: calc(63% - 0.75rem);
   width: 5rem;
   height: 7.5rem;
   overflow: visible;
