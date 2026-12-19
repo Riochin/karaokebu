@@ -181,3 +181,51 @@
 .stopClose {
   composes: close from "#/shared/ui/GlassDialog/GlassDialog.module.css";
 }
+
+.effects {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  padding: 0;
+  margin: 0;
+  border: 0;
+}
+
+.effectsLegend {
+  float: left;
+  padding: 0;
+  margin-right: 0.25rem;
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+
+.effect {
+  position: relative;
+  padding: 0.375rem 0.875rem;
+  font-size: 0.875rem;
+  cursor: pointer;
+  background: var(--color-well);
+  border-radius: 999px;
+}
+
+.effect:hover {
+  background: var(--color-glass);
+}
+
+.effect:has(input:checked) {
+  outline: 3px solid var(--color-accent);
+}
+
+.effect:has(input:focus-visible) {
+  outline: 3px solid var(--color-focus-ring);
+  outline-offset: 3px;
+}
+
+@media (forced-colors: active) {
+  .effect {
+    border: 1px solid CanvasText;
+  }
+}

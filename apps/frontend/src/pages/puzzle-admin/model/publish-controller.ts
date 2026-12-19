@@ -15,6 +15,11 @@ import {
 import { z } from "zod";
 
 import { socketUrl } from "#/entities/puzzle/index.ts";
+import {
+  createEffectStage,
+  VIDEO_EFFECTS,
+  type VideoEffect,
+} from "#/pages/puzzle-admin/model/effects.ts";
 import { openStreamPublisher } from "#/pages/puzzle-admin/model/stream-publisher.ts";
 import { createTileEncoders, type TileEncoders } from "#/pages/puzzle-admin/model/tile-encoders.ts";
 import { openVideoCapture, type VideoCapture } from "#/pages/puzzle-admin/model/video-capture.ts";
@@ -36,6 +41,7 @@ export type PublishSnapshot = {
   source: VideoCapture["size"] | null;
   kind: "camera" | "file" | null;
   paused: boolean;
+  effect: VideoEffect;
   crops: readonly TileCrop[];
   anchor: Vec;
 };
@@ -44,7 +50,12 @@ const FRAME_RATE = 60;
 
 const startFormSchema = z.object({ source: z.enum(["camera", "file"]) });
 
-type Session = { capture: VideoCapture; encoders: TileEncoders; stop: () => void };
+type Session = {
+  capture: VideoCapture;
+  encoders: TileEncoders;
+  output: () => CanvasImageSource;
+  stop: () => void;
+};
 
 const describeError = (error: unknown) =>
   error instanceof Error ? `${error.name}: ${error.message}` : String(error);
@@ -59,6 +70,7 @@ export const createPublishController = (roomId: string) => {
   const store = createStore<PublishSnapshot>({
     anchor: CENTERED,
     crops: [],
+    effect: "none",
     kind: null,
     message: "",
     paused: false,
@@ -170,6 +182,8 @@ export const createPublishController = (roomId: string) => {
       });
       cleanup.add(encoders.close);
 
+      const applyEffect = createEffectStage(capture.size);
+      let output: CanvasImageSource = capture.image;
       let lastGroup = -1;
       let lastCapturedAt = 0;
       const ticker = setInterval(() => {
@@ -178,13 +192,14 @@ export const createPublishController = (roomId: string) => {
         const group = Math.floor(capturedAt / STREAM_TIMING.groupMs);
         const keyFrame = group !== lastGroup;
         lastGroup = group;
-        encoders.encode({ capturedAt, image: capture.image, keyFrame });
+        output = applyEffect(capture.image, store.getSnapshot().effect);
+        encoders.encode({ capturedAt, image: output, keyFrame });
       }, 1000 / FRAME_RATE);
       cleanup.add(() => {
         clearInterval(ticker);
       });
 
-      session = { capture, encoders, stop: cleanup.run };
+      session = { capture, encoders, output: () => output, stop: cleanup.run };
       update({
         anchor: CENTERED,
         crops: [],
@@ -212,12 +227,12 @@ export const createPublishController = (roomId: string) => {
         if (!ctx || !session) {
           return;
         }
-        const { capture } = session;
+        const { capture, output } = session;
         const height = Math.round((capture.size.height * canvas.width) / capture.size.width);
         if (canvas.height !== height) {
           canvas.height = height;
         }
-        ctx.drawImage(capture.image, 0, 0, canvas.width, canvas.height);
+        ctx.drawImage(output(), 0, 0, canvas.width, canvas.height);
       });
       return () => {
         cancelAnimationFrame(frame);
@@ -232,6 +247,12 @@ export const createPublishController = (roomId: string) => {
     },
     restartPlayback: () => {
       session?.capture.playback.restart?.();
+    },
+    setEffect: (effect: string) => {
+      const next = VIDEO_EFFECTS.find((candidate) => candidate === effect);
+      if (next && next !== store.getSnapshot().effect) {
+        update({ effect: next });
+      }
     },
     start,
     stop: () => {
