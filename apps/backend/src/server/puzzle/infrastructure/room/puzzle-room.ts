@@ -372,7 +372,7 @@ export class PuzzleRoom extends DurableObject<PuzzleRoomEnv> {
         audience,
         expiresIn: RELAY_CAT_TTL_SECONDS,
         issuedAt: new Date(issuedAt),
-        issuer: "karaokebu",
+        issuer: "https://tidy.stream",
         key: await this.catKey,
         scopes: [
           {

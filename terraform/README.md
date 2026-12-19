@@ -74,7 +74,7 @@ CAT の設定は Terraform のプロバイダにまだないので、ダッシ�
    ```
 
 2. 秘密鍵を Worker の secret `MOQ_CAT_SIGNING_KEY` に入れる (PKCS#8 の PEM をそのまま)
-3. ダッシュボードの relay の「CAT 認可」で、発行者に `karaokebu`、検証キーに `cat.pub.pem` の中身を登録する
+3. ダッシュボードの relay の「CAT 認可」で、発行者に `https://tidy.stream`、検証キーに `cat.pub.pem` の中身を登録する
 4. タイルと管理画面でライブがつながることを確かめてから、「CAT 認可が必要」をオンにする
 
 `MOQ_CAT_SIGNING_KEY` か `MOQ_RELAY_ID` がない Worker は CAT を送らない。鍵を替えるときは、新しい公開鍵を今の鍵の横に足し、反映されてから secret を入れ替え、古い公開鍵を消す。relay を作り直したときは CAT の設定もやり直す。
