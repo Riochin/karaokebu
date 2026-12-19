@@ -58,6 +58,8 @@ relay のトークンは Terraform の外で、`scripts/issue-relay-tokens.sh` �
 - `MOQ_RELAY_SUBSCRIBE_TOKEN`: subscribe だけのトークン
 - `MOQ_RELAY_ID`: relay の ID。CAT の `aud` に入れる
 
+dev では、同じ値を Worker Previews の Base 設定 (これから作られる Preview が受け継ぐ) と、動いている Preview にも入れる。Preview は Worker 本体の secret を受け継がないので、relay を作り直したときにここを入れ直さないと、Preview だけ古い relay につなぎ続ける。CAT の署名鍵 `MOQ_CAT_SIGNING_KEY` はこのスクリプトでは入れないので、Base 設定にも手で入れておく。
+
 ## CAT 認可
 
 draft-18 の relay では、relay のトークンに加えて CAT (Common Access Token) でアクセスできる名前空間を絞る。PuzzleRoom が部屋ごとに publish 用 (配信する管理画面) と subscribe 用 (タイル) の 2 つを [moqt-cat](https://github.com/mono0218/moqt-cat-ts) で ES256 で署名して発行し、WebSocket で配る。範囲は `karaokebu/<部屋の番号>` の名前空間で、有効期限は 24 時間 (12 時間ごとに作り直す)。
