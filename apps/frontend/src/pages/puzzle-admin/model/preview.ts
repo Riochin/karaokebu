@@ -1,8 +1,36 @@
-import { bodyRect, type Placement, unionBounds, viewRect, worldEdge } from "tiling-puzzle";
+import {
+  bodyRect,
+  type Placement,
+  type Rect,
+  type TileCrop,
+  unionBounds,
+  viewRect,
+  worldEdge,
+} from "tiling-puzzle";
 
 import type { RoomTile } from "websocket-contract";
 
 const MARKER_INSET_MM = 4;
+
+const topEdgeLine = (rect: Rect, rotation: number, inset: number) => {
+  const left = rect.x + inset;
+  const right = rect.x + rect.width - inset;
+  const top = rect.y + inset;
+  const bottom = rect.y + rect.height - inset;
+  return {
+    bottom: { x1: left, x2: right, y1: bottom, y2: bottom },
+    left: { x1: left, x2: left, y1: top, y2: bottom },
+    right: { x1: right, x2: right, y1: top, y2: bottom },
+    top: { x1: left, x2: right, y1: top, y2: top },
+  }[worldEdge("top", rotation)];
+};
+
+export const cropMarks = (video: { width: number }, crops: readonly TileCrop[]) =>
+  crops.map(({ track, rotation, source }) => ({
+    marker: topEdgeLine(source, rotation, video.width * 0.012),
+    rect: source,
+    track,
+  }));
 
 export const previewShapes = (placements: readonly Placement[], tiles: readonly RoomTile[]) => {
   const shapes = placements.flatMap((placement) => {
@@ -12,16 +40,7 @@ export const previewShapes = (placements: readonly Placement[], tiles: readonly 
     }
     const body = bodyRect(placement, tile.spec);
     const view = viewRect(placement, tile.spec);
-    const left = body.x + MARKER_INSET_MM;
-    const right = body.x + body.width - MARKER_INSET_MM;
-    const top = body.y + MARKER_INSET_MM;
-    const bottom = body.y + body.height - MARKER_INSET_MM;
-    const marker = {
-      bottom: { x1: left, x2: right, y1: bottom, y2: bottom },
-      left: { x1: left, x2: left, y1: top, y2: bottom },
-      right: { x1: right, x2: right, y1: top, y2: bottom },
-      top: { x1: left, x2: right, y1: top, y2: top },
-    }[worldEdge("top", placement.rotation)];
+    const marker = topEdgeLine(body, placement.rotation, MARKER_INSET_MM);
     return [
       {
         body,

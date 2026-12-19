@@ -3,7 +3,7 @@ import { Form } from "react-router";
 
 import { mediaUrl, SAMPLE_IMAGES } from "#/entities/puzzle/index.ts";
 import styles from "#/pages/puzzle-admin/ui/PictureChoices/PictureChoices.module.css";
-import { Button, ClayBadge, Disclosure, VisuallyHidden } from "#/shared/ui/index.ts";
+import { ClayBadge, VisuallyHidden } from "#/shared/ui/index.ts";
 
 type PictureChoicesProps = {
   roomId: string;
@@ -68,24 +68,21 @@ export const PictureChoices = ({
         )}
       </fieldset>
     </Form>
-    <Disclosure
-      summary="Use your own image"
-      icon={<UploadSimpleIcon weight="bold" aria-hidden="true" />}
-      panelClassName={styles.uploadPanel}
-    >
-      <form action={uploadAction} className={styles.form}>
-        <label className={styles.field}>
-          Image to upload
-          <input type="file" name="file" accept="image/*" required />
-        </label>
-        <Button
-          type="submit"
-          pending={uploading}
-          icon={<UploadSimpleIcon weight="bold" aria-hidden="true" />}
-        >
-          Upload
-        </Button>
-      </form>
-    </Disclosure>
+    <form action={uploadAction}>
+      <label className={styles.upload} aria-busy={uploading}>
+        <input
+          className={styles.choiceInput}
+          type="file"
+          name="file"
+          accept="image/*"
+          disabled={uploading}
+          onChange={(event) => {
+            event.currentTarget.form?.requestSubmit();
+          }}
+        />
+        <UploadSimpleIcon weight="bold" aria-hidden="true" />
+        Use your own image
+      </label>
+    </form>
   </>
 );

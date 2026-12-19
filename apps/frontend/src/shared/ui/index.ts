@@ -2,7 +2,6 @@ export { BackButton } from "#/shared/ui/BackButton/index.ts";
 export { Button } from "#/shared/ui/Button/index.ts";
 export { ClayBadge } from "#/shared/ui/ClayBadge/index.ts";
 export { DrawnArrow } from "#/shared/ui/DrawnArrow/index.ts";
-export { Disclosure } from "#/shared/ui/Disclosure/index.ts";
 export { FluidBackdrop } from "#/shared/ui/FluidBackdrop/index.ts";
 export { Logo } from "#/shared/ui/Logo/index.ts";
 export { LoadingScreen } from "#/shared/ui/LoadingScreen/index.ts";
