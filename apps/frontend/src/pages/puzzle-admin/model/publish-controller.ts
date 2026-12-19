@@ -11,6 +11,7 @@ import { socketUrl } from "#/entities/puzzle/index.ts";
 import { openStreamPublisher } from "#/pages/puzzle-admin/model/stream-publisher.ts";
 import { createTileEncoders, type TileEncoders } from "#/pages/puzzle-admin/model/tile-encoders.ts";
 import { openVideoCapture, type VideoCapture } from "#/pages/puzzle-admin/model/video-capture.ts";
+import { createCleanup } from "#/shared/lib/cleanup.ts";
 import {
   createRealtimeSocket,
   createServerClock,
@@ -118,20 +119,11 @@ export const createPublishController = (roomId: string) => {
     }
     stop();
     update({ message: "", status: "starting" });
-    const cleanups: (() => void)[] = [];
-    const close = () => {
-      for (const cleanup of cleanups.toReversed()) {
-        try {
-          cleanup();
-        } catch (error) {
-          console.warn("Failed to clean up the publisher", error);
-        }
-      }
-    };
-    const isCurrent = () => session?.stop === close;
+    const cleanup = createCleanup("the publisher");
+    const isCurrent = () => session?.stop === cleanup.run;
     try {
       const capture = await openVideoCapture(source, FRAME_RATE);
-      cleanups.push(capture.stop);
+      cleanup.add(capture.stop);
 
       const publisher = await openStreamPublisher({
         onClosed: (error) => {
@@ -145,7 +137,7 @@ export const createPublishController = (roomId: string) => {
         streamId: roomId,
         url: new URL(relayUrl),
       });
-      cleanups.push(publisher.close);
+      cleanup.add(publisher.close);
 
       const encoders = createTileEncoders({
         frameRate: FRAME_RATE,
@@ -160,7 +152,7 @@ export const createPublishController = (roomId: string) => {
         },
         source: capture.size,
       });
-      cleanups.push(encoders.close);
+      cleanup.add(encoders.close);
 
       let lastGroup = -1;
       let lastCapturedAt = 0;
@@ -172,17 +164,17 @@ export const createPublishController = (roomId: string) => {
         lastGroup = group;
         encoders.encode({ capturedAt, image: capture.image, keyFrame });
       }, 1000 / FRAME_RATE);
-      cleanups.push(() => {
+      cleanup.add(() => {
         clearInterval(ticker);
       });
 
-      session = { capture, encoders, stop: close };
+      session = { capture, encoders, stop: cleanup.run };
       update({ crops: [], kind: source.kind, paused: false, source: capture.size, status: "live" });
       follow(session, store.getSnapshot().plan ?? EMPTY_STREAM_PLAN);
       return "";
     } catch (error) {
       console.error("Failed to start publishing", error);
-      close();
+      cleanup.run();
       update({ status: "failed" });
       return `Could not start the stream (${describeError(error)})`;
     }

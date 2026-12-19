@@ -1,5 +1,6 @@
 import * as Moq from "@moq/net";
 
+import { createCleanup } from "#/shared/lib/cleanup.ts";
 import { broadcastPath, encodeStreamFrame, RELAY_VERSIONS } from "#/shared/lib/moq/index.ts";
 
 import type { EncodedFrame } from "#/pages/puzzle-admin/model/tile-encoders.ts";
@@ -39,24 +40,11 @@ export const createGroupWriter = (track: TrackSink) => {
   };
 };
 
-const closeAll = (closers: (() => void)[]) => {
-  for (const closer of closers.toReversed()) {
-    try {
-      closer();
-    } catch (error) {
-      console.warn("Failed to close the relay track", error);
-    }
-  }
-};
-
 export const openStreamPublisher = async ({ url, streamId, onClosed }: StreamPublisherOptions) => {
-  const closers: (() => void)[] = [];
-  const close = () => {
-    closeAll(closers.splice(0));
-  };
+  const cleanup = createCleanup("the relay publisher");
   try {
     const origin = new Moq.Origin.Producer();
-    closers.push(() => {
+    cleanup.add(() => {
       origin.close();
     });
     const connection = await Moq.Connection.connect({
@@ -64,11 +52,11 @@ export const openStreamPublisher = async ({ url, streamId, onClosed }: StreamPub
       url,
       versions: RELAY_VERSIONS,
     });
-    closers.push(() => {
+    cleanup.add(() => {
       connection.close().catch(() => {});
     });
     const route = origin.route(Moq.Path.from(broadcastPath(streamId)));
-    closers.push(() => {
+    cleanup.add(() => {
       route.close();
     });
     const tracks = new Map<string, OpenTrack>();
@@ -77,23 +65,21 @@ export const openStreamPublisher = async ({ url, streamId, onClosed }: StreamPub
       tracks.delete(name);
       open?.close();
     };
-    closers.push(() => {
-      closeAll(
-        [...tracks.keys()].map((name) => () => {
-          closeTrack(name);
-        }),
-      );
+    cleanup.add(() => {
+      for (const name of tracks.keys()) {
+        closeTrack(name);
+      }
     });
     connection.closed.then(
       (error) => {
-        if (closers.length > 0) {
+        if (cleanup.isPending()) {
           onClosed(error);
         }
       },
       () => {},
     );
     return {
-      close,
+      close: cleanup.run,
       publish: (track: string, frame: EncodedFrame) => {
         tracks.get(track)?.writer.write({
           capturedAt: frame.capturedAt,
@@ -125,7 +111,7 @@ export const openStreamPublisher = async ({ url, streamId, onClosed }: StreamPub
       },
     };
   } catch (error) {
-    close();
+    cleanup.run();
     throw error;
   }
 };
