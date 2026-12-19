@@ -13,18 +13,18 @@ export const HowToPlay = ({ phones }: HowToPlayProps) => {
   const scenes = (
     phones === 2
       ? [
-          { mark: "cross", side: -1, y: 10 },
-          { mark: "cross", side: 1, y: -10 },
-          { mark: "cross", side: 1, y: -14 },
-          { mark: "circle", side: 1, y: 2 },
+          { mark: "cross", side: -1, y: 22 },
+          { mark: "cross", side: 1, y: 0 },
+          { mark: "cross", side: 1, y: -22 },
+          { mark: "check", side: 1, y: 22 },
         ]
       : [
-          { mark: "cross", side: 1, y: -10 },
-          { mark: "circle", side: 1, y: 2 },
-          { mark: "cross", side: -1, y: 10 },
-          { mark: "circle", side: -1, y: -2 },
+          { mark: "cross", side: 1, y: 0 },
+          { mark: "check", side: 1, y: 22 },
+          { mark: "cross", side: -1, y: 22 },
+          { mark: "check", side: -1, y: -22 },
         ]
-  ) satisfies { mark: "cross" | "circle"; side: number; y: number }[];
+  ) satisfies { mark: "cross" | "check"; side: number; y: number }[];
 
   return (
     <div className={phones === 2 ? styles.two : styles.three}>
@@ -35,18 +35,18 @@ export const HowToPlay = ({ phones }: HowToPlayProps) => {
             className={styles.mark}
             style={{ animationDelay: `${index * 3.5}s` }}
           >
-            <ClayBadge tone={scene.mark === "circle" ? "success" : "danger"} icon={scene.mark} />
+            <ClayBadge tone={scene.mark === "check" ? "success" : "danger"} icon={scene.mark} />
           </span>
         ))}
       </div>
       <svg
         className={styles.figure}
-        viewBox="-146 -60 292 124"
+        viewBox="-152 -60 304 124"
         role="img"
         aria-label={
           phones === 2
-            ? "A phone is put against another one at different sides and angles. A cross appears each time the picture doesn't line up, and a circle appears when it does."
-            : "Two phones are put against a third one, one after the other, at different sides and angles. Each phone gets a cross while its picture doesn't line up, and a circle when it does."
+            ? "A phone is put against another one at different sides and angles. A cross appears each time the picture doesn't line up, and a check mark appears when it does."
+            : "Two phones are put against a third one, one after the other, at different sides and angles. Each phone gets a cross while its picture doesn't line up, and a check mark when it does."
         }
       >
         <defs>
@@ -59,23 +59,45 @@ export const HowToPlay = ({ phones }: HowToPlayProps) => {
             <stop offset="1" className={styles.screenEnd} />
           </linearGradient>
         </defs>
-        {(phones === 2
-          ? [styles.first, styles.second]
-          : [styles.first, styles.second, styles.third]
-        ).map((phone) => (
-          <g key={phone} className={phone}>
-            <rect x={-28} y={-50} width={56} height={100} rx={11} fill={`url(#${bodyId})`} />
-            <rect x={-24} y={-46} width={48} height={92} rx={7} fill={`url(#${screenId})`} />
-            {phone === styles.first ? (
-              <>
-                <path className={styles.picture} d="M24 4a18 18 0 0 0 0 36z" />
-                {phones === 3 && <path className={styles.picture} d="M-24-40a18 18 0 0 1 0 36z" />}
-              </>
-            ) : (
-              <path className={styles.picture} d="M-18 46a18 18 0 0 1 36 0z" />
-            )}
-          </g>
-        ))}
+        {[
+          { className: styles.first, height: 100, width: 56 },
+          { className: styles.second, height: 86, width: 48 },
+          { className: styles.third, height: 108, width: 62 },
+        ]
+          .slice(0, phones)
+          .map((phone) => (
+            <g key={phone.className} className={phone.className}>
+              <rect
+                x={-phone.width / 2}
+                y={-phone.height / 2}
+                width={phone.width}
+                height={phone.height}
+                rx={11}
+                fill={`url(#${bodyId})`}
+              />
+              <rect
+                x={-phone.width / 2 + 4}
+                y={-phone.height / 2 + 4}
+                width={phone.width - 8}
+                height={phone.height - 8}
+                rx={7}
+                fill={`url(#${screenId})`}
+              />
+              {phone.className === styles.first ? (
+                <>
+                  <path className={styles.picture} d="M24 4a18 18 0 0 0 0 36z" />
+                  {phones === 3 && (
+                    <path className={styles.picture} d="M-24-40a18 18 0 0 1 0 36z" />
+                  )}
+                </>
+              ) : (
+                <path
+                  className={styles.picture}
+                  d={`M-18 ${phone.height / 2 - 4}a18 18 0 0 1 36 0z`}
+                />
+              )}
+            </g>
+          ))}
         {scenes.map((scene, index) =>
           [
             { from: 4, to: 18 },
