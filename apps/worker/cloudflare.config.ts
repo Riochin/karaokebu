@@ -19,5 +19,7 @@ export default defineConfig(() => ({
       Room: exports.durableObject({ state: "deleted" }),
     },
     name: isProduction ? "karaokebu" : "karaokebu-dev",
+    previewUrls: !isProduction,
+    workersDev: !isProduction,
   },
 }));
