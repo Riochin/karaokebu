@@ -28,6 +28,7 @@ import {
   BackButton,
   Button,
   ClayBadge,
+  VisuallyHidden,
   LiveStatus,
   QrCode,
   RollingNumber,
@@ -155,7 +156,7 @@ export const PuzzleAdminPage = ({
           </>
         }
         heading={
-          view === "gather" ? (
+          view === "solved" ? undefined : view === "gather" ? (
             <h1 aria-live="polite" aria-atomic="true">
               <RollingNumber value={connected.length} />{" "}
               {connected.length === 1 ? "phone" : "phones"} joined
@@ -171,7 +172,6 @@ export const PuzzleAdminPage = ({
                     video: "Choose a video",
                   }[mode ?? "picture"],
                   playing: "Line up & connect",
-                  solved: "Solved!",
                 }[view]
               }
             </h1>
@@ -376,6 +376,11 @@ export const PuzzleAdminPage = ({
 
         {(view === "playing" || view === "solved") && state?.puzzle && (
           <>
+            {view === "solved" && (
+              <VisuallyHidden>
+                <h1>Solved!</h1>
+              </VisuallyHidden>
+            )}
             {view === "solved" && <ClayBadge tone="success" icon="check" />}
             {view === "solved" && solvedSeconds !== null && (
               <p className={styles.progress}>
