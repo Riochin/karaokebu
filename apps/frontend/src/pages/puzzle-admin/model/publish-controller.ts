@@ -56,6 +56,7 @@ type Session = {
   capture: VideoCapture;
   encoders: TileEncoders;
   output: () => CanvasImageSource;
+  resumeSound: () => void;
   stop: () => void;
 };
 
@@ -224,7 +225,13 @@ export const createPublishController = (roomId: string) => {
         cleanup.add(audible.close);
       }
 
-      session = { capture, encoders, output: () => output, stop: cleanup.run };
+      session = {
+        capture,
+        encoders,
+        output: () => output,
+        resumeSound: audible?.resume ?? (() => {}),
+        stop: cleanup.run,
+      };
       update({
         anchor: CENTERED,
         crops: [],
@@ -335,6 +342,7 @@ export const createPublishController = (roomId: string) => {
     toggleSound: () => {
       const { sound } = store.getSnapshot();
       if (sound !== null) {
+        session?.resumeSound();
         update({ sound: !sound });
       }
     },

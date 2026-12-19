@@ -1,4 +1,4 @@
-import { ensureReady } from "@web-kits/audio";
+import { getDestination } from "@web-kits/audio";
 import { STREAM_TIMING } from "tiling-puzzle";
 
 import { STREAM_AUDIO, type AudioChunk } from "#/shared/lib/moq/index.ts";
@@ -7,7 +7,6 @@ const SCHEDULE = {
   aheadMs: 300,
   joinSeconds: 0.025,
   maxPending: 300,
-  retryMs: 2000,
   tickMs: 50,
 } as const;
 
@@ -41,12 +40,28 @@ const preferMediaPlayback = () => {
   }
 };
 
+const sharedContext = () => {
+  const { context } = getDestination();
+  return context instanceof AudioContext ? context : null;
+};
+
+const wakeSound = () => {
+  const context = sharedContext();
+  if (context && context.state !== "running") {
+    context.resume().catch((error: unknown) => {
+      console.warn("Could not play the sound of the video", error);
+    });
+  }
+};
+
 export const openAudioPlayout = (now: () => number) => {
   let pending: AudioChunk[] = [];
   let previousEnd: number | null = null;
-  let context: AudioContext | null = null;
-  let retryAt = 0;
   const playing = new Set<AudioBufferSourceNode>();
+  preferMediaPlayback();
+  for (const type of ["pointerdown", "touchend", "click"]) {
+    window.addEventListener(type, wakeSound, { capture: true });
+  }
 
   const playChunk = (output: AudioContext, chunk: AudioChunk, start: number) => {
     const buffer = output.createBuffer(1, chunk.samples.length, STREAM_AUDIO.sampleRate);
@@ -65,6 +80,7 @@ export const openAudioPlayout = (now: () => number) => {
   const timer = setInterval(() => {
     const serverNow = now();
     pending = pending.filter((chunk) => playAt(chunk) + STREAM_AUDIO.chunkMs > serverNow);
+    const context = pending.length > 0 ? sharedContext() : null;
     if (context?.state !== "running") {
       return;
     }
@@ -83,6 +99,9 @@ export const openAudioPlayout = (now: () => number) => {
   return {
     close: () => {
       clearInterval(timer);
+      for (const type of ["pointerdown", "touchend", "click"]) {
+        window.removeEventListener(type, wakeSound, { capture: true });
+      }
       for (const node of playing) {
         node.stop();
       }
@@ -90,18 +109,6 @@ export const openAudioPlayout = (now: () => number) => {
       pending = [];
     },
     push: (chunk: AudioChunk) => {
-      if (!context && performance.now() >= retryAt) {
-        retryAt = performance.now() + SCHEDULE.retryMs;
-        preferMediaPlayback();
-        ensureReady().then(
-          (ready) => {
-            context = ready;
-          },
-          (error: unknown) => {
-            console.warn("Could not play the sound of the video", error);
-          },
-        );
-      }
       pending = [...pending.filter((p) => p.capturedAt !== chunk.capturedAt), chunk]
         .toSorted((a, b) => a.capturedAt - b.capturedAt)
         .slice(-SCHEDULE.maxPending);
