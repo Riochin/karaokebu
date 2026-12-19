@@ -53,6 +53,7 @@ export type TileSnapshot = {
   mediaStatus: "none" | "loading" | "ready" | "error";
   fullscreen: "unsupported" | "on" | "off" | "standalone";
   guided: boolean;
+  helpOffered: boolean;
 };
 
 const modelHintSchema = z.object({ model: z.string().max(100).optional() });
@@ -64,6 +65,7 @@ const IDENTITY_KEY = "karaokebu:puzzle-device";
 const CARD_KEY = "karaokebu:puzzle-card";
 const GUIDED_KEY = "karaokebu:puzzle-guided";
 const ENTER_DELAY_MS = 400;
+const IDLE_BEFORE_HELP_MS = 20_000;
 
 const readStored = <T>(storage: Storage, key: string, schema: z.ZodType<T>) => {
   try {
@@ -156,6 +158,8 @@ export const createTileClient = (roomId: string) => {
   let media: { key: string; current: PuzzleMedia | null } | null = null;
   let stroke: { points: Vec[]; startAt: number } | null = null;
   let enterTimer: ReturnType<typeof setTimeout> | null = null;
+  const timers: { help?: ReturnType<typeof setTimeout> } = {};
+  let helpDismissed = false;
 
   const resolveDetection = () => {
     const info = screenInfo(model);
@@ -179,6 +183,7 @@ export const createTileClient = (roomId: string) => {
     device: deviceFor(initialDetection),
     fullscreen: fullscreenState(),
     guided: sessionStorage.getItem(GUIDED_KEY) === "1",
+    helpOffered: false,
     mediaStatus: "none",
     state: null,
     status: "connecting",
@@ -218,6 +223,18 @@ export const createTileClient = (roomId: string) => {
   };
 
   const serverNow = clock.now;
+
+  const restartHelpTimer = () => {
+    clearTimeout(timers.help);
+    if (snapshot.helpOffered) {
+      update({ helpOffered: false });
+    }
+    if (!helpDismissed) {
+      timers.help = setTimeout(() => {
+        update({ helpOffered: true });
+      }, IDLE_BEFORE_HELP_MS);
+    }
+  };
 
   const refreshDevice = () => {
     const detection = resolveDetection();
@@ -284,7 +301,11 @@ export const createTileClient = (roomId: string) => {
     }
     if (message.type === "state") {
       const { type: _type, ...state } = message;
+      const restarted = state.puzzle?.startedAt !== snapshot.state?.puzzle?.startedAt;
       update({ state });
+      if (restarted) {
+        restartHelpTimer();
+      }
       syncMedia();
     }
   };
@@ -356,6 +377,7 @@ export const createTileClient = (roomId: string) => {
       if (enterTimer !== null) {
         clearTimeout(enterTimer);
       }
+      clearTimeout(timers.help);
       document.removeEventListener("visibilitychange", acquireWakeLock);
       wakeLock?.release().catch(() => {});
     };
@@ -434,6 +456,10 @@ export const createTileClient = (roomId: string) => {
       refreshDevice();
     },
     deviceId: identity.id,
+    dismissHelp: () => {
+      helpDismissed = true;
+      restartHelpTimer();
+    },
     enterFullscreen: () => {
       document.documentElement
         .requestFullscreen({ navigationUI: "hide" })
@@ -466,6 +492,7 @@ export const createTileClient = (roomId: string) => {
         clientY,
       );
       if (phase === "down") {
+        restartHelpTimer();
         stroke = { points: [point], startAt: serverNow() };
         return;
       }

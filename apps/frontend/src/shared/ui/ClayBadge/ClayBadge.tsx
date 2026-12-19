@@ -1,21 +1,12 @@
-import {
-  ArrowsOutIcon,
-  ArrowsInLineHorizontalIcon,
-  CheckIcon,
-  CircleIcon,
-  DotsThreeIcon,
-  XIcon,
-} from "@phosphor-icons/react";
+import { ArrowsOutIcon, CheckIcon, DotsThreeIcon, XIcon } from "@phosphor-icons/react";
 
 import styles from "#/shared/ui/ClayBadge/ClayBadge.module.css";
 
 const ICONS = {
   check: CheckIcon,
-  circle: CircleIcon,
   cross: XIcon,
   dots: DotsThreeIcon,
   expand: ArrowsOutIcon,
-  pinch: ArrowsInLineHorizontalIcon,
 };
 
 type ClayBadgeProps = {
