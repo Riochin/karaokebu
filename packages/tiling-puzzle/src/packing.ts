@@ -2,13 +2,7 @@ import type { Size } from "#/crop.ts";
 
 export type PackedRect = { rotation: 0 | 90; x: number; y: number };
 
-export type Packing = { exact: boolean; height: number; rects: PackedRect[]; width: number };
-
-type Candidate = Omit<Packing, "exact">;
-
-type Constraint = readonly [from: number, to: number, weight: number];
-
-type Axis = { constraints: Constraint[]; extent: number[] };
+export type Packing = { height: number; rects: PackedRect[]; width: number };
 
 const isBetter = (a: Size, b: Size) => {
   const sideA = Math.max(a.width, a.height);
@@ -20,7 +14,7 @@ const shelfPack = (
   oriented: readonly Size[],
   turned: readonly boolean[],
   limit: number,
-): Candidate => {
+): Packing => {
   const rects = oriented.map((): PackedRect => ({ rotation: 0, x: 0, y: 0 }));
   const shelf = { height: 0, x: 0, y: 0 };
   let width = 0;
@@ -41,7 +35,7 @@ const shelfPack = (
   return { height: shelf.y + shelf.height, rects, width };
 };
 
-const greedyPacking = (sizes: readonly Size[]): Candidate =>
+const greedyPacking = (sizes: readonly Size[]): Packing =>
   [true, false]
     .flatMap((landscape) => {
       const turned = sizes.map(
@@ -63,129 +57,237 @@ const greedyPacking = (sizes: readonly Size[]): Candidate =>
     })
     .toSorted((a, b) => Number(isBetter(b, a)) - Number(isBetter(a, b)))[0];
 
-const leastCoordinates = (count: number, constraints: readonly Constraint[]) => {
-  const coordinates = Array.from({ length: count }, () => 0);
-  for (let pass = 0; pass <= count; pass++) {
-    let changed = false;
-    for (const [from, to, weight] of constraints) {
-      if (coordinates[from] + weight > coordinates[to]) {
-        coordinates[to] = coordinates[from] + weight;
-        changed = true;
-      }
+type SizeClass = { long: number; members: number[]; short: number };
+
+const MAX_STATES = 144;
+
+const closestPair = (classes: readonly SizeClass[]) =>
+  classes
+    .flatMap((a, i) =>
+      classes.slice(i + 1).map((b) => {
+        const long = Math.max(a.long, b.long);
+        const short = Math.max(a.short, b.short);
+        const addedArea =
+          a.members.length * (long * short - a.long * a.short) +
+          b.members.length * (long * short - b.long * b.short);
+        return {
+          addedArea,
+          merged: { long, members: [...a.members, ...b.members], short },
+          pair: [a, b],
+        };
+      }),
+    )
+    .toSorted((p, q) => p.addedArea - q.addedArea)[0];
+
+const classify = (sizes: readonly Size[]): SizeClass[] => {
+  const classes = sizes.map(({ height, width }, i): SizeClass => ({
+    long: Math.max(height, width),
+    members: [i],
+    short: Math.min(height, width),
+  }));
+  while (classes.length > 1) {
+    const { addedArea, merged, pair } = closestPair(classes);
+    let states = 1;
+    for (const { members } of classes) {
+      states *= members.length + 1;
     }
-    if (!changed) {
-      return coordinates;
+    if (addedArea > 0 && states <= MAX_STATES) {
+      break;
     }
+    for (const merging of pair) {
+      classes.splice(classes.indexOf(merging), 1);
+    }
+    classes.push(merged);
   }
-  return null;
+  return classes;
 };
 
-export const packRects = (sizes: readonly Size[], maxVisits: number): Packing => {
-  if (sizes.length === 0) {
-    return { exact: true, height: 0, rects: [], width: 0 };
-  }
-  const count = sizes.length;
-  const minContact = Math.min(...sizes.flatMap((size) => [size.width, size.height]));
-  const totalArea = sizes.reduce((sum, size) => sum + size.width * size.height, 0);
-  const lowerBound = Math.max(
-    Math.ceil(Math.sqrt(totalArea)),
-    ...sizes.map((size) => Math.max(size.width, size.height)),
-  );
+type Plan =
+  | { classIndex: number; kind: "device" }
+  | { kind: "row"; left: Plan; right: Plan; alignTop: boolean }
+  | { kind: "transposed"; plan: Plan };
 
-  const x: Axis = { constraints: [], extent: sizes.map((size) => size.width) };
-  const y: Axis = { constraints: [], extent: sizes.map((size) => size.height) };
-  const placed = [0];
-  const turned = sizes.map(() => false);
-  let best = greedyPacking(sizes);
-  let visited = 0;
+type Block = Size & {
+  bottomLeft: boolean;
+  bottomRight: boolean;
+  plan: Plan;
+  topLeft: boolean;
+  topRight: boolean;
+};
 
-  const search = (lastParentOrder: number, lastChild: number): void => {
-    if (visited >= maxVisits) {
-      return;
-    }
-    visited++;
-    const xs = leastCoordinates(count, x.constraints);
-    const ys = xs && leastCoordinates(count, y.constraints);
-    if (!xs || !ys) {
-      return;
-    }
-    const width = Math.max(...placed.map((i) => xs[i] + x.extent[i]));
-    const height = Math.max(...placed.map((i) => ys[i] + y.extent[i]));
-    const side = Math.max(width, height, lowerBound);
-    const bestSide = Math.max(best.width, best.height);
-    if (
-      side > bestSide ||
-      (side === bestSide && Math.max(width * height, totalArea) >= best.width * best.height)
-    ) {
-      return;
-    }
+const transposeBlock = (block: Block): Block => ({
+  ...block,
+  bottomRight: block.topLeft,
+  height: block.width,
+  plan: { kind: "transposed", plan: block.plan },
+  topLeft: block.bottomRight,
+  width: block.height,
+});
 
-    for (const [order, a] of placed.entries()) {
-      for (const b of placed.slice(order + 1)) {
-        if (
-          xs[a] < xs[b] + x.extent[b] &&
-          xs[b] < xs[a] + x.extent[a] &&
-          ys[a] < ys[b] + y.extent[b] &&
-          ys[b] < ys[a] + y.extent[a]
-        ) {
-          for (const [axis, before, after] of [
-            [x, a, b],
-            [x, b, a],
-            [y, a, b],
-            [y, b, a],
-          ] as const) {
-            axis.constraints.push([before, after, axis.extent[before]]);
-            search(lastParentOrder, lastChild);
-            axis.constraints.pop();
-          }
-          return;
-        }
-      }
-    }
-
-    if (placed.length === count) {
-      best = {
-        height,
-        rects: sizes.map((_, i) => ({ rotation: turned[i] ? 90 : 0, x: xs[i], y: ys[i] })),
-        width,
-      };
-      return;
-    }
-
-    for (let parentOrder = lastParentOrder; parentOrder < placed.length; parentOrder++) {
-      const parent = placed[parentOrder];
-      const firstChild = parentOrder === lastParentOrder ? lastChild + 1 : 0;
-      for (const child of [...sizes.keys()].filter((i) => i >= firstChild && !placed.includes(i))) {
-        const size = sizes[child];
-        placed.push(child);
-        for (const turn of size.width === size.height ? [false] : [false, true]) {
-          turned[child] = turn;
-          x.extent[child] = turn ? size.height : size.width;
-          y.extent[child] = turn ? size.width : size.height;
-          for (const [along, across, before, after] of [
-            [x, y, parent, child],
-            [x, y, child, parent],
-            [y, x, parent, child],
-            [y, x, child, parent],
-          ] as const) {
-            along.constraints.push(
-              [before, after, along.extent[before]],
-              [after, before, -along.extent[before]],
-            );
-            across.constraints.push(
-              [before, after, minContact - across.extent[after]],
-              [after, before, minContact - across.extent[before]],
-            );
-            search(parentOrder, child);
-            along.constraints.length -= 2;
-            across.constraints.length -= 2;
-          }
-        }
-        placed.pop();
-      }
-    }
+const joinBlocks = (left: Block, right: Block, alignTop: boolean): Block => {
+  const height = Math.max(left.height, right.height);
+  const leftSpans = left.height === height;
+  const rightSpans = right.height === height;
+  return {
+    bottomLeft: left.bottomLeft && (leftSpans || !alignTop),
+    bottomRight: right.bottomRight && (rightSpans || !alignTop),
+    height,
+    plan: { alignTop, kind: "row", left: left.plan, right: right.plan },
+    topLeft: left.topLeft && (leftSpans || alignTop),
+    topRight: right.topRight && (rightSpans || alignTop),
+    width: left.width + right.width,
   };
+};
 
-  search(0, 0);
-  return { ...best, exact: visited < maxVisits };
+const covers = (a: Block, b: Block) =>
+  a.width <= b.width &&
+  a.height <= b.height &&
+  (a.bottomLeft || !b.bottomLeft) &&
+  (a.bottomRight || !b.bottomRight) &&
+  (a.topLeft || !b.topLeft) &&
+  (a.topRight || !b.topRight);
+
+const keepBlock = (kept: readonly Block[], block: Block) =>
+  kept.some((other) => covers(other, block))
+    ? kept
+    : [...kept.filter((other) => !covers(block, other)), block];
+
+const joinsOf = (left: Block, right: Block, maxSide: number): Block[] =>
+  left.width + right.width > maxSide
+    ? []
+    : [
+        ...(left.bottomRight && right.bottomLeft ? [joinBlocks(left, right, false)] : []),
+        ...(left.topRight && right.topLeft ? [joinBlocks(left, right, true)] : []),
+      ];
+
+const blocksOfAll = (classes: readonly SizeClass[], maxSide: number): readonly Block[] => {
+  let states: number[][] = [[]];
+  for (const { members } of classes) {
+    states = states.flatMap((counts) =>
+      Array.from({ length: members.length + 1 }, (_, count) => [...counts, count]),
+    );
+  }
+  const blocks = new Map<string, readonly Block[]>();
+  let kept: readonly Block[] = [];
+  for (const [state, counts] of states.entries()) {
+    kept = [];
+    if (counts.reduce((sum, count) => sum + count, 0) === 1) {
+      const classIndex = counts.indexOf(1);
+      const device: Block = {
+        bottomLeft: true,
+        bottomRight: true,
+        height: classes[classIndex].long,
+        plan: { classIndex, kind: "device" },
+        topLeft: true,
+        topRight: true,
+        width: classes[classIndex].short,
+      };
+      kept = keepBlock([device], transposeBlock(device));
+    }
+    for (const part of states.slice(1, state)) {
+      const rights = blocks.get(counts.map((count, i) => count - part[i]).join(",")) ?? [];
+      const lefts = rights.length > 0 ? (blocks.get(part.join(",")) ?? []) : [];
+      for (const block of lefts.flatMap((left) =>
+        rights.flatMap((right) => joinsOf(left, right, maxSide)),
+      )) {
+        kept = keepBlock(keepBlock(kept, block), transposeBlock(block));
+      }
+    }
+    blocks.set(counts.join(","), kept);
+  }
+  return kept;
+};
+
+type Cell = Size & { index: number; x: number; y: number };
+
+type Arrangement = Size & { cells: Cell[] };
+
+const arrange = (plan: Plan, sizes: readonly Size[], waiting: readonly number[][]): Arrangement => {
+  if (plan.kind === "device") {
+    const index = waiting[plan.classIndex].pop() ?? 0;
+    const height = Math.max(sizes[index].height, sizes[index].width);
+    const width = Math.min(sizes[index].height, sizes[index].width);
+    return { cells: [{ height, index, width, x: 0, y: 0 }], height, width };
+  }
+  if (plan.kind === "transposed") {
+    const { cells, height, width } = arrange(plan.plan, sizes, waiting);
+    return {
+      cells: cells.map((cell) => ({
+        height: cell.width,
+        index: cell.index,
+        width: cell.height,
+        x: cell.y,
+        y: cell.x,
+      })),
+      height: width,
+      width: height,
+    };
+  }
+  const left = arrange(plan.left, sizes, waiting);
+  const right = arrange(plan.right, sizes, waiting);
+  const height = Math.max(left.height, right.height);
+  const shift = (block: Arrangement, offset: number) =>
+    block.cells.map((cell): Cell => ({
+      height: cell.height,
+      index: cell.index,
+      width: cell.width,
+      x: cell.x + offset,
+      y: cell.y + (plan.alignTop ? height - block.height : 0),
+    }));
+  return {
+    cells: [...shift(left, 0), ...shift(right, left.width)],
+    height,
+    width: left.width + right.width,
+  };
+};
+
+const isConnected = (cells: readonly Cell[], minContact: number) => {
+  const reached = new Set(cells.slice(0, 1));
+  for (const a of reached) {
+    for (const b of cells) {
+      const sharedX = Math.min(a.x + a.width, b.x + b.width) - Math.max(a.x, b.x);
+      const sharedY = Math.min(a.y + a.height, b.y + b.height) - Math.max(a.y, b.y);
+      if (Math.min(sharedX, sharedY) === 0 && Math.max(sharedX, sharedY) >= minContact) {
+        reached.add(b);
+      }
+    }
+  }
+  return reached.size === cells.length;
+};
+
+export const packRects = (sizes: readonly Size[]): Packing => {
+  if (sizes.length === 0) {
+    return { height: 0, rects: [], width: 0 };
+  }
+  const minContact = Math.min(...sizes.flatMap((size) => [size.width, size.height]));
+  const classes = classify(sizes);
+  const limit = greedyPacking(
+    classes.flatMap(({ long, members, short }) =>
+      members.map(() => ({ height: long, width: short })),
+    ),
+  );
+  const packings = blocksOfAll(classes, Math.max(limit.width, limit.height)).flatMap(
+    ({ plan }): Packing[] => {
+      const { cells, height, width } = arrange(
+        plan,
+        sizes,
+        classes.map(({ members }) => members.toReversed()),
+      );
+      const rects = cells
+        .toSorted((a, b) => a.index - b.index)
+        .map((cell): PackedRect => ({
+          rotation: cell.width === sizes[cell.index].width ? 0 : 90,
+          x: cell.x,
+          y: cell.y,
+        }));
+      return isConnected(cells, minContact) ? [{ height, rects, width }] : [];
+    },
+  );
+  let best = greedyPacking(sizes);
+  for (const packing of packings) {
+    if (isBetter(packing, best)) {
+      best = packing;
+    }
+  }
+  return best;
 };

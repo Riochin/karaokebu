@@ -118,14 +118,12 @@ const placeTiles = (
   return normalize(placed);
 };
 
-const SEARCH_VISITS = 20_000;
-
 const packTiles = (tiles: readonly LayoutTile[], random: () => number): Placement[] | null => {
   const cells = tiles.map(({ spec }) => ({
     height: Math.ceil(spec.bodyHeightMm),
     width: Math.ceil(spec.bodyWidthMm),
   }));
-  const { rects } = packRects(cells, SEARCH_VISITS);
+  const { rects } = packRects(cells);
   const combinations = 2 ** tiles.length;
   const first = Math.floor(random() * combinations);
   for (let step = 0; step < combinations; step++) {

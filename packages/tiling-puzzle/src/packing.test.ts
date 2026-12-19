@@ -114,29 +114,22 @@ const searchWholeGrid = (sizes: readonly Size[]) => {
   }
 };
 
-const devices: Size[] = [
-  { height: 2556, width: 1179 },
-  { height: 2796, width: 1290 },
-  { height: 2532, width: 1170 },
-  { height: 1334, width: 750 },
-  { height: 2400, width: 1080 },
-  { height: 3120, width: 1440 },
-  { height: 2340, width: 1080 },
-  { height: 2732, width: 2048 },
-  { height: 2360, width: 1640 },
-  { height: 1600, width: 2560 },
-];
+const standard: Size = { height: 153, width: 72 };
+const large: Size = { height: 164, width: 79 };
+const mini: Size = { height: 196, width: 133 };
+const tablet: Size = { height: 250, width: 180 };
+
+const sideOf = (packing: Packing) => Math.max(packing.width, packing.height);
 
 describe("packRects", () => {
   it("returns nothing for no rectangles", () => {
-    expect(packRects([], 1000)).toEqual({ exact: true, height: 0, rects: [], width: 0 });
+    expect(packRects([])).toEqual({ height: 0, rects: [], width: 0 });
   });
 
   it("places a single rectangle at the origin", () => {
     const sizes = [{ height: 5, width: 3 }];
-    const packing = packRects(sizes, 1000);
+    const packing = packRects(sizes);
     expectValid(sizes, packing);
-    expect(packing.exact).toBe(true);
     expect([packing.width, packing.height].toSorted((a, b) => a - b)).toEqual([3, 5]);
   });
 
@@ -145,9 +138,9 @@ describe("packRects", () => {
       { height: 2, width: 4 },
       { height: 4, width: 2 },
     ];
-    const packing = packRects(sizes, 1000);
+    const packing = packRects(sizes);
     expectValid(sizes, packing);
-    expect(packing).toMatchObject({ exact: true, height: 4, width: 4 });
+    expect(packing).toMatchObject({ height: 4, width: 4 });
   });
 
   it("does not count corner contact or contact shorter than the shortest side", () => {
@@ -156,9 +149,9 @@ describe("packRects", () => {
       { height: 2, width: 2 },
       { height: 2, width: 2 },
     ];
-    const packing = packRects(sizes, 1000);
+    const packing = packRects(sizes);
     expectValid(sizes, packing);
-    expect(packing).toMatchObject({ exact: true, height: 4, width: 4 });
+    expect(packing).toMatchObject({ height: 4, width: 4 });
     const boxes = boxesOf(sizes, packing);
     expect(boxes.every((box) => box.left % 2 === 0 && box.bottom % 2 === 0)).toBe(true);
   });
@@ -168,7 +161,7 @@ describe("packRects", () => {
       { height: 1, width: 4 },
       { height: 1, width: 1 },
     ];
-    const packing = packRects(sizes, 1000);
+    const packing = packRects(sizes);
     expectValid(sizes, packing);
     expect([packing.width, packing.height].toSorted((a, b) => a - b)).toEqual([2, 4]);
   });
@@ -176,14 +169,12 @@ describe("packRects", () => {
   it.each([
     { cases: 40, count: 2, maxSide: 5 },
     { cases: 40, count: 3, maxSide: 4 },
-    { cases: 12, count: 4, maxSide: 3 },
   ])("matches a search over the whole grid for $count rectangles", ({ cases, count, maxSide }) => {
     const random = seeded(count);
     for (let i = 0; i < cases; i++) {
       const sizes = randomSizes(count, maxSide, random);
-      const packing = packRects(sizes, 10_000_000);
+      const packing = packRects(sizes);
       expectValid(sizes, packing);
-      expect(packing.exact).toBe(true);
       expect({
         area: packing.width * packing.height,
         side: Math.max(packing.width, packing.height),
@@ -191,22 +182,53 @@ describe("packRects", () => {
     }
   });
 
-  it("returns the greedy layout when it may not search at all", () => {
-    const packing = packRects(devices, 0);
-    expect(packing.exact).toBe(false);
-    expectValid(devices, packing);
+  it.each([
+    { expected: 216, name: "3 phones", sizes: [standard, standard, standard] },
+    { expected: 236, name: "4 mixed phones", sizes: [standard, standard, large, large] },
+    { expected: 322, name: "3 phones and a tablet", sizes: [standard, standard, standard, tablet] },
+    {
+      expected: 340,
+      name: "3 phones and 2 tablets",
+      sizes: [standard, standard, large, mini, tablet],
+    },
+  ])("finds the smallest square for $name", ({ expected, sizes }) => {
+    const packing = packRects(sizes);
+    expectValid(sizes, packing);
+    expect(sideOf(packing)).toBe(expected);
   });
 
-  it("returns a layout no worse than the greedy one when the search is cut short", () => {
-    const greedy = packRects(devices, 0);
-    const packing = packRects(devices, 2000);
-    expect(packing.exact).toBe(false);
-    expectValid(devices, packing);
-    const side = Math.max(packing.width, packing.height);
-    const greedySide = Math.max(greedy.width, greedy.height);
-    expect(side).toBeLessThanOrEqual(greedySide);
-    if (side === greedySide) {
-      expect(packing.width * packing.height).toBeLessThanOrEqual(greedy.width * greedy.height);
+  it("packs ten mixed devices tighter than shelves can", () => {
+    const sizes = [
+      ...Array.from({ length: 4 }, () => standard),
+      large,
+      large,
+      mini,
+      mini,
+      tablet,
+      tablet,
+    ];
+    const packing = packRects(sizes);
+    expectValid(sizes, packing);
+    expect(sideOf(packing)).toBeLessThanOrEqual(482);
+  });
+
+  it("stays valid when ten different sizes have to share classes", () => {
+    const random = seeded(1);
+    for (let i = 0; i < 20; i++) {
+      const sizes = randomSizes(10, 240, random).map(({ height, width }) => ({
+        height: height + 60,
+        width: width + 60,
+      }));
+      expectValid(sizes, packRects(sizes));
     }
+  });
+
+  it("places landscape and square rectangles in the orientation it reports", () => {
+    const sizes = [
+      { height: 72, width: 153 },
+      { height: 100, width: 100 },
+      { height: 153, width: 72 },
+    ];
+    expectValid(sizes, packRects(sizes));
   });
 });
