@@ -27,6 +27,7 @@ export const DeviceList = ({ tiles, statusOf, onRemove }: DeviceListProps) => (
             }}
           >
             <TrashIcon className={styles.removeIcon} weight="bold" aria-hidden="true" />
+            <TrashIcon className={styles.removeIconHover} weight="fill" aria-hidden="true" />
           </button>
         </li>
       );

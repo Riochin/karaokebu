@@ -6,6 +6,7 @@
   width: 100vw;
   height: 100lvh;
   background: var(--gradient-fluid);
+  view-transition-name: backdrop;
 }
 
 .ink {
@@ -14,6 +15,8 @@
   background-clip: text;
   background-blend-mode: soft-light;
   mix-blend-mode: color-dodge;
+  view-transition-name: match-element;
+  view-transition-class: var(--ink-transition-class, none);
 }
 
 @media (prefers-contrast: more), (forced-colors: active) {

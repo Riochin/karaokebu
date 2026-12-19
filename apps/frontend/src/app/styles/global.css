@@ -27,6 +27,7 @@ body::before {
   background-image: var(--texture-grain);
   mix-blend-mode: overlay;
   opacity: 0.4;
+  view-transition-name: grain;
 }
 
 @media (forced-colors: active) {
@@ -40,22 +41,39 @@ body::before {
   }
 }
 
-::view-transition-old(.screenExit) {
+/* stylelint-disable selector-no-unmatchable -- 片方の状態だけ撮影された要素に当てる */
+::view-transition-old(.screenExit),
+::view-transition-old(.ink):only-child {
   animation: 0.3s ease-in-out both screen-out;
 }
 
-::view-transition-new(.screenEnter) {
+::view-transition-new(.screenEnter),
+::view-transition-new(.ink):only-child {
   animation: 0.3s ease-in-out both screen-in;
 }
 
-[data-direction="back"]::view-transition-old(.screenExit) {
+[data-direction="back"]::view-transition-old(.screenExit),
+[data-direction="back"]::view-transition-old(.ink):only-child {
   animation-name: screen-in;
   animation-direction: reverse;
 }
 
-[data-direction="back"]::view-transition-new(.screenEnter) {
+[data-direction="back"]::view-transition-new(.screenEnter),
+[data-direction="back"]::view-transition-new(.ink):only-child {
   animation-name: screen-out;
   animation-direction: reverse;
+}
+
+/* stylelint-enable selector-no-unmatchable */
+
+::view-transition-old(backdrop),
+::view-transition-old(grain) {
+  display: none;
+}
+
+::view-transition-new(backdrop),
+::view-transition-new(grain) {
+  animation: none;
 }
 
 ::view-transition-group(.logoShare) {

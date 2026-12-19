@@ -8,7 +8,6 @@ import { CARD_SHORT_SIDE_MM } from "#/pages/puzzle-tile/model/device-catalog.ts"
 import { CardCalibration } from "#/pages/puzzle-tile/ui/CardCalibration/index.ts";
 import styles from "#/pages/puzzle-tile/ui/PuzzleTilePage/PuzzleTilePage.module.css";
 import { APP_NAME } from "#/shared/config/index.ts";
-import motion from "#/shared/styles/icon-motion.module.css";
 import {
   BackButton,
   Button,
@@ -87,7 +86,7 @@ export const PuzzleTilePage = ({ roomId, client }: PuzzleTilePageProps) => {
             step === "fullscreen" ? (
               <Button
                 variant="primary"
-                icon={<ArrowsOutIcon className={motion.pop} weight="bold" aria-hidden="true" />}
+                icon={<ArrowsOutIcon weight="bold" aria-hidden="true" />}
                 onClick={() => {
                   client.enterFullscreen();
                 }}
@@ -99,7 +98,7 @@ export const PuzzleTilePage = ({ roomId, client }: PuzzleTilePageProps) => {
                 type="submit"
                 form={calibrationFormId}
                 variant="primary"
-                icon={<CheckIcon className={motion.pop} weight="bold" aria-hidden="true" />}
+                icon={<CheckIcon weight="bold" aria-hidden="true" />}
               >
                 Done
               </Button>
@@ -107,7 +106,7 @@ export const PuzzleTilePage = ({ roomId, client }: PuzzleTilePageProps) => {
               step === "guide" && (
                 <Button
                   variant="primary"
-                  icon={<CheckIcon className={motion.pop} weight="bold" aria-hidden="true" />}
+                  icon={<CheckIcon weight="bold" aria-hidden="true" />}
                   onClick={() => {
                     client.finishGuide();
                   }}
@@ -216,7 +215,7 @@ export const PuzzleTilePage = ({ roomId, client }: PuzzleTilePageProps) => {
               }}
               variant="primary"
               className={styles.fullscreenAction}
-              icon={<ArrowsOutIcon className={motion.pop} weight="bold" aria-hidden="true" />}
+              icon={<ArrowsOutIcon weight="bold" aria-hidden="true" />}
               onClick={() => {
                 client.enterFullscreen();
               }}

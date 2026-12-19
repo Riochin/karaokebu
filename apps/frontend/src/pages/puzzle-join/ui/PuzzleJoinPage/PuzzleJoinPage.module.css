@@ -94,6 +94,10 @@
   border: 0;
 }
 
+.input[data-full] {
+  caret-color: transparent;
+}
+
 .error {
   padding: 0.125rem 0.75rem;
   margin: 0;
