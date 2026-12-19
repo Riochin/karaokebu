@@ -48,6 +48,7 @@ export type TileSnapshot = {
   detection: Detection;
   device: TileDevice;
   mediaStatus: "none" | "loading" | "ready" | "error";
+  mediaCountdown: number | null;
   fullscreen: "unsupported" | "on" | "off" | "standalone";
   screenAngle: number;
   guided: boolean;
@@ -170,6 +171,7 @@ export const createTileClient = (roomId: string) => {
     fullscreen: fullscreenState(),
     guided: sessionStorage.getItem(GUIDED_KEY) === "1",
     helpOffered: false,
+    mediaCountdown: null,
     mediaStatus: "none",
     screenAngle: currentScreen(initialDetection.size.mmPerPx).angle,
     state: null,
@@ -246,14 +248,17 @@ export const createTileClient = (roomId: string) => {
     }
     media?.current?.dispose();
     media = null;
-    update({ mediaStatus: key || choice?.kind === "live" ? "loading" : "none" });
+    update({
+      mediaCountdown: null,
+      mediaStatus: key || choice?.kind === "live" ? "loading" : "none",
+    });
     if (!choice || !key) {
       return;
     }
     if (live) {
       media = {
-        current: openLiveMedia(live, clock.now, (mediaStatus) => {
-          update({ mediaStatus });
+        current: openLiveMedia(live, clock.now, ({ status, countdown }) => {
+          update({ mediaCountdown: countdown, mediaStatus: status });
         }),
         key,
       };

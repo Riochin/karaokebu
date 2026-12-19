@@ -80,6 +80,47 @@
   box-shadow: var(--shadow-clay);
 }
 
+.buffering {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  display: grid;
+  gap: 1rem;
+  place-content: center;
+  justify-items: center;
+  pointer-events: none;
+}
+
+.bufferingBadge {
+  display: grid;
+  place-items: center;
+  width: 6rem;
+  height: 6rem;
+  color: var(--color-on-surface);
+  background: var(--gradient-clay);
+  border-radius: 50%;
+  box-shadow: var(--shadow-clay);
+}
+
+.countdown {
+  font-size: 3rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  animation: pop-in 0.5s ease-out;
+}
+
+.bufferingText {
+  padding: 0.25rem 1rem;
+  margin: 0;
+  font-size: 0.875rem;
+  font-weight: 700;
+  color: var(--color-on-surface);
+  background: var(--gradient-clay);
+  border-radius: var(--radius-l);
+  box-shadow: var(--shadow-clay);
+}
+
 .notice {
   position: fixed;
   right: calc(1rem + env(safe-area-inset-right));
@@ -261,6 +302,10 @@
     animation: none;
   }
 
+  .countdown {
+    animation: none;
+  }
+
   .help {
     animation: none;
   }
@@ -269,6 +314,8 @@
 @media (forced-colors: active) {
   .notice,
   .help,
+  .bufferingBadge,
+  .bufferingText,
   .clearedText {
     border: 2px solid CanvasText;
   }

@@ -14,6 +14,7 @@ import {
   ClayBadge,
   LiveStatus,
   Screen,
+  Spinner,
   VisuallyHidden,
 } from "#/shared/ui/index.ts";
 
@@ -243,6 +244,28 @@ export const PuzzleTilePage = ({ roomId, client }: PuzzleTilePageProps) => {
             >
               <ClayBadge tone="success" icon="check" size="large" />
               <p className={styles.clearedText}>Solved!</p>
+            </div>
+          )}
+
+          {phase === "playing" && tile.status === "open" && tile.mediaStatus === "loading" && (
+            <div
+              className={styles.buffering}
+              style={{ rotate: `${-(tile.screenAngle + self.rotation)}deg` }}
+            >
+              <span className={styles.bufferingBadge}>
+                {tile.mediaCountdown === null ? (
+                  <Spinner size="large" />
+                ) : (
+                  <span key={tile.mediaCountdown} className={styles.countdown}>
+                    {tile.mediaCountdown}
+                  </span>
+                )}
+              </span>
+              <LiveStatus className={styles.bufferingText}>
+                {tile.state?.puzzle?.image.kind === "live"
+                  ? "Starting the video…"
+                  : "Loading the picture…"}
+              </LiveStatus>
             </div>
           )}
 

@@ -85,6 +85,11 @@ export const openFrameDecoder = (now: () => number, onError: (error: unknown) =>
       }
       return shown ? (decoded[0] ?? null) : null;
     },
+    startsAt: () => {
+      const first =
+        decoded.length > 0 ? decoded[0].timestamp / 1000 : pending.find((p) => p.setup)?.capturedAt;
+      return first === undefined ? null : first + STREAM_TIMING.playoutDelayMs;
+    },
   };
 };
 
