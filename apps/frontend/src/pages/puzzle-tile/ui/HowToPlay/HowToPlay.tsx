@@ -7,33 +7,55 @@ type HowToPlayProps = {
   phones: 2 | 3;
 };
 
+type Scene = {
+  device: { width: number; height: number };
+  mark: "cross" | "check";
+  side: 1 | -1;
+  stays?: boolean;
+  turn: 0 | 90 | -90;
+  y: number;
+};
+
+const HOST = { height: 100, width: 56 };
+const SMALL_PHONE = { height: 80, width: 44 };
+const PHONE = { height: 86, width: 48 };
+const LARGE_PHONE = { height: 108, width: 62 };
+const TABLET = { height: 122, width: 92 };
+
+const SCENE_SECONDS = 3.5;
+const APPROACH = 14;
+
+const SCENES: Record<HowToPlayProps["phones"], Scene[]> = {
+  2: [
+    { device: SMALL_PHONE, mark: "cross", side: -1, turn: -90, y: 22 },
+    { device: TABLET, mark: "cross", side: 1, turn: 0, y: 0 },
+    { device: LARGE_PHONE, mark: "cross", side: 1, turn: 90, y: -22 },
+    { device: PHONE, mark: "check", side: 1, turn: 90, y: 22 },
+  ],
+  3: [
+    { device: LARGE_PHONE, mark: "cross", side: 1, turn: 0, y: 0 },
+    { device: SMALL_PHONE, mark: "check", side: 1, stays: true, turn: 90, y: 22 },
+    { device: PHONE, mark: "cross", side: -1, turn: -90, y: 22 },
+    { device: TABLET, mark: "check", side: -1, turn: -90, y: -22 },
+  ],
+};
+
+const nearX = ({ device, side, turn }: Scene) =>
+  side * (HOST.width / 2 + (turn === 0 ? device.width : device.height) / 2);
+
 export const HowToPlay = ({ phones }: HowToPlayProps) => {
   const bodyId = useId();
   const screenId = useId();
-  const scenes = (
-    phones === 2
-      ? [
-          { mark: "cross", side: -1, y: 22 },
-          { mark: "cross", side: 1, y: 0 },
-          { mark: "cross", side: 1, y: -22 },
-          { mark: "check", side: 1, y: 22 },
-        ]
-      : [
-          { mark: "cross", side: 1, y: 0 },
-          { mark: "check", side: 1, y: 22 },
-          { mark: "cross", side: -1, y: 22 },
-          { mark: "check", side: -1, y: -22 },
-        ]
-  ) satisfies { mark: "cross" | "check"; side: number; y: number }[];
+  const scenes = SCENES[phones];
 
   return (
-    <div className={phones === 2 ? styles.two : styles.three}>
+    <div className={styles.guide}>
       <div className={styles.marks}>
         {scenes.map((scene, index) => (
           <span
             key={`${scene.side} ${scene.y}`}
             className={styles.mark}
-            style={{ animationDelay: `${index * 3.5}s` }}
+            style={{ animationDelay: `${index * SCENE_SECONDS}s` }}
           >
             <ClayBadge tone={scene.mark === "check" ? "success" : "danger"} icon={scene.mark} />
           </span>
@@ -45,8 +67,8 @@ export const HowToPlay = ({ phones }: HowToPlayProps) => {
         role="img"
         aria-label={
           phones === 2
-            ? "A phone is put against another one at different sides and angles. A cross appears each time the picture doesn't line up, and a check mark appears when it does."
-            : "Two phones are put against a third one, one after the other, at different sides and angles. Each phone gets a cross while its picture doesn't line up, and a check mark when it does."
+            ? "Phones and tablets of different sizes are put against a phone, one after another, at different sides and angles. A cross appears each time the picture doesn't line up, and a check mark appears when it does."
+            : "Phones and tablets of different sizes are put against a phone, one after another, at different sides and angles. Each one gets a cross when its picture doesn't line up, and a check mark when it does."
         }
       >
         <defs>
@@ -60,44 +82,54 @@ export const HowToPlay = ({ phones }: HowToPlayProps) => {
           </linearGradient>
         </defs>
         {[
-          { className: styles.first, height: 100, width: 56 },
-          { className: styles.second, height: 86, width: 48 },
-          { className: styles.third, height: 108, width: 62 },
-        ]
-          .slice(0, phones)
-          .map((phone) => (
-            <g key={phone.className} className={phone.className}>
-              <rect
-                x={-phone.width / 2}
-                y={-phone.height / 2}
-                width={phone.width}
-                height={phone.height}
-                rx={11}
-                fill={`url(#${bodyId})`}
+          { className: styles.host, device: HOST, key: "host", style: undefined },
+          ...scenes.map((scene, index) => ({
+            className:
+              scene.mark === "cross"
+                ? styles.visitor
+                : scene.stays
+                  ? styles.resident
+                  : styles.matched,
+            device: scene.device,
+            key: `${scene.side} ${scene.y}`,
+            style: {
+              "--far": `${nearX(scene) + scene.side * APPROACH}px ${scene.y}px`,
+              "--near": `${nearX(scene)}px ${scene.y}px`,
+              "--turn": `${scene.turn}deg`,
+              animationDelay: `${index * SCENE_SECONDS}s`,
+            } as CSSProperties,
+          })),
+        ].map(({ className, device, key, style }) => (
+          <g key={key} className={className} style={style}>
+            <rect
+              x={-device.width / 2}
+              y={-device.height / 2}
+              width={device.width}
+              height={device.height}
+              rx={11}
+              fill={`url(#${bodyId})`}
+            />
+            <rect
+              x={-device.width / 2 + 4}
+              y={-device.height / 2 + 4}
+              width={device.width - 8}
+              height={device.height - 8}
+              rx={7}
+              fill={`url(#${screenId})`}
+            />
+            {key === "host" ? (
+              <>
+                <path className={styles.picture} d="M24 4a18 18 0 0 0 0 36z" />
+                {phones === 3 && <path className={styles.picture} d="M-24-40a18 18 0 0 1 0 36z" />}
+              </>
+            ) : (
+              <path
+                className={styles.picture}
+                d={`M-18 ${device.height / 2 - 4}a18 18 0 0 1 36 0z`}
               />
-              <rect
-                x={-phone.width / 2 + 4}
-                y={-phone.height / 2 + 4}
-                width={phone.width - 8}
-                height={phone.height - 8}
-                rx={7}
-                fill={`url(#${screenId})`}
-              />
-              {phone.className === styles.first ? (
-                <>
-                  <path className={styles.picture} d="M24 4a18 18 0 0 0 0 36z" />
-                  {phones === 3 && (
-                    <path className={styles.picture} d="M-24-40a18 18 0 0 1 0 36z" />
-                  )}
-                </>
-              ) : (
-                <path
-                  className={styles.picture}
-                  d={`M-18 ${phone.height / 2 - 4}a18 18 0 0 1 36 0z`}
-                />
-              )}
-            </g>
-          ))}
+            )}
+          </g>
+        ))}
         {scenes.map((scene, index) =>
           [
             { from: 4, to: 18 },
@@ -111,7 +143,7 @@ export const HowToPlay = ({ phones }: HowToPlayProps) => {
                 {
                   "--from": `${scene.side * finger.from}px ${scene.y}px`,
                   "--to": `${scene.side * finger.to}px ${scene.y}px`,
-                  animationDelay: `${index * 3.5}s`,
+                  animationDelay: `${index * SCENE_SECONDS}s`,
                 } as CSSProperties
               }
             />

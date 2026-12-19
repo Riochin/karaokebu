@@ -5,14 +5,6 @@
   width: 100%;
 }
 
-.two {
-  composes: guide;
-}
-
-.three {
-  composes: guide;
-}
-
 .marks {
   position: relative;
   width: 4.5rem;
@@ -59,39 +51,25 @@
   filter: drop-shadow(0 6px 6px var(--color-well));
 }
 
-.first {
+.host {
   composes: phone;
 }
 
-.second {
-  --near-long: 71px;
-  --far-long: 85px;
-  --near-short: 52px;
-  --far-short: 66px;
-  --away-short: 84px;
-
+.visitor {
   composes: phone;
-  rotate: 90deg;
-  translate: var(--near-long) 22px;
-  animation: 14s ease-in-out infinite;
+  opacity: 0;
+  rotate: var(--turn);
+  translate: var(--near);
+  animation: visit 14s ease-in-out infinite;
 }
 
-.third {
-  --near-long: 82px;
-  --far-long: 96px;
-
-  composes: phone;
-  rotate: -90deg;
-  translate: calc(-1 * var(--near-long)) -22px;
-  animation: third-of-three 14s ease-in-out infinite;
+.matched {
+  composes: visitor;
 }
 
-.two .second {
-  animation-name: second-of-two;
-}
-
-.three .second {
-  animation-name: second-of-three;
+.resident {
+  composes: visitor;
+  animation-name: settle;
 }
 
 .finger {
@@ -102,184 +80,51 @@
   animation: pinch 14s ease-in-out infinite;
 }
 
-@keyframes second-of-two {
+@keyframes visit {
   0% {
     opacity: 0;
-    rotate: -90deg;
-    translate: calc(-1 * var(--far-long)) 22px;
+    translate: var(--far);
   }
 
   3% {
     opacity: 1;
-    rotate: -90deg;
-    translate: calc(-1 * var(--far-long)) 22px;
+    translate: var(--far);
   }
 
   8%,
-  21% {
+  21.5% {
     opacity: 1;
-    rotate: -90deg;
-    translate: calc(-1 * var(--near-long)) 22px;
+    translate: var(--near);
   }
 
-  23.5% {
-    opacity: 0;
-    rotate: -90deg;
-    translate: calc(-1 * var(--far-long)) 22px;
-  }
-
-  24% {
-    opacity: 0;
-    rotate: 0deg;
-    translate: var(--far-short) 0;
-  }
-
-  26.5% {
-    opacity: 1;
-    rotate: 0deg;
-    translate: var(--far-short) 0;
-  }
-
-  31%,
-  46% {
-    rotate: 0deg;
-    translate: var(--near-short) 0;
-  }
-
-  48% {
-    rotate: 0deg;
-    translate: var(--away-short) 0;
-  }
-
-  51.5% {
-    rotate: 90deg;
-    translate: var(--far-long) -22px;
-  }
-
-  56%,
-  71% {
-    rotate: 90deg;
-    translate: var(--near-long) -22px;
-  }
-
-  73% {
-    rotate: 90deg;
-    translate: var(--far-long) -22px;
-  }
-
-  77% {
-    rotate: 90deg;
-    translate: var(--far-long) 22px;
-  }
-
-  81%,
-  96% {
-    opacity: 1;
-    rotate: 90deg;
-    translate: var(--near-long) 22px;
-  }
-
-  99% {
-    opacity: 0;
-    rotate: 90deg;
-    translate: var(--near-long) 22px;
-  }
-
+  24.5%,
   100% {
     opacity: 0;
-    rotate: -90deg;
-    translate: calc(-1 * var(--far-long)) 22px;
+    translate: var(--far);
   }
 }
 
-@keyframes second-of-three {
+@keyframes settle {
   0% {
     opacity: 0;
-    rotate: 0deg;
-    translate: var(--far-short) 0;
+    translate: var(--far);
   }
 
   3% {
     opacity: 1;
-    rotate: 0deg;
-    translate: var(--far-short) 0;
+    translate: var(--far);
   }
 
   8%,
-  21% {
-    rotate: 0deg;
-    translate: var(--near-short) 0;
-  }
-
-  23% {
-    rotate: 0deg;
-    translate: var(--away-short) 0;
-  }
-
-  27% {
-    rotate: 90deg;
-    translate: var(--far-long) 22px;
-  }
-
-  31%,
-  96% {
-    opacity: 1;
-    rotate: 90deg;
-    translate: var(--near-long) 22px;
-  }
-
-  99% {
-    opacity: 0;
-    rotate: 90deg;
-    translate: var(--near-long) 22px;
-  }
-
-  100% {
-    opacity: 0;
-    rotate: 0deg;
-    translate: var(--far-short) 0;
-  }
-}
-
-@keyframes third-of-three {
-  0% {
-    opacity: 0;
-    translate: calc(-1 * var(--far-long)) 22px;
-  }
-
-  3%,
-  50% {
-    opacity: 1;
-    translate: calc(-1 * var(--far-long)) 22px;
-  }
-
-  56%,
   71% {
-    translate: calc(-1 * var(--near-long)) 22px;
-  }
-
-  73% {
-    translate: calc(-1 * var(--far-long)) 22px;
-  }
-
-  77% {
-    translate: calc(-1 * var(--far-long)) -22px;
-  }
-
-  81%,
-  96% {
     opacity: 1;
-    translate: calc(-1 * var(--near-long)) -22px;
+    translate: var(--near);
   }
 
-  99% {
-    opacity: 0;
-    translate: calc(-1 * var(--near-long)) -22px;
-  }
-
+  74%,
   100% {
     opacity: 0;
-    translate: calc(-1 * var(--far-long)) 22px;
+    translate: var(--near);
   }
 }
 
@@ -333,13 +178,14 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .second,
-  .third,
+  .visitor,
   .finger,
   .mark {
     animation: none;
   }
 
+  .matched,
+  .resident,
   .mark:last-child {
     opacity: 1;
   }
