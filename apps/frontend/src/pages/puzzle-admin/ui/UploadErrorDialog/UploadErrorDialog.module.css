@@ -11,7 +11,12 @@
 }
 
 .choose {
-  composes: videoReplace from "#/pages/puzzle-admin/ui/PuzzleAdminPage/PuzzleAdminPage.module.css";
+  composes: primary from "#/shared/ui/Button/Button.module.css";
+}
+
+.choose:has(input:focus-visible) {
+  outline: 3px solid var(--color-focus-ring);
+  outline-offset: 3px;
 }
 
 .input {
