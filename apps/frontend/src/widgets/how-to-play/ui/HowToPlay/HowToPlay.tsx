@@ -16,7 +16,7 @@ const PHONE = { height: 86, width: 48 };
 const LARGE_PHONE = { height: 108, width: 62 };
 const TABLET = { height: 122, width: 92 };
 
-const CYCLE_SECONDS = 14;
+const CYCLE_SECONDS = 13.2;
 const APPROACH = 14;
 
 const SCENES: Scene[] = [
