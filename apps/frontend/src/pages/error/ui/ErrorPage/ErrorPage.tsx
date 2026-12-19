@@ -2,7 +2,7 @@ import { HouseIcon } from "@phosphor-icons/react";
 
 import styles from "#/pages/error/ui/ErrorPage/ErrorPage.module.css";
 import { APP_NAME } from "#/shared/config/index.ts";
-import { Button, ClayBadge, Screen } from "#/shared/ui/index.ts";
+import { Button, ClayBadge, Ink, Screen } from "#/shared/ui/index.ts";
 
 type ErrorPageProps = {
   heading: string;
@@ -25,6 +25,8 @@ export const ErrorPage = ({ heading, message }: ErrorPageProps) => (
   >
     <title>{`${message} | ${APP_NAME}`}</title>
     <ClayBadge tone="danger" icon="cross" />
-    <p className={styles.message}>{message}</p>
+    <p className={styles.message}>
+      <Ink>{message}</Ink>
+    </p>
   </Screen>
 );

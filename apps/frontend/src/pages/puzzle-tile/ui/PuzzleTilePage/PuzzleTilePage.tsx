@@ -14,6 +14,7 @@ import {
   Button,
   ClayBadge,
   DrawnArrow,
+  Ink,
   LiveStatus,
   Screen,
   Spinner,
@@ -156,8 +157,16 @@ export const PuzzleTilePage = ({ roomId, client }: PuzzleTilePageProps) => {
               }
             />
           )}
-          {tile.status === "full" && <p className={styles.note}>This room is full.</p>}
-          {tile.status === "removed" && <p className={styles.note}>You were removed.</p>}
+          {tile.status === "full" && (
+            <p className={styles.note}>
+              <Ink>This room is full.</Ink>
+            </p>
+          )}
+          {tile.status === "removed" && (
+            <p className={styles.note}>
+              <Ink>You were removed.</Ink>
+            </p>
+          )}
           {step === "calibrate" && (
             <CardCalibration
               formId={calibrationFormId}

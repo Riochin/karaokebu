@@ -18,26 +18,10 @@ a {
   text-underline-offset: 0.3em;
 }
 
-body::before {
-  position: fixed;
-  inset: 0;
-  z-index: -1;
-  pointer-events: none;
-  content: "";
-  background-image: var(--texture-grain);
-  mix-blend-mode: overlay;
-  opacity: 0.4;
-  view-transition-name: grain;
-}
-
 @media (forced-colors: active) {
   a {
     text-decoration-thickness: 0.08em;
     text-underline-offset: 0.3em;
-  }
-
-  body::before {
-    display: none;
   }
 }
 
@@ -74,14 +58,19 @@ body::before {
 
 /* stylelint-enable selector-no-unmatchable */
 
-::view-transition-old(backdrop),
-::view-transition-old(grain) {
+::view-transition-old(backdrop) {
   display: none;
 }
 
-::view-transition-new(backdrop),
-::view-transition-new(grain) {
+::view-transition-new(backdrop) {
   animation: none;
+}
+
+@media not ((prefers-contrast: more) or (forced-colors: active)) {
+  ::view-transition-group(.inkblend),
+  ::view-transition-group(.logoShare) {
+    mix-blend-mode: color-dodge;
+  }
 }
 
 ::view-transition-group(.logoShare) {
