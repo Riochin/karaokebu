@@ -33,6 +33,24 @@
   z-index: 2;
 }
 
+.root .fullscreenDialog {
+  grid-template: 1fr auto / minmax(0, 27.5rem);
+  place-content: stretch center;
+  padding: 1.5rem calc(1.25rem + env(safe-area-inset-right))
+    calc(1.5rem + env(safe-area-inset-bottom)) calc(1.25rem + env(safe-area-inset-left));
+}
+
+.fullscreenBody {
+  display: grid;
+  gap: 1.25rem;
+  place-content: center;
+  justify-items: center;
+}
+
+.root .fullscreenAction {
+  justify-self: stretch;
+}
+
 .result,
 .cleared {
   position: fixed;

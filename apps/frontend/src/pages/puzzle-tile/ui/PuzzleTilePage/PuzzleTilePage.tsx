@@ -201,12 +201,14 @@ export const PuzzleTilePage = ({ roomId, client }: PuzzleTilePageProps) => {
             className={styles.fullscreenDialog}
             data-open={tile.fullscreen === "off" ? "" : undefined}
           >
-            <h2 id={fullscreenTitleId} className={styles.dialogTitle}>
-              Go full screen
-              <br />
-              to keep playing
-            </h2>
-            <ClayBadge tone="primary" icon="expand" />
+            <div className={styles.fullscreenBody}>
+              <h2 id={fullscreenTitleId} className={styles.dialogTitle}>
+                Go full screen
+                <br />
+                to keep playing
+              </h2>
+              <ClayBadge tone="primary" icon="expand" />
+            </div>
             <Button
               ref={(button) => {
                 if (tile.fullscreen === "off") {
@@ -214,6 +216,7 @@ export const PuzzleTilePage = ({ roomId, client }: PuzzleTilePageProps) => {
                 }
               }}
               variant="primary"
+              className={styles.fullscreenAction}
               icon={<ArrowsOutIcon weight="bold" aria-hidden="true" />}
               onClick={() => {
                 client.enterFullscreen();
