@@ -8,6 +8,7 @@ export default defineConfig(() => ({
   worker: {
     compatibilityDate: "2026-12-07",
     compatibilityFlags: ["nodejs_compat"],
+    domains: [isProduction ? "tidy.stream" : "dev.tidy.stream"],
     entrypoint,
     env: {
       MOQ_RELAY_PUBLISH_TOKEN: bindings.secret(),
@@ -17,7 +18,6 @@ export default defineConfig(() => ({
       PuzzleRoom: exports.durableObject({ storage: "sqlite" }),
       Room: exports.durableObject({ state: "deleted" }),
     },
-    domains: [isProduction ? "tidy.stream" : "dev.tidy.stream"],
     name: isProduction ? "karaokebu" : "karaokebu-dev",
   },
 }));
