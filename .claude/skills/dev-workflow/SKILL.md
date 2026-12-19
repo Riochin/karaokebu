@@ -69,7 +69,7 @@ pnpm --filter worker dev    # http://localhost:5173 (画面と /api/* の両方)
 | PR プレビュー | `karaokebu-dev` のプレビュー (`pr-<番号>`) | PR ごと (`preview.yml`)                           |
 
 - `.github/workflows/ci.yml`: PR と main への push で lint・format・knip・typecheck・build・`cf deploy --prebuilt --dry-run`
-- `.github/workflows/preview.yml`: `cf previews deploy --preview-name pr-<番号>` でプレビューを出し、URL を PR にコメントする (push のたびに更新)。PR を閉じると `cf previews delete` で削除。フォークからの PR では動かない
+- `.github/workflows/preview.yml`: `cf previews deploy --preview-name pr-<番号>` でプレビューを出し、URL を PR にコメントする (push のたびに更新)。マージした PR のプレビューは残し、マージせずに閉じたときだけ `cf previews delete` で削除する。フォークからの PR では動かない
 - Worker 名は `apps/worker/cloudflare.config.ts` で環境変数 `KARAOKEBU_ENV` から決まる。`production` のときだけ本番 (`deploy-prod.yml` が設定)、未設定なら dev。`cf` は React Router を検出して `react-router build` に委譲し、この経路は `--mode` に対応していないため `--mode` は使わない。デプロイは手元からは行わず CI に任せる
 - 本番リリース: main へのマージで dev と同時に更新される。やり直すときは Actions から `Deploy (prod)` を手動実行する
 - 認証はリポジトリシークレットの `CLOUDFLARE_API_TOKEN` / `CLOUDFLARE_ACCOUNT_ID`
