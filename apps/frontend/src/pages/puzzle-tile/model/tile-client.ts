@@ -252,7 +252,7 @@ export const createTileClient = (roomId: string) => {
     }
     if (live) {
       media = {
-        current: openLiveMedia(live, (mediaStatus) => {
+        current: openLiveMedia(live, clock.now, (mediaStatus) => {
           update({ mediaStatus });
         }),
         key,

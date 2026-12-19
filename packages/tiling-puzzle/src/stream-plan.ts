@@ -1,7 +1,7 @@
 import type { CropTile, Size } from "#/crop.ts";
 import type { Placement, TileSpec } from "#/geometry.ts";
 
-export const STREAM_TIMING = { groupMs: 1000, switchLeadMs: 500 } as const;
+export const STREAM_TIMING = { groupMs: 1000, playoutDelayMs: 2000, switchLeadMs: 500 } as const;
 
 export type StreamPlan = { layoutVersion: number; switchAt: number; tiles: CropTile[] };
 

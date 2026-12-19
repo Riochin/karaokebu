@@ -33,6 +33,7 @@ export const openStillMedia = async (url: string): Promise<PuzzleMedia> => {
 
 export const openLiveMedia = (
   { relayUrl, streamId, track }: LiveSource,
+  now: () => number,
   onStatus: (status: "loading" | "ready" | "error") => void,
 ): PuzzleMedia => {
   let disposed = false;
@@ -72,7 +73,7 @@ export const openLiveMedia = (
         connect();
       }, 2000);
     };
-    const current = openFrameDecoder(scheduleRetry);
+    const current = openFrameDecoder(now, scheduleRetry);
     decoder = current;
     openStreamSubscriber({
       onClosed: scheduleRetry,
