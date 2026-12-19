@@ -127,7 +127,7 @@ export const rectsOverlap = (a: Rect, b: Rect, tolerance = 0.5) =>
 
 const PINCH = { awayMm: 8, nearBorderMm: 12 } as const;
 
-const exitEdge = (from: Vec, to: Vec, size: { width: number; height: number }): Edge => {
+const edgesByHeading = (from: Vec, to: Vec, size: { width: number; height: number }): Edge[] => {
   const dx = to.x - from.x;
   const dy = to.y - from.y;
   const hits: { edge: Edge; t: number }[] = [
@@ -136,11 +136,18 @@ const exitEdge = (from: Vec, to: Vec, size: { width: number; height: number }): 
     { edge: "top", t: dy < 0 ? -to.y / dy : Infinity },
     { edge: "bottom", t: dy > 0 ? (size.height - to.y) / dy : Infinity },
   ];
-  return hits.toSorted((a, b) => a.t - b.t)[0].edge;
+  return hits.toSorted((a, b) => a.t - b.t).map((hit) => hit.edge);
 };
 
-const distanceToBorder = (p: Vec, size: { width: number; height: number }) =>
-  Math.min(p.x, p.y, size.width - p.x, size.height - p.y);
+const distancesToBorder = (
+  p: Vec,
+  size: { width: number; height: number },
+): Record<Edge, number> => ({
+  bottom: size.height - p.y,
+  left: p.x,
+  right: size.width - p.x,
+  top: p.y,
+});
 
 export const isVerticalEdge = (edge: Edge) => edge === "left" || edge === "right";
 
@@ -158,12 +165,25 @@ export const pinchEdge = (
   const shown = points.map((p) => ({ x: p.x - hidden.left, y: p.y - hidden.top }));
   const last = shown.at(-1);
   const end = points.at(-1);
-  const before =
-    last && shown.findLast((p) => Math.hypot(p.x - last.x, p.y - last.y) >= PINCH.awayMm);
-  if (!last || !end || !before || distanceToBorder(last, visible) > PINCH.nearBorderMm) {
+  if (!last || !end) {
     return null;
   }
-  const edge = exitEdge(before, last, visible);
+  const reached = distancesToBorder(last, visible);
+  const approached = new Set(
+    EDGES.filter(
+      (candidate) =>
+        reached[candidate] <= PINCH.nearBorderMm &&
+        shown.some(
+          (p) => distancesToBorder(p, visible)[candidate] - reached[candidate] >= PINCH.awayMm,
+        ),
+    ),
+  );
+  const before = shown.findLast((p) => Math.hypot(p.x - last.x, p.y - last.y) >= PINCH.awayMm);
+  const edge =
+    before && edgesByHeading(before, last, visible).find((heading) => approached.has(heading));
+  if (!edge) {
+    return null;
+  }
   return {
     edge,
     offsetMm: isVerticalEdge(edge) ? end.y - size.height / 2 : end.x - size.width / 2,

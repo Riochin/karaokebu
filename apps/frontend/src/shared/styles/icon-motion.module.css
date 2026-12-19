@@ -1,0 +1,113 @@
+.duotone [opacity] {
+  transition: opacity 0.2s;
+}
+
+:is(a, button, label, summary):is(:hover, :focus-visible):not(:disabled, [aria-busy="true"])
+  .duotone
+  [opacity] {
+  opacity: 0.5;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :is(a, button, label, summary):is(:hover, :focus-visible):not(:disabled, [aria-busy="true"]) {
+    & .nudgeLeft {
+      animation: nudge-left 0.5s ease;
+    }
+
+    & .nudgeRight {
+      animation: nudge-right 0.5s ease;
+    }
+
+    & .lift {
+      animation: lift 0.5s ease;
+    }
+
+    & .pop {
+      animation: pop 0.45s ease;
+    }
+
+    & .wiggle {
+      animation: wiggle 0.6s ease;
+    }
+
+    & .turn {
+      animation: turn 0.4s ease;
+    }
+
+    & .rewind {
+      animation: rewind 0.6s ease;
+    }
+
+    & .shake {
+      animation: shake 0.5s ease;
+    }
+
+    & .blink {
+      animation: blink 0.4s ease;
+    }
+  }
+}
+
+@keyframes nudge-left {
+  40% {
+    translate: -0.25em 0;
+  }
+}
+
+@keyframes nudge-right {
+  40% {
+    translate: 0.25em 0;
+  }
+}
+
+@keyframes lift {
+  40% {
+    translate: 0 -0.25em;
+  }
+}
+
+@keyframes pop {
+  40% {
+    scale: 1.25;
+  }
+}
+
+@keyframes wiggle {
+  25% {
+    rotate: -14deg;
+  }
+
+  60% {
+    rotate: 10deg;
+  }
+}
+
+@keyframes turn {
+  to {
+    rotate: 90deg;
+  }
+}
+
+@keyframes rewind {
+  to {
+    rotate: -360deg;
+  }
+}
+
+@keyframes shake {
+  20%,
+  60% {
+    translate: -0.125em 0;
+  }
+
+  40%,
+  80% {
+    translate: 0.125em 0;
+  }
+}
+
+@keyframes blink {
+  45% {
+    scale: 1 0.1;
+  }
+}

@@ -3,6 +3,7 @@ import { useId } from "react";
 import { UploadSimpleIcon, XIcon } from "@phosphor-icons/react";
 
 import styles from "#/pages/puzzle-admin/ui/UploadErrorDialog/UploadErrorDialog.module.css";
+import motion from "#/shared/styles/icon-motion.module.css";
 import { Button } from "#/shared/ui/index.ts";
 
 type UploadErrorDialogProps = {
@@ -47,13 +48,13 @@ export const UploadErrorDialog = ({ kind, message, uploadAction }: UploadErrorDi
               event.currentTarget.closest("dialog")?.close();
             }}
           />
-          <UploadSimpleIcon weight="bold" aria-hidden="true" />
+          <UploadSimpleIcon className={motion.lift} weight="bold" aria-hidden="true" />
           {kind === "video" ? "Choose another video" : "Choose another image"}
         </label>
       </form>
       <form method="dialog">
         <Button type="submit" className={styles.close} aria-label="Close">
-          <XIcon weight="bold" aria-hidden="true" />
+          <XIcon className={motion.turn} weight="bold" aria-hidden="true" />
         </Button>
       </form>
     </dialog>

@@ -31,27 +31,6 @@ export type PinchResult = {
 const PINCH_MAX_START_GAP_MS = 500;
 const PINCH_MAX_OFFSET_MM = 30;
 
-const pairPinches = (strokes: readonly PinchStroke[]) => {
-  const sorted = strokes.toSorted((a, b) => a.startAt - b.startAt);
-  const pairs: [PinchStroke, PinchStroke][] = [];
-  const alone: PinchStroke[] = [];
-  for (let i = 0; i < sorted.length; i++) {
-    const current = sorted[i];
-    const next = sorted.at(i + 1);
-    if (
-      next &&
-      next.deviceId !== current.deviceId &&
-      next.startAt - current.startAt <= PINCH_MAX_START_GAP_MS
-    ) {
-      pairs.push([current, next]);
-      i++;
-    } else {
-      alone.push(current);
-    }
-  }
-  return { alone, pairs };
-};
-
 const touchPoint = (placement: Placement, { edge, offsetMm }: PinchStroke) => {
   const along = rotateVec(
     isVerticalEdge(edge) ? { x: 0, y: offsetMm } : { x: offsetMm, y: 0 },
@@ -86,20 +65,53 @@ export const resolvePinches = (
   specs: ReadonlyMap<string, TileSpec>,
   strokes: readonly PinchStroke[],
 ): PinchResult[] => {
-  const { pairs, alone } = pairPinches(strokes);
+  const sorted = strokes.toSorted((a, b) => a.startAt - b.startAt);
+  const candidates = sorted
+    .flatMap((a, i) =>
+      sorted
+        .slice(i + 1)
+        .flatMap((b) =>
+          a.deviceId !== b.deviceId && b.startAt - a.startAt <= PINCH_MAX_START_GAP_MS
+            ? [{ a, b, outcome: judgePinch(placements, specs, [a, b]) }]
+            : [],
+        ),
+    )
+    .toSorted(
+      (x, y) =>
+        Number(y.outcome === "linked") - Number(x.outcome === "linked") ||
+        x.b.startAt - x.a.startAt - (y.b.startAt - y.a.startAt),
+    );
+  const paired = new Set<PinchStroke>();
+  const results: PinchResult[] = [];
+  for (const { a, b, outcome } of candidates) {
+    if (!paired.has(a) && !paired.has(b)) {
+      paired.add(a);
+      paired.add(b);
+      results.push({
+        outcome,
+        strokes: [
+          { deviceId: a.deviceId, edge: a.edge },
+          { deviceId: b.deviceId, edge: b.edge },
+        ],
+      });
+    }
+  }
   return [
-    ...pairs.map(([a, b]) => ({
-      outcome: judgePinch(placements, specs, [a, b]),
-      strokes: [
-        { deviceId: a.deviceId, edge: a.edge },
-        { deviceId: b.deviceId, edge: b.edge },
-      ],
-    })),
-    ...alone.map(({ deviceId, edge }) => ({
-      outcome: "alone" as const,
-      strokes: [{ deviceId, edge }],
-    })),
+    ...results,
+    ...sorted.flatMap(({ deviceId, edge }, i) =>
+      paired.has(sorted[i]) ? [] : [{ outcome: "alone" as const, strokes: [{ deviceId, edge }] }],
+    ),
   ];
+};
+
+export const ownPinches = (results: readonly PinchResult[], deviceId: string) => {
+  const strokes = results.flatMap(({ outcome, strokes: pinched }) =>
+    pinched.flatMap((stroke) =>
+      stroke.deviceId === deviceId ? [{ edge: stroke.edge, outcome }] : [],
+    ),
+  );
+  const shown = strokes.find((stroke) => stroke.outcome === "linked") ?? strokes.at(-1);
+  return shown ? { outcome: shown.outcome, strokes } : null;
 };
 
 export const addLinks = (links: readonly Link[], added: readonly Link[]): Link[] => {

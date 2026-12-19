@@ -1,0 +1,23 @@
+.digit {
+  display: inline-block;
+  height: 1lh;
+  overflow: clip;
+  vertical-align: bottom;
+}
+
+.reel {
+  display: block;
+  transition: margin-top 0.5s cubic-bezier(0.3, 1.4, 0.5, 1);
+}
+
+.face {
+  display: block;
+  height: 1lh;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reel {
+    transition: none;
+  }
+}

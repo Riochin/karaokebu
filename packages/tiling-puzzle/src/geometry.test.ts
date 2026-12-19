@@ -41,6 +41,23 @@ describe("pinchEdge", () => {
     expect(pinchEdge(points, size, hidden)).toEqual({ edge: "right", offsetMm: 30 });
   });
 
+  it("keeps the edge when the finger slides along it before lifting", () => {
+    const points = [
+      { x: 30, y: 60 },
+      { x: 61, y: 60 },
+      { x: 62, y: 75 },
+    ];
+    expect(pinchEdge(points, size)).toEqual({ edge: "right", offsetMm: 5 });
+  });
+
+  it("ignores a stroke that leaves the edge it started at", () => {
+    const points = [
+      { x: 63, y: 70 },
+      { x: 54, y: 70 },
+    ];
+    expect(pinchEdge(points, size)).toBeNull();
+  });
+
   it("ignores a stroke that starts at the edge and moves inward", () => {
     const points = [
       { x: 62, y: 70 },

@@ -1,7 +1,13 @@
+.root {
+  width: 100%;
+}
+
 .summary {
   composes: button from "#/shared/ui/Button/Button.module.css";
-  display: inline-flex;
+  box-sizing: border-box;
+  display: flex;
   align-items: center;
+  width: 100%;
   list-style: none;
 }
 

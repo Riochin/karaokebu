@@ -4,25 +4,48 @@ export type VideoCapture = {
   size: { width: number; height: number };
   image: CanvasImageSource;
   stop: () => void;
-  playback: { toggle: () => void; restart: () => void; paused: () => boolean } | null;
+  playback: { toggle: () => Promise<void>; restart?: () => void; paused: () => boolean };
 };
 
-const openMediaStream = async (stream: MediaStream): Promise<VideoCapture> => {
+const openCamera = async (frameRate: number): Promise<VideoCapture> => {
   const video = document.createElement("video");
   video.muted = true;
   video.playsInline = true;
-  video.srcObject = stream;
-  await video.play();
-  return {
-    image: video,
-    playback: null,
-    size: { height: video.videoHeight, width: video.videoWidth },
-    stop: () => {
-      for (const track of stream.getTracks()) {
+  const turnOn = async () => {
+    video.srcObject = await navigator.mediaDevices.getUserMedia({
+      audio: false,
+      video: {
+        facingMode: "environment",
+        frameRate,
+        height: { ideal: 1080 },
+        width: { ideal: 1920 },
+      },
+    });
+    await video.play();
+  };
+  const turnOff = () => {
+    if (video.srcObject instanceof MediaStream) {
+      for (const track of video.srcObject.getTracks()) {
         track.stop();
       }
-      video.srcObject = null;
+    }
+    video.srcObject = null;
+  };
+  await turnOn();
+  return {
+    image: video,
+    playback: {
+      paused: () => video.srcObject === null,
+      toggle: async () => {
+        if (video.srcObject) {
+          turnOff();
+        } else {
+          await turnOn();
+        }
+      },
     },
+    size: { height: video.videoHeight, width: video.videoWidth },
+    stop: turnOff,
   };
 };
 
@@ -45,11 +68,9 @@ const openFile = async (file: File): Promise<VideoCapture> => {
       restart: () => {
         video.currentTime = 0;
       },
-      toggle: () => {
+      toggle: async () => {
         if (video.paused) {
-          video.play().catch((error: unknown) => {
-            console.warn("Failed to resume the video", error);
-          });
+          await video.play();
         } else {
           video.pause();
         }
@@ -67,19 +88,6 @@ export const openVideoCapture = async (
   source: CaptureSource,
   frameRate: number,
 ): Promise<VideoCapture> => {
-  if (source.kind === "file") {
-    const capture = await openFile(source.file);
-    return capture;
-  }
-  const stream = await navigator.mediaDevices.getUserMedia({
-    audio: false,
-    video: {
-      facingMode: "environment",
-      frameRate,
-      height: { ideal: 1080 },
-      width: { ideal: 1920 },
-    },
-  });
-  const capture = await openMediaStream(stream);
+  const capture = await (source.kind === "file" ? openFile(source.file) : openCamera(frameRate));
   return capture;
 };

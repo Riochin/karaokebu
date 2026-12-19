@@ -26,6 +26,10 @@
   width: 100%;
 }
 
+.stage[data-camera-off] .preview {
+  opacity: 0.3;
+}
+
 .crops {
   position: absolute;
   inset: 0;
@@ -95,6 +99,7 @@
 }
 
 .tile {
+  composes: glass from "#/shared/styles/glass.module.css";
   box-sizing: border-box;
   display: grid;
   gap: 0.375rem;
@@ -106,13 +111,8 @@
   font: inherit;
   color: var(--color-ink);
   cursor: pointer;
-  background: var(--color-well);
   border: 0;
   border-radius: var(--radius-l);
-}
-
-.tile:hover {
-  background: var(--color-glass);
 }
 
 .tile:focus-visible,
@@ -158,4 +158,16 @@
   width: 3rem;
   padding: 0;
   border-radius: 50%;
+}
+
+.stopDialog {
+  composes: dialog from "#/shared/ui/GlassDialog/GlassDialog.module.css";
+}
+
+.stopTitle {
+  composes: addTitle from "#/pages/puzzle-admin/ui/PuzzleAdminPage/PuzzleAdminPage.module.css";
+}
+
+.stopClose {
+  composes: close from "#/shared/ui/GlassDialog/GlassDialog.module.css";
 }

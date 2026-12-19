@@ -297,7 +297,7 @@ describe("PuzzleRoom stream plan", () => {
     expect(admin.ws.last("state")?.tiles.map((t) => t.id)).toEqual([tileId(2)]);
   });
 
-  it("tells tiles when the publisher stops the video, until the next start", () => {
+  it("tells tiles when the publisher stops the video, until it sends video again", () => {
     const room = openRoom();
     const admin = room.admin();
     const publisher = room.publisher();
@@ -309,6 +309,11 @@ describe("PuzzleRoom stream plan", () => {
     publisher.send({ live: false, type: "stream" });
     expect(tile.ws.last("state")?.streamStopped).toBe(true);
     admin.send({ ...start, image: { kind: "live" } });
+    expect(tile.ws.last("state")?.streamStopped).toBe(true);
+    publisher.send({ live: true, type: "stream" });
+    expect(tile.ws.last("state")?.streamStopped).toBe(false);
+    publisher.send({ live: false, type: "stream" });
+    admin.send(start);
     expect(tile.ws.last("state")?.streamStopped).toBe(false);
   });
 

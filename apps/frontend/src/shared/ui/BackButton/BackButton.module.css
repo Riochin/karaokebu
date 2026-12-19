@@ -4,6 +4,7 @@
 }
 
 .caret {
+  composes: nudgeLeft from "#/shared/styles/icon-motion.module.css";
   margin-inline: -0.25rem;
 }
 
