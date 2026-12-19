@@ -1,17 +1,27 @@
-import { Link } from "react-router";
+import { PlusIcon, QrCodeIcon } from "@phosphor-icons/react";
 
-import styles from "#/pages/home/ui/HomePage/HomePage.module.css";
+import { Button, Logo, Screen } from "#/shared/ui/index.ts";
 
-type HomePageProps = {
-  message: string;
-};
-
-export const HomePage = ({ message }: HomePageProps) => (
-  <main className={styles.root}>
-    <h1 className={styles.title}>{message}</h1>
-    <Link to="/songs">曲一覧へ</Link>
-    <Link to="/proto">マルチタイル配信 プロトタイプ一覧へ</Link>
-    <Link to="/rooms/new">端末の間でボールを転がす部屋を作る</Link>
-    <Link to="/puzzles/new">端末を並べる敷き詰めパズルの部屋を作る</Link>
-  </main>
+export const HomePage = () => (
+  <Screen
+    brand={false}
+    actions={
+      <>
+        <Button to="/puzzles/join" icon={<QrCodeIcon weight="bold" aria-hidden="true" />}>
+          Join a room
+        </Button>
+        <Button
+          to="/puzzles/new"
+          variant="primary"
+          icon={<PlusIcon weight="bold" aria-hidden="true" />}
+        >
+          Create a room
+        </Button>
+      </>
+    }
+  >
+    <h1>
+      <Logo size="large" />
+    </h1>
+  </Screen>
 );

@@ -1,18 +1,61 @@
-.card {
-  max-width: 100%;
-  aspect-ratio: 85.6 / 53.98;
-  background: var(--color-puzzle-card);
-  border: 2px solid var(--color-puzzle-card-edge);
-  border-radius: 0.25rem;
-}
-
-.field {
+.root {
   display: grid;
-  gap: 0.25rem;
-  width: 100%;
+  flex: 1;
+  grid-template-columns: minmax(0, 1fr);
+  align-self: stretch;
 }
 
-.slider {
+.stage {
+  align-self: center;
+  height: min(30rem, 56dvh);
+  margin: 0 -0.75rem;
+  overflow: hidden;
+  touch-action: pan-y;
+  cursor: pointer;
+  user-select: none;
+  mask-image: linear-gradient(to bottom, var(--color-surface) 55%, transparent);
+}
+
+.stage:focus-visible {
+  outline: 3px solid var(--color-focus-ring);
+  outline-offset: -3px;
+}
+
+.card {
+  position: relative;
+  max-width: 100%;
+  height: 100%;
+  border-right: 2px solid var(--color-accent);
+}
+
+.model {
+  display: block;
   width: 100%;
-  min-height: 2.75rem;
+  opacity: 0.45;
+}
+
+.handle {
+  position: absolute;
+  top: 6rem;
+  right: -1px;
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  color: var(--color-on-surface);
+  touch-action: none;
+  background: var(--color-accent);
+  border-radius: 50%;
+  translate: 50% 0;
+}
+
+.handle svg {
+  width: 1.5rem;
+  height: 1.5rem;
+}
+
+@media (forced-colors: active) {
+  .handle {
+    border: 2px solid CanvasText;
+  }
 }

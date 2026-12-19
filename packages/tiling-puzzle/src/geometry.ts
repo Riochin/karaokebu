@@ -125,7 +125,7 @@ export const rectsOverlap = (a: Rect, b: Rect, tolerance = 0.5) =>
   overlap([a.x, a.x + a.width], [b.x, b.x + b.width]) > tolerance &&
   overlap([a.y, a.y + a.height], [b.y, b.y + b.height]) > tolerance;
 
-const EDGE_SAMPLE_MM = 8;
+const PINCH = { awayMm: 8, nearBorderMm: 12 } as const;
 
 const exitEdge = (from: Vec, to: Vec, size: { width: number; height: number }): Edge => {
   const dx = to.x - from.x;
@@ -142,34 +142,14 @@ const exitEdge = (from: Vec, to: Vec, size: { width: number; height: number }): 
 const distanceToBorder = (p: Vec, size: { width: number; height: number }) =>
   Math.min(p.x, p.y, size.width - p.x, size.height - p.y);
 
-const sampleAway = (points: readonly Vec[]) => {
-  const [origin] = points;
-  return (
-    points.find((p) => Math.hypot(p.x - origin.x, p.y - origin.y) >= EDGE_SAMPLE_MM) ??
-    points.at(-1)
-  );
-};
-
-export const strokeCrossings = (
+export const pinchEdge = (
   points: readonly Vec[],
   size: { width: number; height: number },
-  nearBorderMm = 12,
-): { enter: Edge | null; exit: Edge | null } => {
-  const first = points.at(0);
+): Edge | null => {
   const last = points.at(-1);
-  if (!first || !last || points.length < 2) {
-    return { enter: null, exit: null };
-  }
-  const inward = sampleAway(points);
-  const outward = sampleAway(points.toReversed());
-  return {
-    enter:
-      inward && inward !== first && distanceToBorder(first, size) <= nearBorderMm
-        ? exitEdge(inward, first, size)
-        : null,
-    exit:
-      outward && outward !== last && distanceToBorder(last, size) <= nearBorderMm
-        ? exitEdge(outward, last, size)
-        : null,
-  };
+  const before =
+    last && points.findLast((p) => Math.hypot(p.x - last.x, p.y - last.y) >= PINCH.awayMm);
+  return last && before && distanceToBorder(last, size) <= PINCH.nearBorderMm
+    ? exitEdge(before, last, size)
+    : null;
 };

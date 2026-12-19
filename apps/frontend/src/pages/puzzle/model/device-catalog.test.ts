@@ -1,7 +1,10 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  cardWidthForKey,
+  clampCardWidth,
   detectDevice,
+  displayNameOf,
   sizeFromMmPerPx,
   type ScreenInfo,
 } from "#/pages/puzzle/model/device-catalog.ts";
@@ -77,5 +80,47 @@ describe("sizeFromMmPerPx", () => {
       },
     );
     expect(size.bodyWidthMm).toBeCloseTo(360 * 0.18 + 7);
+  });
+});
+
+describe("displayNameOf", () => {
+  it("shortens a group of models that share one screen to the product name", () => {
+    expect(displayNameOf("iPhone 12 / 13 / 14 / 16e")).toBe("iPhone");
+    expect(displayNameOf("iPad Pro 12.9 / iPad Air 13")).toBe("iPad");
+    expect(displayNameOf("iPhone Air")).toBe("iPhone Air");
+  });
+
+  it("names an Android device by the model it reports", () => {
+    const detection = detectDevice(
+      info({
+        dpr: 2.625,
+        model: "Pixel 10",
+        screenHeight: 923,
+        screenWidth: 411,
+        userAgent: androidUa,
+      }),
+    );
+    expect(detection.size.label).toBe("Pixel 10");
+  });
+});
+
+describe("clampCardWidth", () => {
+  it("画面の幅を超えない", () => {
+    expect(clampCardWidth(500, 390)).toBe(390);
+  });
+
+  it("小さすぎる幅にならない", () => {
+    expect(clampCardWidth(10, 390)).toBe(120);
+  });
+});
+
+describe("cardWidthForKey", () => {
+  it("矢印キーで 1px、PageUp / PageDown で 10px 動く", () => {
+    expect(cardWidthForKey("ArrowRight", 300, 390)).toBe(301);
+    expect(cardWidthForKey("PageDown", 300, 390)).toBe(290);
+  });
+
+  it("関係のないキーでは null を返す", () => {
+    expect(cardWidthForKey("Enter", 300, 390)).toBeNull();
   });
 });

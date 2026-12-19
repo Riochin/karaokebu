@@ -1,21 +1,99 @@
 .button {
-  min-height: 2.75rem;
-  padding: 0.5rem 0.75rem;
+  position: relative;
+  display: inline-flex;
+  gap: 0.5rem;
+  align-items: center;
+  justify-content: center;
+  min-height: 3rem;
+  padding: calc(0.5rem + var(--shift-ja-center)) 1.25rem calc(0.5rem - var(--shift-ja-center));
   font: inherit;
-  color: var(--color-control-text);
+  font-weight: 700;
+  color: var(--color-ink);
   white-space: nowrap;
+  text-decoration: none;
   cursor: pointer;
-  background: var(--color-control-surface);
-  border: 1px solid var(--color-control-border);
-  border-radius: 0.5rem;
+  background: var(--color-glass);
+  border: 2px solid transparent;
+  border-radius: var(--radius-m);
+  box-shadow: var(--shadow-glass);
+  backdrop-filter: blur(12px) saturate(1.4);
+  transition: transform 0.12s;
+}
+
+.primary {
+  composes: button;
+  color: var(--color-on-surface);
+  background: var(--gradient-clay);
+  box-shadow: var(--shadow-clay);
+  backdrop-filter: none;
+}
+
+.content {
+  display: inline-flex;
+  gap: 0.5rem;
+  align-items: center;
+  justify-content: center;
+}
+
+.icon {
+  display: contents;
+}
+
+.spinner {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  translate: 0 calc(-1 * var(--shift-ja-center));
+}
+
+.button[aria-busy="true"] {
+  cursor: progress;
+}
+
+.button[aria-busy="true"] .content {
+  opacity: 0;
+}
+
+.button svg {
+  flex-shrink: 0;
+  width: 1.25em;
+  height: 1.25em;
+  translate: 0 calc(-1 * var(--shift-ja-center));
+}
+
+.button:active {
+  transform: translateY(2px) scale(0.98);
 }
 
 .button:focus-visible {
-  outline: 2px solid var(--color-focus);
-  outline-offset: 2px;
+  outline: 3px solid var(--color-focus-ring);
+  outline-offset: 3px;
+  box-shadow: var(--shadow-focus-gap), var(--shadow-glass);
 }
 
-.button:disabled {
+.primary:focus-visible {
+  box-shadow: var(--shadow-focus-gap), var(--shadow-clay);
+}
+
+.button:disabled:not([aria-busy="true"]) {
   cursor: not-allowed;
   opacity: 0.4;
+}
+
+@media (width < 22.5rem) {
+  .icon {
+    display: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .button {
+    border: 2px solid ButtonText;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .button {
+    transition: none;
+  }
 }

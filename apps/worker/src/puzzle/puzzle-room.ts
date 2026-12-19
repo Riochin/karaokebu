@@ -1,60 +1,56 @@
 import { DurableObject } from "cloudflare:workers";
 import { CLOSE_CODE } from "room-protocol";
 import {
+  addLinks,
+  countGroups,
   EDGES,
+  EMPTY_STREAM_PLAN,
+  extendLayout,
   generateLayout,
-  judgeTrace,
+  nextStreamPlan,
   parsePuzzleClientMessage,
   PUZZLE_LIMITS,
-  puzzleStateSchema,
-  tileDeviceSchema,
+  resolvePinches,
+  streamPlanSchema,
   type PuzzleClientMessage,
   type PuzzleServerMessage,
+  type PinchStroke,
   type PuzzleState,
-  type TraceSegment,
+  type StreamPlan,
+  type TileDevice,
 } from "tiling-puzzle";
 import { z } from "zod";
+
+import {
+  gameSchema,
+  LOBBY,
+  rosterSchema,
+  withoutTile,
+  type Game,
+  type Roster,
+} from "#/puzzle/game.ts";
+import { handleMediaRequest, readMediaMeta } from "#/puzzle/media-store.ts";
 
 const attachmentSchema = z.discriminatedUnion("role", [
   z.object({ role: z.literal("none") }),
   z.object({ role: z.literal("admin") }),
+  z.object({ role: z.literal("publisher") }),
   z.object({ id: z.uuid(), role: z.literal("tile") }),
 ]);
 
 type Attachment = z.infer<typeof attachmentSchema>;
 
-const rosterSchema = z.array(
-  z.object({ device: tileDeviceSchema, id: z.uuid(), secret: z.string() }),
-);
-
-type Roster = z.infer<typeof rosterSchema>;
-
-const gameSchema = puzzleStateSchema.pick({
-  judgement: true,
-  phase: true,
-  puzzle: true,
-  solvedAt: true,
-});
-
-type Game = z.infer<typeof gameSchema>;
-
-const traceSchema = z.array(
+const pinchesSchema = z.array(
   z.object({
     deviceId: z.uuid(),
+    edge: z.enum(EDGES),
     endAt: z.number(),
-    enter: z.enum(EDGES).nullable(),
-    exit: z.enum(EDGES).nullable(),
     startAt: z.number(),
   }),
 );
 
-const imageMetaSchema = z.object({ type: z.string(), version: z.number().int().positive() });
-
-const LOBBY: Game = { judgement: null, phase: "lobby", puzzle: null, solvedAt: null };
-const JUDGE_DELAY_MS = 1200;
+const JUDGE_DELAY_MS = 700;
 const EFFECT_LEAD_MS = 800;
-const MAX_SEGMENTS = 64;
-const IMAGE_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
 
 const readAttachment = (ws: WebSocket): Attachment =>
   attachmentSchema.safeParse(ws.deserializeAttachment()).data ?? { role: "none" };
@@ -70,8 +66,9 @@ const send = (ws: WebSocket, message: PuzzleServerMessage) => {
 export class PuzzleRoom extends DurableObject<Env> {
   public override async fetch(request: Request): Promise<Response> {
     const { pathname } = new URL(request.url);
-    if (pathname.endsWith("/image")) {
-      const res = await this.handleImage(request);
+    const media = (["image", "video"] as const).find((kind) => pathname.endsWith(`/${kind}`));
+    if (media) {
+      const res = await handleMediaRequest(this.ctx.storage.kv, request, media);
       return res;
     }
     if (request.headers.get("Upgrade")?.toLowerCase() !== "websocket") {
@@ -107,19 +104,32 @@ export class PuzzleRoom extends DurableObject<Env> {
 
   public override alarm() {
     const game = this.game();
-    const segments = traceSchema.safeParse(this.ctx.storage.kv.get("trace")).data ?? [];
-    this.ctx.storage.kv.delete("trace");
-    if (game.phase !== "playing" || !game.puzzle || segments.length === 0) {
+    const strokes = pinchesSchema.safeParse(this.ctx.storage.kv.get("pinches")).data ?? [];
+    this.ctx.storage.kv.delete("pinches");
+    if (game.phase !== "playing" || !game.puzzle || strokes.length === 0) {
       return;
     }
+    const { placements } = game.puzzle;
     const specs = new Map(this.roster().map((t) => [t.id, t.device.spec]));
-    const result = judgeTrace(game.puzzle.placements, specs, segments);
+    const results = resolvePinches(placements, specs, strokes);
+    const links = addLinks(
+      game.links,
+      results.flatMap(({ outcome, strokes: [a, b] }) =>
+        outcome === "linked" ? [{ a: a.deviceId, b: b.deviceId }] : [],
+      ),
+    );
+    const remaining =
+      countGroups(
+        placements.map((p) => p.id),
+        links,
+      ) - 1;
     const now = Date.now();
     this.saveGame({
       ...game,
-      judgement: { ...result, at: now },
-      phase: result.ok ? "solved" : "playing",
-      solvedAt: result.ok ? now + EFFECT_LEAD_MS : null,
+      judgement: { at: now, remaining, results },
+      links,
+      phase: remaining === 0 ? "solved" : "playing",
+      solvedAt: remaining === 0 ? now + EFFECT_LEAD_MS : null,
     });
     this.broadcast();
   }
@@ -128,10 +138,10 @@ export class PuzzleRoom extends DurableObject<Env> {
     const attachment = readAttachment(ws);
     switch (message.type) {
       case "hello": {
-        if (message.role === "admin") {
-          this.joinAdmin(ws, message.secret);
-        } else {
+        if (message.role === "tile") {
           this.joinTile(ws, message);
+        } else {
+          this.joinOwner(ws, message);
         }
         return;
       }
@@ -140,7 +150,7 @@ export class PuzzleRoom extends DurableObject<Env> {
         return;
       }
       case "device": {
-        if (attachment.role === "tile" && this.game().phase === "lobby") {
+        if (attachment.role === "tile" && !this.inPuzzle(attachment.id)) {
           this.saveRoster(
             this.roster().map((t) =>
               t.id === attachment.id ? { device: message.device, id: t.id, secret: t.secret } : t,
@@ -162,9 +172,21 @@ export class PuzzleRoom extends DurableObject<Env> {
         }
         return;
       }
-      case "trace": {
+      case "enter": {
+        if (attachment.role === "tile") {
+          this.enter(attachment.id);
+        }
+        return;
+      }
+      case "remove": {
+        if (attachment.role === "admin") {
+          this.remove(message.id);
+        }
+        return;
+      }
+      case "pinch": {
         if (attachment.role === "tile" && this.game().phase === "playing") {
-          this.recordTrace({ deviceId: attachment.id, ...message.segment });
+          this.recordPinch({ deviceId: attachment.id, ...message.stroke });
         }
         return;
       }
@@ -179,7 +201,43 @@ export class PuzzleRoom extends DurableObject<Env> {
   }
 
   private saveGame(game: Game) {
+    const before = JSON.stringify(this.game().puzzle?.placements ?? []);
     this.ctx.storage.kv.put("game", game);
+    if (JSON.stringify(game.puzzle?.placements ?? []) !== before) {
+      this.replan(game.puzzle?.placements ?? []);
+    }
+  }
+
+  private plan(): StreamPlan {
+    return streamPlanSchema.safeParse(this.ctx.storage.kv.get("plan")).data ?? EMPTY_STREAM_PLAN;
+  }
+
+  private replan(placements: NonNullable<Game["puzzle"]>["placements"]) {
+    const plan = nextStreamPlan(this.plan(), {
+      devices: new Map(this.roster().map((t) => [t.id, t.device])),
+      now: Date.now(),
+      placements,
+    });
+    this.ctx.storage.kv.put("plan", plan);
+    for (const ws of this.openSockets()) {
+      this.sendPlan(ws, plan);
+    }
+  }
+
+  private sendPlan(ws: WebSocket, plan = this.plan()) {
+    const attachment = readAttachment(ws);
+    if (attachment.role === "publisher") {
+      send(ws, { ...plan, type: "plan" });
+    }
+    if (attachment.role === "tile") {
+      const own = plan.tiles.find((tile) => tile.placement.id === attachment.id);
+      send(ws, {
+        layoutVersion: plan.layoutVersion,
+        switchAt: plan.switchAt,
+        track: own ? { name: own.track, rotation: own.placement.rotation } : null,
+        type: "track",
+      });
+    }
   }
 
   private roster(): Roster {
@@ -196,15 +254,23 @@ export class PuzzleRoom extends DurableObject<Env> {
       .filter((ws) => ws !== exclude && ws.readyState === WebSocket.OPEN);
   }
 
-  private joinAdmin(ws: WebSocket, secret: string) {
-    const owner = this.ctx.storage.kv.get<string>("adminSecret");
+  private joinOwner(
+    ws: WebSocket,
+    { role, secret }: Extract<PuzzleClientMessage, { role: "admin" | "publisher" }>,
+  ) {
+    const key = `${role}Secret`;
+    const owner = this.ctx.storage.kv.get<string>(key);
     if (owner !== undefined && owner !== secret) {
-      ws.close(CLOSE_CODE.rejected, "this room already has an admin");
+      ws.close(CLOSE_CODE.rejected, `this room already has a ${role}`);
       return;
     }
-    this.ctx.storage.kv.put("adminSecret", secret);
-    ws.serializeAttachment({ role: "admin" } satisfies Attachment);
-    this.broadcast();
+    this.ctx.storage.kv.put(key, secret);
+    ws.serializeAttachment({ role } satisfies Attachment);
+    if (role === "admin") {
+      this.broadcast();
+    } else {
+      this.sendPlan(ws);
+    }
   }
 
   private joinTile(ws: WebSocket, hello: Extract<PuzzleClientMessage, { role: "tile" }>) {
@@ -214,11 +280,7 @@ export class PuzzleRoom extends DurableObject<Env> {
       ws.close(CLOSE_CODE.rejected, "device id is used by another client");
       return;
     }
-    if (!known && this.game().phase !== "lobby") {
-      ws.close(CLOSE_CODE.rejected, "the game has already started");
-      return;
-    }
-    if (!known && roster.length >= PUZZLE_LIMITS.maxTiles) {
+    if (!known && this.connectedTileIds(ws).size >= PUZZLE_LIMITS.maxTiles) {
       ws.close(CLOSE_CODE.rejected, "room is full");
       return;
     }
@@ -230,17 +292,18 @@ export class PuzzleRoom extends DurableObject<Env> {
       }
     }
     const entry = { device: hello.device, id: hello.id, secret: hello.secret };
-    const keepSpec = known && this.game().phase !== "lobby";
+    const keepSpec = known && this.inPuzzle(hello.id);
     this.saveRoster(
       known ? roster.map((t) => (t.id === hello.id && !keepSpec ? entry : t)) : [...roster, entry],
     );
     ws.serializeAttachment({ id: hello.id, role: "tile" } satisfies Attachment);
     this.broadcast();
+    this.sendPlan(ws);
   }
 
   private leave(ws: WebSocket) {
     const attachment = readAttachment(ws);
-    if (attachment.role === "tile" && this.game().phase === "lobby") {
+    if (attachment.role === "tile" && !this.inPuzzle(attachment.id)) {
       const stillConnected = this.openSockets(ws).some((other) => {
         const a = readAttachment(other);
         return a.role === "tile" && a.id === attachment.id;
@@ -255,18 +318,22 @@ export class PuzzleRoom extends DurableObject<Env> {
   private start(image: Extract<PuzzleClientMessage, { type: "start" }>["image"]) {
     const connected = this.connectedTileIds();
     const tiles = this.roster().filter((t) => connected.has(t.id));
-    const meta = imageMetaSchema.safeParse(this.ctx.storage.kv.get("imageMeta")).data;
+    const uploaded =
+      image.kind === "sample"
+        ? null
+        : readMediaMeta(this.ctx.storage.kv, image.kind === "upload" ? "image" : "video");
     if (
       tiles.length < PUZZLE_LIMITS.minTiles ||
       tiles.length > PUZZLE_LIMITS.maxTiles ||
-      (image.kind === "upload" && meta?.version !== image.version)
+      (image.kind !== "sample" && uploaded?.version !== image.version)
     ) {
       return;
     }
     this.saveRoster(tiles);
-    this.ctx.storage.kv.delete("trace");
+    this.ctx.storage.kv.delete("pinches");
     this.saveGame({
       judgement: null,
+      links: [],
       phase: "playing",
       puzzle: {
         image,
@@ -281,17 +348,100 @@ export class PuzzleRoom extends DurableObject<Env> {
     this.broadcast();
   }
 
+  private inPuzzle(id: string) {
+    return this.game().puzzle?.placements.some((p) => p.id === id) ?? false;
+  }
+
+  private enter(id: string) {
+    const game = this.game();
+    const roster = this.roster();
+    const joining = roster.find((t) => t.id === id);
+    if (!joining || !game.puzzle || game.puzzle.placements.some((p) => p.id === id)) {
+      return;
+    }
+    const connected = this.connectedTileIds();
+    const sameDevice = (device: TileDevice) =>
+      device.label === joining.device.label &&
+      device.resolution.width === joining.device.resolution.width &&
+      device.resolution.height === joining.device.resolution.height &&
+      device.spec.bodyWidthMm === joining.device.spec.bodyWidthMm &&
+      device.spec.bodyHeightMm === joining.device.spec.bodyHeightMm;
+    const absent = roster.find(
+      (t) =>
+        t.id !== id &&
+        !connected.has(t.id) &&
+        game.puzzle?.placements.some((p) => p.id === t.id) &&
+        sameDevice(t.device),
+    );
+    if (absent) {
+      const renamed = (other: string) => (other === absent.id ? id : other);
+      this.saveRoster(roster.filter((t) => t.id !== absent.id));
+      this.saveGame({
+        ...game,
+        links: addLinks(
+          [],
+          game.links.map((l) => ({ a: renamed(l.a), b: renamed(l.b) })),
+        ),
+        puzzle: {
+          ...game.puzzle,
+          placements: game.puzzle.placements.map((p) => ({ ...p, id: renamed(p.id) })),
+        },
+      });
+      this.broadcast();
+      return;
+    }
+    if (game.puzzle.placements.length >= PUZZLE_LIMITS.maxTiles) {
+      return;
+    }
+    const specs = new Map(roster.map((t) => [t.id, t.device.spec]));
+    this.saveGame({
+      ...game,
+      phase: "playing",
+      puzzle: {
+        ...game.puzzle,
+        placements: extendLayout(
+          { placements: game.puzzle.placements, specs },
+          { id, spec: joining.device.spec },
+          Math.random,
+        ),
+      },
+      solvedAt: null,
+    });
+    this.broadcast();
+  }
+
+  private remove(id: string) {
+    const game = this.game();
+    const roster = this.roster().filter((t) => t.id !== id);
+    this.saveRoster(roster);
+    for (const ws of this.openSockets()) {
+      const attachment = readAttachment(ws);
+      if (attachment.role === "tile" && attachment.id === id) {
+        ws.serializeAttachment({ role: "none" } satisfies Attachment);
+        ws.close(CLOSE_CODE.rejected, "removed by the admin");
+      }
+    }
+    if (game.puzzle?.placements.some((p) => p.id === id)) {
+      this.ctx.storage.kv.delete("pinches");
+      this.saveGame(withoutTile(game, game.puzzle, { id, roster }));
+    }
+    this.broadcast();
+  }
+
   private reset() {
     const connected = this.connectedTileIds();
     this.saveRoster(this.roster().filter((t) => connected.has(t.id)));
-    this.ctx.storage.kv.delete("trace");
+    this.ctx.storage.kv.delete("pinches");
     this.saveGame(LOBBY);
     this.broadcast();
   }
 
-  private recordTrace(segment: TraceSegment) {
-    const segments = traceSchema.safeParse(this.ctx.storage.kv.get("trace")).data ?? [];
-    this.ctx.storage.kv.put("trace", [...segments, segment].slice(-MAX_SEGMENTS));
+  private recordPinch(stroke: PinchStroke) {
+    const strokes = pinchesSchema.safeParse(this.ctx.storage.kv.get("pinches")).data ?? [];
+    this.ctx.storage.kv.put(
+      "pinches",
+      [...strokes, stroke].slice(-PUZZLE_LIMITS.pinchesPerJudgement),
+    );
     this.ctx.storage.setAlarm(Date.now() + JUDGE_DELAY_MS).catch((error: unknown) => {
       console.error("Failed to schedule judging", error);
     });
@@ -312,48 +462,20 @@ export class PuzzleRoom extends DurableObject<Env> {
     const state: PuzzleState = {
       ...this.game(),
       adminConnected: sockets.some((ws) => readAttachment(ws).role === "admin"),
-      tiles: this.roster().map(({ device: { label, sizeSource, spec }, id }) => ({
+      tiles: this.roster().map(({ device: { label, resolution, sizeSource, spec }, id }) => ({
         connected: connected.has(id),
         id,
         label,
+        resolution,
         sizeSource,
         spec,
       })),
     };
     for (const ws of sockets) {
-      if (readAttachment(ws).role !== "none") {
+      const { role } = readAttachment(ws);
+      if (role === "admin" || role === "tile") {
         send(ws, { ...state, type: "state" });
       }
     }
-  }
-
-  private async handleImage(request: Request): Promise<Response> {
-    if (request.method === "GET") {
-      const meta = imageMetaSchema.safeParse(this.ctx.storage.kv.get("imageMeta")).data;
-      const bytes = this.ctx.storage.kv.get<ArrayBuffer>("image");
-      if (!meta || !bytes) {
-        return new Response("No image", { status: 404 });
-      }
-      return new Response(bytes, {
-        headers: { "Cache-Control": "private, max-age=3600", "Content-Type": meta.type },
-      });
-    }
-    const owner = this.ctx.storage.kv.get<string>("adminSecret");
-    const type = request.headers.get("Content-Type") ?? "";
-    if (owner === undefined || request.headers.get("X-Puzzle-Secret") !== owner) {
-      return new Response("Forbidden", { status: 403 });
-    }
-    if (!IMAGE_TYPES.has(type)) {
-      return new Response("Unsupported image type", { status: 415 });
-    }
-    const bytes = await request.arrayBuffer();
-    if (bytes.byteLength === 0 || bytes.byteLength > PUZZLE_LIMITS.imageBytes) {
-      return new Response("Image is too large", { status: 413 });
-    }
-    const previous = imageMetaSchema.safeParse(this.ctx.storage.kv.get("imageMeta")).data;
-    const meta = { type, version: (previous?.version ?? 0) + 1 };
-    this.ctx.storage.kv.put("image", bytes);
-    this.ctx.storage.kv.put("imageMeta", meta);
-    return Response.json(meta);
   }
 }

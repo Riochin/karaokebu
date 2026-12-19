@@ -49,8 +49,8 @@ const android = (
 });
 
 const CATALOG: CatalogEntry[] = [
-  apple("iPhone SE (第 1 世代)", ["iPhone", 320, 568, 2], [640, 1136, 326, 58.6, 123.8]),
-  apple("iPhone 8 / SE (第 2・3 世代)", ["iPhone", 375, 667, 2], [750, 1334, 326, 67.3, 138.4]),
+  apple("iPhone SE (1st gen)", ["iPhone", 320, 568, 2], [640, 1136, 326, 58.6, 123.8]),
+  apple("iPhone 8 / SE (2nd/3rd gen)", ["iPhone", 375, 667, 2], [750, 1334, 326, 67.3, 138.4]),
   apple("iPhone 8 Plus", ["iPhone", 414, 736, 3], [1080, 1920, 401, 78.1, 158.4]),
   apple("iPhone X / XS / 11 Pro", ["iPhone", 375, 812, 3], [1125, 2436, 458, 70.9, 143.6]),
   apple("iPhone 12 mini / 13 mini", ["iPhone", 375, 812, 3], [1080, 2340, 476, 64.2, 131.5]),
@@ -75,20 +75,20 @@ const CATALOG: CatalogEntry[] = [
   apple("iPhone 16 Pro / 17 / 17 Pro", ["iPhone", 402, 874, 3], [1206, 2622, 460, 71.7, 149.8]),
   apple("iPhone Air", ["iPhone", 420, 912, 3], [1260, 2736, 460, 74.7, 156.2]),
   apple("iPhone 16 Pro Max / 17 Pro Max", ["iPhone", 440, 956, 3], [1320, 2868, 460, 77.8, 163.2]),
-  apple("iPad 9.7 インチ", ["iPad", 768, 1024, 2], [1536, 2048, 264, 169.5, 240]),
-  apple("iPad mini (第 5 世代)", ["iPad", 768, 1024, 2], [1536, 2048, 326, 134.8, 203.2]),
-  apple("iPad 10.2 インチ (第 7〜9 世代)", ["iPad", 810, 1080, 2], [1620, 2160, 264, 174.1, 250.6]),
-  apple("iPad Air (第 3 世代)", ["iPad", 834, 1112, 2], [1668, 2224, 264, 174.1, 250.6]),
+  apple("iPad 9.7-inch", ["iPad", 768, 1024, 2], [1536, 2048, 264, 169.5, 240]),
+  apple("iPad mini (5th gen)", ["iPad", 768, 1024, 2], [1536, 2048, 326, 134.8, 203.2]),
+  apple("iPad 10.2-inch (7th–9th gen)", ["iPad", 810, 1080, 2], [1620, 2160, 264, 174.1, 250.6]),
+  apple("iPad Air (3rd gen)", ["iPad", 834, 1112, 2], [1668, 2224, 264, 174.1, 250.6]),
   apple(
-    "iPad (第 10 世代以降) / iPad Air 11 インチ",
+    "iPad (10th gen or later) / iPad Air 11-inch",
     ["iPad", 820, 1180, 2],
     [1640, 2360, 264, 179.5, 248.6],
   ),
-  apple("iPad Pro 11 (第 1〜4 世代)", ["iPad", 834, 1194, 2], [1668, 2388, 264, 178.5, 247.6]),
-  apple("iPad Pro 11 (M4 以降)", ["iPad", 834, 1210, 2], [1668, 2420, 264, 177.5, 249.7]),
-  apple("iPad mini (第 6 世代以降)", ["iPad", 744, 1133, 2], [1488, 2266, 326, 134.8, 195.4]),
+  apple("iPad Pro 11 (1st–4th gen)", ["iPad", 834, 1194, 2], [1668, 2388, 264, 178.5, 247.6]),
+  apple("iPad Pro 11 (M4 or later)", ["iPad", 834, 1210, 2], [1668, 2420, 264, 177.5, 249.7]),
+  apple("iPad mini (6th gen or later)", ["iPad", 744, 1133, 2], [1488, 2266, 326, 134.8, 195.4]),
   apple("iPad Pro 12.9 / iPad Air 13", ["iPad", 1024, 1366, 2], [2048, 2732, 264, 214.9, 280.6]),
-  apple("iPad Pro 13 (M4 以降)", ["iPad", 1032, 1376, 2], [2064, 2752, 264, 215.5, 281.6]),
+  apple("iPad Pro 13 (M4 or later)", ["iPad", 1032, 1376, 2], [2064, 2752, 264, 215.5, 281.6]),
   android("Pixel 7", /^Pixel 7$/i, [1080, 2400, 416, 73.2, 155.6]),
   android("Pixel 7a", /^Pixel 7a$/i, [1080, 2400, 429, 72.9, 152]),
   android("Pixel 7 Pro", /^Pixel 7 Pro$/i, [1440, 3120, 512, 76.6, 162.9]),
@@ -140,6 +140,15 @@ export type Detection = {
 };
 
 const MM_PER_INCH = 25.4;
+
+export const displayNameOf = (label: string) =>
+  label.includes(" / ") ? label.split(" ")[0] : label;
+
+const modelNamesOf = (label: string) => {
+  const parts = label.split(" / ");
+  const [brand] = label.split(" ");
+  return parts.map((part) => (part.startsWith(brand) ? part : `${brand} ${part}`));
+};
 
 const screenShortMm = (entry: CatalogEntry) => (entry.pixelShort / entry.ppi) * MM_PER_INCH;
 
@@ -200,13 +209,16 @@ export const detectDevice = (info: ScreenInfo): Detection => {
   );
   const [only] = matches;
   if (matches.length === 1) {
+    const reported = modelNamesOf(only.name).find(
+      (name) => name.toLowerCase() === info.model.trim().toLowerCase(),
+    );
     return {
       candidates: [only.name],
       platform,
       size: {
         bodyHeightMm: only.bodyHeightMm,
         bodyWidthMm: only.bodyWidthMm,
-        label: only.name,
+        label: reported ?? only.name,
         mmPerPx: screenShortMm(only) / shortPx,
         sizeSource: "catalog",
       },
@@ -224,4 +236,21 @@ export const detectDevice = (info: ScreenInfo): Detection => {
   };
 };
 
-export const CARD_LONG_SIDE_MM = 85.6;
+export const CARD_SHORT_SIDE_MM = 53.98;
+
+const CARD_WIDTH_MIN_PX = 120;
+
+export const clampCardWidth = (widthPx: number, maxPx: number) =>
+  Math.min(Math.max(widthPx, CARD_WIDTH_MIN_PX), Math.max(maxPx, CARD_WIDTH_MIN_PX));
+
+export const cardWidthForKey = (key: string, widthPx: number, maxPx: number) => {
+  const step = {
+    ArrowDown: -1,
+    ArrowLeft: -1,
+    ArrowRight: 1,
+    ArrowUp: 1,
+    PageDown: -10,
+    PageUp: 10,
+  }[key];
+  return step === undefined ? null : clampCardWidth(widthPx + step, maxPx);
+};

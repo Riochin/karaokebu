@@ -237,12 +237,24 @@ importers:
 
   apps/frontend:
     dependencies:
+      '@fontsource/ibm-plex-sans-jp':
+        specifier: 5.3.2
+        version: 5.3.2
+      '@moq/net':
+        specifier: 0.22.1
+        version: 0.22.1
+      '@phosphor-icons/react':
+        specifier: 2.1.10
+        version: 2.1.10(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       hono:
         specifier: 5.0.0
         version: 5.0.0
       isbot:
         specifier: 5.2.5
         version: 5.2.5
+      qr-scanner:
+        specifier: 1.4.2
+        version: 1.4.2
       react:
         specifier: 19.3.1
         version: 19.3.1
@@ -326,6 +338,9 @@ importers:
       vite:
         specifier: 8.4.1
         version: 8.4.1(@types/node@26.6.11)(jiti@2.7.0)(yaml@2.9.1)
+      vitest:
+        specifier: 5.1.2
+        version: 5.1.2(@types/node@26.6.11)(vite@8.4.1(@types/node@26.6.11)(jiti@2.7.0)(yaml@2.9.1))
 
   packages/room-protocol:
     dependencies:
@@ -695,6 +710,9 @@ packages:
     cpu: [x64]
     os: [win32]
 
+  '@fontsource/ibm-plex-sans-jp@5.3.2':
+    resolution: {integrity: sha512-ddUbEhQwY1Bnve3eOKWnHxYciVPytD2SWlO37PahSdm7kcgdA/PGnBeXOWyLRNpTEOHuBthDOfNAyO/nDqUEhw==}
+
   '@hono/cli@1.0.0':
     resolution: {integrity: sha512-jmUhgD2PY5xQVhwd/EA9evfT51VmNX/PBpkNXtd4Z7bH/H4jsA6O3QPna2wOwgDyDH6sPz2qHrX8ozo07IIh6A==}
     engines: {node: '>=22.15.0'}
@@ -921,6 +939,18 @@ packages:
 
   '@jridgewell/trace-mapping@0.3.9':
     resolution: {integrity: sha512-3Belt6tdc8bPgAtbcmdtNJlirVoTmEb5e2gC94PnkwEW9jI6CAHUeoG85tjWP5WquqfavoMtMwiG4P926ZKKuQ==}
+
+  '@moq/clock@0.22.0':
+    resolution: {integrity: sha512-LqkPhA6HKrSkETyvnYI+4SBlzeFTvSvOrQwLJzU7NuEuJCGcD2K2uUfNmPOWj2e1tQd9zwIqzUpN3kfV0+TK/Q==}
+
+  '@moq/net@0.22.1':
+    resolution: {integrity: sha512-BoT4PERENq+H9zYfwuG2v8xtjqWI2ela5uBiPyWh5Q7n9SfpbE+j1fyG7vKTpHRioxsT4FQzMPPu8giDcsLxdA==}
+
+  '@moq/qmux@0.4.0':
+    resolution: {integrity: sha512-MIV4zIJcy9ar6CNy9vHrFbbJtawg3uutDa4TF3hjhKawJW4weA0WoCzFQtuKBQ0KAakpxnvYyQBb/QiL0vvQMA==}
+
+  '@moq/signals@0.22.0':
+    resolution: {integrity: sha512-kpVpXy0PBfQhe6wqsiOTHO/xkjKy/+NmvabAIQpHUuZDeQLtR1fhxUPxDrI1rXruAEN5mJxG6Vugj2dizemxyQ==}
 
   '@napi-rs/wasm-runtime@1.2.7':
     resolution: {integrity: sha512-zJccwplOAbgfZju95IUHazLnx9RAPtPN2YGJXI6UbrgeaR9QfPjGrQL6ERkSAtnVCA4Q+83ApGyaX5zdpCaKkQ==}
@@ -1434,6 +1464,13 @@ packages:
     cpu: [x64]
     os: [win32]
 
+  '@phosphor-icons/react@2.1.10':
+    resolution: {integrity: sha512-vt8Tvq8GLjheAZZYa+YG/pW7HDbov8El/MANW8pOAz4eGxrwhnbfrQZq0Cp4q8zBEu8NIhHdnr+r8thnfRSNYA==}
+    engines: {node: '>=10'}
+    peerDependencies:
+      react: '>= 16.8'
+      react-dom: '>= 16.8'
+
   '@poppinss/colors@4.1.6':
     resolution: {integrity: sha512-H9xkIdFswbS8n1d6vmRd8+c10t2Qe+rZITbbDHHkQixH5+2x1FDGmi/0K+WgWiqQFKPSlIYB7jlH6Kpfn6Fleg==}
 
@@ -1611,6 +1648,9 @@ packages:
 
   '@types/node@26.6.11':
     resolution: {integrity: sha512-uUyQ2XLEz+EXh34lmS3GhKrkqn/8FU7KUiKRpk347At2bmnMVWss45yz8b4FG/tUtmV1tV/+TVkITItPROyeeQ==}
+
+  '@types/offscreencanvas@2019.7.3':
+    resolution: {integrity: sha512-ieXiYmgSRXUDeOntE1InxjWyvEelZGP63M+cGuquuRLuIKKT1osnkXjxev9B7d1nXSug5vpunx+gNlbVxMlC9A==}
 
   '@types/react-dom@19.3.0':
     resolution: {integrity: sha512-ZI7bU42mZXXKHn/qNLEw2IrbiINU7X5+vfgdixBHkCNpYWXjKgfQ/P+uyGb5CjOLB9UcnTeg3rylQtV2hym44Q==}
@@ -2276,6 +2316,9 @@ packages:
   package-manager-detector@1.10.0:
     resolution: {integrity: sha512-FlC7wr4YYRfVyk1E3u3qwi7Vh6qVvPowYkHQSDEoSKCN0o0F7w0TzNfJSBb/1rwEQbU3c96Exx/2vMYiCIx+wQ==}
 
+  pako@3.0.3:
+    resolution: {integrity: sha512-tmrebBBYI5FOw8QICGwJNqE8fotC8R+gwcxOvoFNv+GKehOI6Lc6YBolNcQNnC4v96l1wt7rh102ifD4kVeZAQ==}
+
   parse-standard-args@0.3.0:
     resolution: {integrity: sha512-SH663jox6V7vxSZgroZJw9DgvSbcNHWOnjHjgvsPyj0/+OIbFraNJyDQbA+ATaAUIi0OGAmV27bIGUgcAEM41g==}
     engines: {node: '>=18.7.0'}
@@ -2319,6 +2362,9 @@ packages:
   postcss@8.5.34:
     resolution: {integrity: sha512-P1Qzj0XXZjMda74C7qiVnBG90UKNbyNUAOeQRBW8X63RsIMV57gevRqjnkELdwtZ/S2/uQFksJhmwuN8xShLPw==}
     engines: {node: ^10 || ^12 || >=14}
+
+  qr-scanner@1.4.2:
+    resolution: {integrity: sha512-kV1yQUe2FENvn59tMZW6mOVfpq9mGxGf8l6+EGaXUOd4RBOLg7tRC83OrirM5AtDvZRpdjdlXURsHreAOSPOUw==}
 
   react-dom@19.3.1:
     resolution: {integrity: sha512-Y0bARz53lhEC1NMCASs0/j+faB/zqt3R8hpvg1e8+61ZVJ4UL0UdC4cBbXfZMcIuhrfgeILTLe+ZeBCavQPtKQ==}
@@ -2921,6 +2967,8 @@ snapshots:
   '@esbuild/win32-x64@0.25.12':
     optional: true
 
+  '@fontsource/ibm-plex-sans-jp@5.3.2': {}
+
   '@hono/cli@1.0.0(@types/node@26.6.11)':
     dependencies:
       '@bluwy/giget-core': 0.1.7
@@ -3095,6 +3143,23 @@ snapshots:
     dependencies:
       '@jridgewell/resolve-uri': 3.1.3
       '@jridgewell/sourcemap-codec': 1.6.0
+
+  '@moq/clock@0.22.0': {}
+
+  '@moq/net@0.22.1':
+    dependencies:
+      '@moq/clock': 0.22.0
+      '@moq/qmux': 0.4.0
+      '@moq/signals': 0.22.0
+      pako: 3.0.3
+
+  '@moq/qmux@0.4.0':
+    dependencies:
+      '@moq/clock': 0.22.0
+
+  '@moq/signals@0.22.0':
+    dependencies:
+      '@moq/clock': 0.22.0
 
   '@napi-rs/wasm-runtime@1.2.7(@emnapi/core@2.0.0-beta.3)(@emnapi/runtime@2.0.0-beta.3)':
     dependencies:
@@ -3357,6 +3422,11 @@ snapshots:
   '@oxlint/binding-win32-x64-msvc@1.97.0':
     optional: true
 
+  '@phosphor-icons/react@2.1.10(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
+    dependencies:
+      react: 19.3.1
+      react-dom: 19.3.1(react@19.3.1)
+
   '@poppinss/colors@4.1.6':
     dependencies:
       kleur: 4.1.5
@@ -3489,6 +3559,8 @@ snapshots:
   '@types/node@26.6.11':
     dependencies:
       undici-types: 8.9.0
+
+  '@types/offscreencanvas@2019.7.3': {}
 
   '@types/react-dom@19.3.0(@types/react@19.3.3)':
     dependencies:
@@ -3980,6 +4052,8 @@ snapshots:
 
   package-manager-detector@1.10.0: {}
 
+  pako@3.0.3: {}
+
   parse-standard-args@0.3.0:
     dependencies:
       '@standard-schema/spec': 1.1.0
@@ -4015,6 +4089,10 @@ snapshots:
       nanoid: 3.3.20
       picocolors: 1.1.1
       source-map-js: 1.3.0
+
+  qr-scanner@1.4.2:
+    dependencies:
+      '@types/offscreencanvas': 2019.7.3
 
   react-dom@19.3.1(react@19.3.1):
     dependencies:

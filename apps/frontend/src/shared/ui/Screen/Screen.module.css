@@ -1,0 +1,97 @@
+.header {
+  box-sizing: border-box;
+  display: flex;
+  gap: 1rem;
+  align-items: center;
+  justify-content: space-between;
+  max-width: 30rem;
+  height: calc(3.75rem + env(safe-area-inset-top));
+  padding: calc(0.5rem + env(safe-area-inset-top)) calc(1.25rem + env(safe-area-inset-right)) 0
+    calc(1.25rem + env(safe-area-inset-left));
+  margin: 0 auto;
+}
+
+.brand {
+  display: grid;
+  align-items: center;
+  min-height: 2.75rem;
+  color: var(--color-ink);
+  text-decoration: none;
+  border-radius: var(--radius-s);
+}
+
+.brand:focus-visible {
+  outline: 3px solid var(--color-focus-ring);
+  outline-offset: 3px;
+}
+
+.body {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+  max-width: 30rem;
+  min-height: calc(100dvh - 3.75rem - env(safe-area-inset-top));
+  padding: 0.75rem calc(1.25rem + env(safe-area-inset-right))
+    calc(1.5rem + env(safe-area-inset-bottom)) calc(1.25rem + env(safe-area-inset-left));
+  margin: 0 auto;
+  text-align: center;
+}
+
+.fit {
+  height: calc(100dvh - 3.75rem - env(safe-area-inset-top));
+  min-height: 30rem;
+}
+
+.body :where(h1, p) {
+  margin: 0;
+}
+
+.heading {
+  composes: ink from "#/shared/ui/FluidBackdrop/FluidBackdrop.module.css";
+}
+
+.heading,
+.heading :where(h1) {
+  font-size: 1.75rem;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.content {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 1.25rem;
+  align-items: center;
+  justify-content: center;
+}
+
+.fit .content {
+  min-height: 0;
+}
+
+.content > * {
+  max-width: 100%;
+}
+
+.actions {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.75rem;
+}
+
+.actionsWithBack {
+  composes: actions;
+  grid-template-columns: auto minmax(0, 1fr);
+  justify-items: start;
+}
+
+.actionsWithBack > :nth-child(2) {
+  justify-self: stretch;
+}
+
+.actionsWithBack > :nth-child(n + 3) {
+  grid-column: 1 / -1;
+  justify-self: stretch;
+}

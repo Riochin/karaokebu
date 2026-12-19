@@ -11,7 +11,7 @@ import {
 } from "tiling-puzzle";
 import { z } from "zod";
 
-import { loadImage } from "#/pages/puzzle/model/images.ts";
+import { loadImage, uploadUrl } from "#/pages/puzzle/model/media.ts";
 import {
   createRealtimeSocket,
   type ConnectionStatus,
@@ -23,8 +23,10 @@ import type { AppType } from "backend";
 export type AdminSnapshot = {
   status: ConnectionStatus;
   state: PuzzleState | null;
-  uploadVersion: number | null;
+  uploads: Record<MediaKind, number | null>;
 };
+
+export type MediaKind = "image" | "video";
 
 const uploadResultSchema = z.object({ version: z.number().int().positive() });
 
@@ -61,7 +63,11 @@ export const createAdminClient = (roomId: string) => {
   const listeners = new Set<() => void>();
   let socket: RealtimeSocket<PuzzleClientMessage> | null = null;
   let stop: (() => void) | null = null;
-  let snapshot: AdminSnapshot = { state: null, status: "connecting", uploadVersion: null };
+  let snapshot: AdminSnapshot = {
+    state: null,
+    status: "connecting",
+    uploads: { image: null, video: null },
+  };
 
   const update = (patch: Partial<AdminSnapshot>) => {
     snapshot = { ...snapshot, ...patch };
@@ -101,6 +107,9 @@ export const createAdminClient = (roomId: string) => {
 
   return {
     getSnapshot: () => snapshot,
+    remove: (id: string) => {
+      socket?.send({ id, type: "remove" });
+    },
     reset: () => {
       socket?.send({ type: "reset" });
     },
@@ -108,12 +117,12 @@ export const createAdminClient = (roomId: string) => {
       const field = form.get("image");
       const raw = typeof field === "string" ? field : "";
       const choice: unknown =
-        raw === "upload"
-          ? { kind: "upload", version: snapshot.uploadVersion }
+        raw === "upload" || raw === "video"
+          ? { kind: raw, version: snapshot.uploads[raw === "upload" ? "image" : "video"] }
           : { id: raw, kind: "sample" };
       const image: ImageChoice | undefined = imageChoiceSchema.safeParse(choice).data;
       if (!image) {
-        return "画像を選んでください";
+        return "Choose a picture";
       }
       socket?.send({ image, type: "start" });
       return "";
@@ -130,33 +139,33 @@ export const createAdminClient = (roomId: string) => {
         }
       };
     },
-    upload: async (form: FormData) => {
+    upload: async (kind: MediaKind, form: FormData) => {
       const file = form.get("file");
       if (!(file instanceof File) || file.size === 0) {
-        return "画像ファイルを選んでください";
+        return kind === "image" ? "Choose an image file" : "Choose a video file";
       }
       try {
-        const blob = await shrinkImage(file);
-        if (blob.size > PUZZLE_LIMITS.imageBytes) {
-          return "画像が大きすぎます";
+        const blob = kind === "image" ? await shrinkImage(file) : file;
+        const maxBytes = kind === "image" ? PUZZLE_LIMITS.imageBytes : PUZZLE_LIMITS.videoBytes;
+        if (blob.size > maxBytes) {
+          return kind === "image"
+            ? "That image is too large"
+            : `That video is too large (up to ${maxBytes / 1_000_000} MB)`;
         }
-        const url = hc<AppType>(window.location.origin).api.puzzles[":roomId"].image.$url({
-          param: { roomId },
-        });
-        const res = await fetch(url, {
+        const res = await fetch(uploadUrl(roomId, kind), {
           body: blob,
-          headers: { "Content-Type": "image/jpeg", "X-Puzzle-Secret": secret },
+          headers: { "Content-Type": blob.type, "X-Puzzle-Secret": secret },
           method: "PUT",
         });
         const result = uploadResultSchema.safeParse(await res.json().catch(() => null)).data;
         if (!res.ok || !result) {
-          return `アップロードできませんでした (${res.status})`;
+          return `Upload failed (${res.status})`;
         }
-        update({ uploadVersion: result.version });
-        return "アップロードしました";
+        update({ uploads: { ...snapshot.uploads, [kind]: result.version } });
+        return "Uploaded";
       } catch (error) {
-        console.warn("Failed to upload the puzzle image", error);
-        return "画像を読み込めませんでした";
+        console.warn("Failed to upload the puzzle media", error);
+        return kind === "image" ? "Couldn't load the image" : "Couldn't load the video";
       }
     },
   };

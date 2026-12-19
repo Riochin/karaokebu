@@ -3,14 +3,18 @@ import { describe, expect, it } from "vitest";
 import { parsePuzzleClientMessage } from "#/messages.ts";
 
 describe("parsePuzzleClientMessage", () => {
-  it("accepts hello from both roles", () => {
+  it("accepts hello from every role", () => {
     const secret = "0123456789abcdef0123";
     expect(
       parsePuzzleClientMessage(JSON.stringify({ role: "admin", secret, type: "hello" })),
     ).toMatchObject({ role: "admin" });
+    expect(
+      parsePuzzleClientMessage(JSON.stringify({ role: "publisher", secret, type: "hello" })),
+    ).toMatchObject({ role: "publisher" });
     const tile = {
       device: {
         label: "iPhone",
+        resolution: { height: 2556, width: 1179 },
         sizeSource: "catalog",
         spec: { bodyHeightMm: 147, bodyWidthMm: 71, viewHeightMm: 120, viewWidthMm: 65 },
       },
@@ -30,5 +34,10 @@ describe("parsePuzzleClientMessage", () => {
       type: "hello",
     };
     expect(parsePuzzleClientMessage(JSON.stringify(hello))).toBeUndefined();
+  });
+
+  it("accepts starting with an uploaded video", () => {
+    const start = { image: { kind: "video", version: 2 }, type: "start" };
+    expect(parsePuzzleClientMessage(JSON.stringify(start))).toEqual(start);
   });
 });

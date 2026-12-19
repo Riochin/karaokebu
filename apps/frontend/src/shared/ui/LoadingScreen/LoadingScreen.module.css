@@ -1,0 +1,15 @@
+.root {
+  display: grid;
+  gap: 1.25rem;
+  place-content: center;
+  justify-items: center;
+  min-height: 100dvh;
+  padding: 1.5rem;
+  text-align: center;
+}
+
+.message {
+  composes: ink from "#/shared/ui/FluidBackdrop/FluidBackdrop.module.css";
+  font-size: 1.125rem;
+  font-weight: 700;
+}

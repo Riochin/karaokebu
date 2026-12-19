@@ -1,11 +1,12 @@
+export { planCrops, type CropTile, type Size, type TileCrop } from "#/crop.ts";
 export {
   bodyRect,
   EDGES,
   fitImage,
   oppositeEdge,
+  pinchEdge,
   rotateVec,
   ROTATIONS,
-  strokeCrossings,
   unionBounds,
   viewRect,
   worldEdge,
@@ -16,14 +17,30 @@ export {
   type TileSpec,
   type Vec,
 } from "#/geometry.ts";
-export { judgeTrace, JUDGE, type Judgement, type TraceSegment } from "#/judge.ts";
-export { generateLayout, isOnPerimeter, neighborsOf, type LayoutTile } from "#/layout.ts";
+export {
+  extendLayout,
+  generateLayout,
+  isConnectedLayout,
+  neighborsOf,
+  shrinkLayout,
+  type LayoutTile,
+} from "#/layout.ts";
+export {
+  addLinks,
+  countGroups,
+  resolvePinches,
+  type Link,
+  type PinchOutcome,
+  type PinchResult,
+  type PinchStroke,
+} from "#/pinch.ts";
 export {
   imageChoiceSchema,
   parsePuzzleClientMessage,
   parsePuzzleServerMessage,
   PUZZLE_LIMITS,
   puzzleStateSchema,
+  streamPlanSchema,
   tileDeviceSchema,
   type ImageChoice,
   type PuzzleClientMessage,
@@ -32,3 +49,10 @@ export {
   type RoomTile,
   type TileDevice,
 } from "#/messages.ts";
+export {
+  EMPTY_STREAM_PLAN,
+  nextStreamPlan,
+  STREAM_TIMING,
+  tileTrack,
+  type StreamPlan,
+} from "#/stream-plan.ts";

@@ -12,7 +12,7 @@ export default defineConfig(() => ({
     env: {},
     exports: {
       PuzzleRoom: exports.durableObject({ storage: "sqlite" }),
-      Room: exports.durableObject({ storage: "sqlite" }),
+      Room: exports.durableObject({ state: "deleted" }),
     },
     name: isProduction ? "karaokebu" : "karaokebu-dev",
   },

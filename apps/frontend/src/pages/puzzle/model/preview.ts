@@ -32,7 +32,6 @@ export const previewShapes = (placements: readonly Placement[], tiles: readonly 
         body,
         connected: tile.connected,
         id: tile.id,
-        label: tile.label,
         marker,
         rotation: placement.rotation,
         view,

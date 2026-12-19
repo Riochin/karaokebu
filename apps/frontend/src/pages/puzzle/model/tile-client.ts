@@ -2,7 +2,7 @@ import { hc } from "hono/client";
 import { CLOSE_CODE } from "room-protocol";
 import {
   parsePuzzleServerMessage,
-  strokeCrossings,
+  pinchEdge,
   type PuzzleClientMessage,
   type PuzzleServerMessage,
   type PuzzleState,
@@ -12,13 +12,20 @@ import {
 import { z } from "zod";
 
 import {
-  CARD_LONG_SIDE_MM,
+  CARD_SHORT_SIDE_MM,
   detectDevice,
+  displayNameOf,
   sizeFromMmPerPx,
   type Detection,
   type ScreenInfo,
 } from "#/pages/puzzle/model/device-catalog.ts";
-import { imageUrl, loadImage } from "#/pages/puzzle/model/images.ts";
+import {
+  disposeVideo,
+  loadImage,
+  loadVideo,
+  mediaUrl,
+  syncVideo,
+} from "#/pages/puzzle/model/media.ts";
 import {
   cssToPhysicalMm,
   drawScene,
@@ -36,22 +43,26 @@ import {
 
 import type { AppType } from "backend";
 
+type TileStream = Omit<Extract<PuzzleServerMessage, { type: "track" }>, "type">;
+
 export type TileSnapshot = {
   status: ConnectionStatus;
   state: PuzzleState | null;
+  stream: TileStream | null;
   detection: Detection;
   device: TileDevice;
-  imageStatus: "none" | "loading" | "ready" | "error";
+  mediaStatus: "none" | "loading" | "ready" | "error";
   fullscreen: "unsupported" | "on" | "off" | "standalone";
 };
 
-type UserAgentData = { getHighEntropyValues: (hints: string[]) => Promise<{ model?: string }> };
+const modelHintSchema = z.object({ model: z.string().max(100).optional() });
 
 const identitySchema = z.object({ id: z.uuid(), secret: z.string().min(16).max(128) });
 const cardSchema = z.object({ mmPerPx: z.number().positive().max(2) });
 
 const IDENTITY_KEY = "karaokebu:puzzle-device";
 const CARD_KEY = "karaokebu:puzzle-card";
+const ENTER_DELAY_MS = 400;
 
 const readStored = <T>(storage: Storage, key: string, schema: z.ZodType<T>) => {
   try {
@@ -101,18 +112,34 @@ const fullscreenState = (): TileSnapshot["fullscreen"] => {
   return document.fullscreenElement ? "on" : "off";
 };
 
-const blockedEdgesMm = ({ detection, fullscreen }: TileSnapshot, view: Screen): EdgeInsets => {
-  if (fullscreen === "on" || detection.platform === "PC") {
-    return { bottom: 0, left: 0, right: 0, top: 0 };
-  }
-  if (fullscreen === "standalone") {
-    const hiddenBottomMm = (view.cssHeight - view.visibleHeight) * view.mmPerPx;
-    return { bottom: hiddenBottomMm, left: 0, right: 0, top: 10 };
-  }
-  return { bottom: 0, left: 4, right: 4, top: 0 };
-};
+const hiddenEdgesMm = ({ fullscreen }: TileSnapshot, view: Screen): EdgeInsets => ({
+  bottom: fullscreen === "standalone" ? (view.cssHeight - view.visibleHeight) * view.mmPerPx : 0,
+  left: 0,
+  right: 0,
+  top: 0,
+});
 
 const clampMm = (value: number) => Math.min(Math.max(value, 10), 600);
+
+const deviceFor = (detection: Detection): TileDevice => {
+  const view = physicalViewSize(currentScreen(detection.size.mmPerPx));
+  const viewWidthMm = clampMm(view.width * detection.size.mmPerPx);
+  const viewHeightMm = clampMm(view.height * detection.size.mmPerPx);
+  return {
+    label: displayNameOf(detection.size.label).slice(0, 40),
+    resolution: {
+      height: Math.round(screen.height * window.devicePixelRatio),
+      width: Math.round(screen.width * window.devicePixelRatio),
+    },
+    sizeSource: detection.size.sizeSource,
+    spec: {
+      bodyHeightMm: clampMm(Math.max(detection.size.bodyHeightMm, viewHeightMm)),
+      bodyWidthMm: clampMm(Math.max(detection.size.bodyWidthMm, viewWidthMm)),
+      viewHeightMm,
+      viewWidthMm,
+    },
+  };
+};
 
 export const createTileClient = (roomId: string) => {
   const identity = readStored(sessionStorage, IDENTITY_KEY, identitySchema) ?? {
@@ -125,8 +152,9 @@ export const createTileClient = (roomId: string) => {
   let socket: RealtimeSocket<PuzzleClientMessage> | null = null;
   let stop: (() => void) | null = null;
   const clock = createServerClock();
-  let image: { url: string; element: HTMLImageElement | null } | null = null;
+  let media: { url: string; element: HTMLImageElement | HTMLVideoElement | null } | null = null;
   let stroke: { points: Vec[]; startAt: number } | null = null;
+  let enterTimer: ReturnType<typeof setTimeout> | null = null;
 
   const resolveDetection = () => {
     const info = screenInfo(model);
@@ -144,34 +172,43 @@ export const createTileClient = (roomId: string) => {
         };
   };
 
-  const deviceFor = (detection: Detection): TileDevice => {
-    const view = physicalViewSize(currentScreen(detection.size.mmPerPx));
-    const viewWidthMm = clampMm(view.width * detection.size.mmPerPx);
-    const viewHeightMm = clampMm(view.height * detection.size.mmPerPx);
-    return {
-      label: `${detection.size.label} ${identity.id.slice(0, 4).toUpperCase()}`.slice(0, 40),
-      sizeSource: detection.size.sizeSource,
-      spec: {
-        bodyHeightMm: clampMm(Math.max(detection.size.bodyHeightMm, viewHeightMm)),
-        bodyWidthMm: clampMm(Math.max(detection.size.bodyWidthMm, viewWidthMm)),
-        viewHeightMm,
-        viewWidthMm,
-      },
-    };
-  };
-
   const initialDetection = resolveDetection();
   let snapshot: TileSnapshot = {
     detection: initialDetection,
     device: deviceFor(initialDetection),
     fullscreen: fullscreenState(),
-    imageStatus: "none",
+    mediaStatus: "none",
     state: null,
     status: "connecting",
+    stream: null,
+  };
+
+  const canEnter = () =>
+    snapshot.status === "open" &&
+    snapshot.fullscreen !== "off" &&
+    snapshot.detection.size.sizeSource !== "estimate" &&
+    snapshot.state !== null &&
+    snapshot.state.puzzle !== null &&
+    !snapshot.state.puzzle.placements.some((p) => p.id === identity.id);
+
+  const scheduleEnter = () => {
+    if (enterTimer !== null) {
+      clearTimeout(enterTimer);
+    }
+    if (!canEnter()) {
+      return;
+    }
+    enterTimer = setTimeout(() => {
+      if (canEnter()) {
+        socket?.send({ device: snapshot.device, type: "device" });
+        socket?.send({ type: "enter" });
+      }
+    }, ENTER_DELAY_MS);
   };
 
   const update = (patch: Partial<TileSnapshot>) => {
     snapshot = { ...snapshot, ...patch };
+    scheduleEnter();
     for (const listener of listeners) {
       listener();
     }
@@ -182,30 +219,40 @@ export const createTileClient = (roomId: string) => {
   const refreshDevice = () => {
     const detection = resolveDetection();
     const device = deviceFor(detection);
-    update({ detection, device });
+    // oxlint-disable-next-line no-console -- 参加者に見せない端末情報は開発者ツールで確かめる
+    console.log("puzzle device", { detection, device, id: identity.id, roomId });
+    update({ detection, device, fullscreen: fullscreenState() });
     socket?.send({ device, type: "device" });
   };
 
-  const syncImage = (state: PuzzleState) => {
-    const url = state.puzzle ? imageUrl(roomId, state.puzzle.image) : null;
-    if (url === (image?.url ?? null)) {
+  const syncMedia = (state: PuzzleState) => {
+    const choice = state.puzzle?.image;
+    const url = choice ? mediaUrl(roomId, choice) : null;
+    if (url === (media?.url ?? null)) {
       return;
     }
-    image = url ? { element: null, url } : null;
-    update({ imageStatus: url ? "loading" : "none" });
+    if (media?.element instanceof HTMLVideoElement) {
+      disposeVideo(media.element);
+    }
+    media = url ? { element: null, url } : null;
+    update({ mediaStatus: url ? "loading" : "none" });
     if (!url) {
       return;
     }
-    loadImage(url).then(
+    const load: Promise<HTMLImageElement | HTMLVideoElement> =
+      choice?.kind === "video" ? loadVideo(url) : loadImage(url);
+    load.then(
       (element) => {
-        if (image?.url === url) {
-          image = { element, url };
-          update({ imageStatus: "ready" });
+        if (media?.url === url) {
+          media = { element, url };
+          update({ mediaStatus: "ready" });
+        } else if (element instanceof HTMLVideoElement) {
+          disposeVideo(element);
         }
       },
       (error: unknown) => {
-        console.warn("Failed to load the puzzle image", error);
-        update({ imageStatus: "error" });
+        console.warn("Failed to load the puzzle media", error);
+        update({ mediaStatus: "error" });
       },
     );
   };
@@ -215,9 +262,16 @@ export const createTileClient = (roomId: string) => {
       clock.receive(message);
       return;
     }
-    const { type: _type, ...state } = message;
-    syncImage(state);
-    update({ state });
+    if (message.type === "track") {
+      const { type: _type, ...stream } = message;
+      update({ stream });
+      return;
+    }
+    if (message.type === "state") {
+      const { type: _type, ...state } = message;
+      syncMedia(state);
+      update({ state });
+    }
   };
 
   const start = () => {
@@ -235,10 +289,6 @@ export const createTileClient = (roomId: string) => {
         },
       );
     };
-    const syncFullscreen = () => {
-      update({ fullscreen: fullscreenState() });
-      refreshDevice();
-    };
     const puzzleSocket = createRealtimeSocket<PuzzleServerMessage, PuzzleClientMessage>({
       closeCodes: CLOSE_CODE,
       onMessage: handleMessage,
@@ -254,7 +304,7 @@ export const createTileClient = (roomId: string) => {
         acquireWakeLock();
       },
       onStatus: (status) => {
-        update({ status });
+        update(status === "rejected" ? { state: null, status, stream: null } : { status });
       },
       parse: parsePuzzleServerMessage,
       url: () =>
@@ -265,12 +315,11 @@ export const createTileClient = (roomId: string) => {
     });
     socket = puzzleSocket;
     window.addEventListener("resize", refreshDevice);
-    document.addEventListener("fullscreenchange", syncFullscreen);
+    document.addEventListener("fullscreenchange", refreshDevice);
     document.addEventListener("visibilitychange", acquireWakeLock);
-    const hints = (navigator as Navigator & { userAgentData?: UserAgentData }).userAgentData;
-    hints?.getHighEntropyValues(["model"]).then(
+    navigator.userAgentData?.getHighEntropyValues(["model"]).then(
       (values) => {
-        model = values.model ?? "";
+        model = modelHintSchema.parse(values).model ?? "";
         refreshDevice();
       },
       (error: unknown) => {
@@ -283,7 +332,10 @@ export const createTileClient = (roomId: string) => {
       puzzleSocket.dispose();
       stopClock();
       window.removeEventListener("resize", refreshDevice);
-      document.removeEventListener("fullscreenchange", syncFullscreen);
+      document.removeEventListener("fullscreenchange", refreshDevice);
+      if (enterTimer !== null) {
+        clearTimeout(enterTimer);
+      }
       document.removeEventListener("visibilitychange", acquireWakeLock);
       wakeLock?.release().catch(() => {});
     };
@@ -298,23 +350,26 @@ export const createTileClient = (roomId: string) => {
     const screenNow = currentScreen(snapshot.detection.size.mmPerPx);
     const view = physicalViewSize(screenNow);
     const { mmPerPx } = snapshot.detection.size;
-    const blocked = physicalInsets(blockedEdgesMm(snapshot, screenNow), screenNow.angle);
-    const { enter, exit } = strokeCrossings(
-      current.points.map((p) => ({ x: p.x - blocked.left, y: p.y - blocked.top })),
+    const hidden = physicalInsets(hiddenEdgesMm(snapshot, screenNow), screenNow.angle);
+    const edge = pinchEdge(
+      current.points.map((p) => ({ x: p.x - hidden.left, y: p.y - hidden.top })),
       {
-        height: view.height * mmPerPx - blocked.top - blocked.bottom,
-        width: view.width * mmPerPx - blocked.left - blocked.right,
+        height: view.height * mmPerPx - hidden.top - hidden.bottom,
+        width: view.width * mmPerPx - hidden.left - hidden.right,
       },
     );
-    socket?.send({
-      segment: { endAt: serverNow(), enter, exit, startAt: current.startAt },
-      type: "trace",
-    });
+    if (edge) {
+      socket?.send({
+        stroke: { edge, endAt: serverNow(), startAt: current.startAt },
+        type: "pinch",
+      });
+    }
   };
 
   return {
     attachCanvas: (canvas: HTMLCanvasElement) => {
       const ctx = canvas.getContext("2d");
+      const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
       let frame = 0;
       const loop = () => {
         frame = requestAnimationFrame(loop);
@@ -330,10 +385,31 @@ export const createTileClient = (roomId: string) => {
           canvas.width = width;
           canvas.height = height;
         }
+        const { judgement } = state;
+        const own = judgement?.results.findLast((r) =>
+          r.strokes.some((pinched) => pinched.deviceId === identity.id),
+        );
+        const ownEdge = own?.strokes.find((pinched) => pinched.deviceId === identity.id)?.edge;
+        const element = media?.element ?? null;
+        if (element instanceof HTMLVideoElement) {
+          syncVideo(element, serverNow() - state.puzzle.startedAt);
+        }
         drawScene(ctx, view, {
-          blockedMm: blockedEdgesMm(snapshot, view),
-          image: image?.element ?? null,
+          links: state.links,
+          media:
+            element instanceof HTMLVideoElement
+              ? { height: element.videoHeight, source: element, width: element.videoWidth }
+              : element && {
+                  height: element.naturalHeight,
+                  source: element,
+                  width: element.naturalWidth,
+                },
+          pinch:
+            judgement && own && ownEdge
+              ? { edge: ownEdge, outcome: own.outcome, sinceMs: serverNow() - judgement.at }
+              : null,
           placements: state.puzzle.placements,
+          reducedMotion: reducedMotion.matches,
           self,
           sinceSolvedMs: state.solvedAt === null ? null : serverNow() - state.solvedAt,
           specs: new Map(state.tiles.map((t) => [t.id, t.spec])),
@@ -345,7 +421,7 @@ export const createTileClient = (roomId: string) => {
       };
     },
     calibrateWithCard: (cardWidthPx: number) => {
-      localStorage.setItem(CARD_KEY, JSON.stringify({ mmPerPx: CARD_LONG_SIDE_MM / cardWidthPx }));
+      localStorage.setItem(CARD_KEY, JSON.stringify({ mmPerPx: CARD_SHORT_SIDE_MM / cardWidthPx }));
       refreshDevice();
     },
     deviceId: identity.id,

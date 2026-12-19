@@ -2,9 +2,11 @@ import {
   bodyRect,
   contactSide,
   EDGES,
+  oppositeEdge,
   rectsOverlap,
   ROTATIONS,
   unionBounds,
+  worldEdge,
   type Edge,
   type Placement,
   type Rect,
@@ -39,10 +41,49 @@ const attachCenter = (
   }[edge];
 };
 
-export const generateLayout = (tiles: readonly LayoutTile[], random: () => number): Placement[] => {
-  const order = tiles.toSorted(() => random() - 0.5);
-  const placed: { placement: Placement; rect: Rect }[] = [];
-  for (const tile of order) {
+const TOP_CLEARANCE_MM = 50;
+
+type Placed = { placement: Placement; rect: Rect };
+
+const topCenter = ({ placement: { rotation }, rect }: Placed) => {
+  const cx = rect.x + rect.width / 2;
+  const cy = rect.y + rect.height / 2;
+  return {
+    bottom: { x: cx, y: rect.y + rect.height },
+    left: { x: rect.x, y: cy },
+    right: { x: rect.x + rect.width, y: cy },
+    top: { x: cx, y: rect.y },
+  }[worldEdge("top", rotation)];
+};
+
+export const topsMeet = (a: Placed, b: Placed) => {
+  const topA = topCenter(a);
+  const topB = topCenter(b);
+  const contact = contactSide(a.rect, b.rect);
+  const facing =
+    contact !== null &&
+    worldEdge("top", a.placement.rotation) === contact.edge &&
+    worldEdge("top", b.placement.rotation) === oppositeEdge(contact.edge);
+  return facing || Math.hypot(topA.x - topB.x, topA.y - topB.y) < TOP_CLEARANCE_MM;
+};
+
+const normalize = (placed: readonly Placed[]): Placement[] => {
+  const bounds = unionBounds(placed.map((p) => p.rect));
+  return placed.map(({ placement: { id, rotation, x, y } }) => ({
+    id,
+    rotation,
+    x: x - Math.floor(bounds.x),
+    y: y - Math.floor(bounds.y),
+  }));
+};
+
+const placeTiles = (
+  fixed: readonly Placed[],
+  tiles: readonly LayoutTile[],
+  random: () => number,
+): Placement[] => {
+  const placed = [...fixed];
+  for (const tile of tiles) {
     for (let attempt = 0; attempt < ATTEMPTS_PER_TILE; attempt++) {
       const rotation = pick(ROTATIONS, random);
       const probe: Placement = { id: tile.id, rotation, x: 0, y: 0 };
@@ -56,24 +97,56 @@ export const generateLayout = (tiles: readonly LayoutTile[], random: () => numbe
         x: Math.round(center.x),
         y: Math.round(center.y),
       };
-      const rect = bodyRect(placement, tile.spec);
-      if (placed.every((other) => !rectsOverlap(other.rect, rect))) {
-        placed.push({ placement, rect });
+      const candidate = { placement, rect: bodyRect(placement, tile.spec) };
+      if (
+        placed.every(
+          (other) => !rectsOverlap(other.rect, candidate.rect) && !topsMeet(other, candidate),
+        )
+      ) {
+        placed.push(candidate);
         break;
       }
     }
   }
-  if (placed.length !== tiles.length) {
+  if (placed.length !== fixed.length + tiles.length) {
     throw new Error("failed to place every tile");
   }
-  const bounds = unionBounds(placed.map((p) => p.rect));
-  return placed.map(({ placement: { id, rotation, x, y } }) => ({
-    id,
-    rotation,
-    x: x - Math.floor(bounds.x),
-    y: y - Math.floor(bounds.y),
-  }));
+  return normalize(placed);
 };
+
+export const generateLayout = (tiles: readonly LayoutTile[], random: () => number): Placement[] =>
+  placeTiles(
+    [],
+    tiles.toSorted(() => random() - 0.5),
+    random,
+  );
+
+const placedFrom = (
+  placements: readonly Placement[],
+  specs: ReadonlyMap<string, TileSpec>,
+): Placed[] =>
+  placements.flatMap((placement) => {
+    const spec = specs.get(placement.id);
+    return spec ? [{ placement, rect: bodyRect(placement, spec) }] : [];
+  });
+
+export const extendLayout = (
+  { placements, specs }: { placements: readonly Placement[]; specs: ReadonlyMap<string, TileSpec> },
+  tile: LayoutTile,
+  random: () => number,
+): Placement[] => placeTiles(placedFrom(placements, specs), [tile], random);
+
+export const shrinkLayout = (
+  placements: readonly Placement[],
+  specs: ReadonlyMap<string, TileSpec>,
+  removedId: string,
+): Placement[] =>
+  normalize(
+    placedFrom(
+      placements.filter((p) => p.id !== removedId),
+      specs,
+    ),
+  );
 
 export type Neighbor = { id: string; edge: Edge; from: number; to: number };
 
@@ -95,35 +168,19 @@ export const neighborsOf = (
   });
 };
 
-const COVER_TOLERANCE_MM = 2;
-
-const coversSpan = (spans: readonly { from: number; to: number }[], from: number, to: number) => {
-  let reached = from;
-  for (const span of spans.toSorted((a, b) => a.from - b.from)) {
-    if (span.from > reached + COVER_TOLERANCE_MM) {
-      return false;
-    }
-    reached = Math.max(reached, span.to);
-  }
-  return reached >= to - COVER_TOLERANCE_MM;
-};
-
-export const isOnPerimeter = (
-  id: string,
+export const isConnectedLayout = (
   placements: readonly Placement[],
   specs: ReadonlyMap<string, TileSpec>,
 ) => {
-  const self = placements.find((p) => p.id === id);
-  const spec = specs.get(id);
-  if (!self || !spec) {
-    return false;
+  const reached = new Set(placements.slice(0, 1).map((p) => p.id));
+  const queue = [...reached];
+  for (let id = queue.shift(); id !== undefined; id = queue.shift()) {
+    for (const neighbor of neighborsOf(id, placements, specs)) {
+      if (!reached.has(neighbor.id)) {
+        reached.add(neighbor.id);
+        queue.push(neighbor.id);
+      }
+    }
   }
-  const rect = bodyRect(self, spec);
-  const neighbors = neighborsOf(id, placements, specs);
-  return EDGES.some((edge) => {
-    const spans = neighbors.filter((n) => n.edge === edge);
-    return edge === "left" || edge === "right"
-      ? !coversSpan(spans, rect.y, rect.y + rect.height)
-      : !coversSpan(spans, rect.x, rect.x + rect.width);
-  });
+  return reached.size === placements.length;
 };

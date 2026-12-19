@@ -1,0 +1,91 @@
+.code {
+  display: inline-flex;
+  gap: 1rem;
+  align-items: center;
+  min-height: 3rem;
+  padding: 0 0.5rem 0 2rem;
+  font: inherit;
+  color: var(--color-ink);
+  cursor: pointer;
+  background: none;
+  border: 0;
+  border-radius: var(--radius-s);
+}
+
+.code:focus-visible {
+  outline: 3px solid var(--color-focus-ring);
+  outline-offset: 3px;
+}
+
+.status {
+  position: absolute;
+  min-height: 0;
+}
+
+.letters {
+  margin-right: -0.2em;
+  font-size: 2rem;
+  font-weight: 700;
+  line-height: 1.5;
+  text-transform: uppercase;
+  letter-spacing: 0.2em;
+}
+
+.lettersOnBackdrop {
+  composes: letters;
+  composes: ink from "#/shared/ui/FluidBackdrop/FluidBackdrop.module.css";
+}
+
+.icons {
+  display: grid;
+  flex-shrink: 0;
+  width: 1rem;
+  height: 1rem;
+}
+
+.copied {
+  composes: icons;
+}
+
+.copyIcon,
+.checkIcon {
+  grid-area: 1 / 1;
+  width: 100%;
+  height: 100%;
+}
+
+.copyIcon {
+  opacity: 0.8;
+}
+
+.checkIcon {
+  opacity: 0;
+}
+
+.copied .copyIcon {
+  animation: 1.8s step-end both hide;
+}
+
+.copied .checkIcon {
+  animation: 1.8s step-end both show;
+}
+
+@keyframes hide {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 0.8;
+  }
+}
+
+@keyframes show {
+  from {
+    opacity: 1;
+  }
+
+  to {
+    opacity: 0;
+  }
+}

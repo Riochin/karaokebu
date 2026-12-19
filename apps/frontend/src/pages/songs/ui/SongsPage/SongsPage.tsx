@@ -12,21 +12,21 @@ type SongsPageProps = {
 
 export const SongsPage = ({ songs, q, errors }: SongsPageProps) => (
   <main className={styles.root}>
-    <h1 className={styles.title}>曲一覧</h1>
+    <h1 className={styles.title}>Songs</h1>
 
     <Form method="get" className={styles.form} role="search">
       <input
         type="search"
         name="q"
         defaultValue={q}
-        placeholder="曲名・アーティストで検索"
-        aria-label="検索"
+        placeholder="Search by title or artist"
+        aria-label="Search"
       />
-      <button type="submit">検索</button>
+      <button type="submit">Search</button>
     </Form>
 
     {songs.length === 0 ? (
-      <p>曲が見つかりません</p>
+      <p>No songs found</p>
     ) : (
       <ul className={styles.list}>
         {songs.map((song) => (
@@ -37,21 +37,21 @@ export const SongsPage = ({ songs, q, errors }: SongsPageProps) => (
       </ul>
     )}
 
-    <h2 className={styles.subtitle}>曲を追加</h2>
+    <h2 className={styles.subtitle}>Add a song</h2>
     <Form method="post" className={styles.form}>
       <label>
-        曲名
+        Title
         <input name="title" required maxLength={100} />
       </label>
       {errors?.title && <p className={styles.error}>{errors.title.join(", ")}</p>}
       <label>
-        アーティスト
+        Artist
         <input name="artist" required maxLength={100} />
       </label>
       {errors?.artist && <p className={styles.error}>{errors.artist.join(", ")}</p>}
-      <button type="submit">追加</button>
+      <button type="submit">Add</button>
     </Form>
 
-    <Link to="/">トップへ戻る</Link>
+    <Link to="/dev">Back to dev pages</Link>
   </main>
 );

@@ -1,12 +1,14 @@
-import { data } from "react-router";
+import { data, type ShouldRevalidateFunctionArgs } from "react-router";
 import { roomIdSchema } from "room-protocol";
 
 import { createAdminClient, PuzzleAdminPage } from "#/pages/puzzle/index.ts";
+import { APP_NAME } from "#/shared/config/index.ts";
+import { LoadingScreen } from "#/shared/ui/index.ts";
 
 import type { Route } from "./+types/puzzle-admin";
 
 export const meta = ({ params }: Route.MetaArgs) => [
-  { title: `敷き詰めパズル 管理 ${params.roomId} | karaokebu` },
+  { title: `Host room ${params.roomId} | ${APP_NAME}` },
 ];
 
 export const loader = ({ params, request }: Route.LoaderArgs) => {
@@ -24,7 +26,10 @@ export const clientLoader = async ({ serverLoader }: Route.ClientLoaderArgs) => 
 
 clientLoader.hydrate = true as const;
 
-export const HydrateFallback = () => <p>管理画面を準備しています…</p>;
+export const shouldRevalidate = ({ currentParams, nextParams }: ShouldRevalidateFunctionArgs) =>
+  currentParams.roomId !== nextParams.roomId;
+
+export const HydrateFallback = () => <LoadingScreen message="Getting the host screen ready…" />;
 
 const PuzzleAdmin = ({ loaderData }: Route.ComponentProps) => <PuzzleAdminPage {...loaderData} />;
 
