@@ -250,13 +250,7 @@ export const PuzzleTilePage = ({ roomId, client }: PuzzleTilePageProps) => {
             !tile.state?.streamStopped && (
               <div className={styles.buffering} style={{ rotate: `${-tile.screenAngle}deg` }}>
                 <span className={styles.bufferingBadge}>
-                  {tile.mediaCountdown === null ? (
-                    <Spinner size="large" />
-                  ) : (
-                    <span key={tile.mediaCountdown} className={styles.countdown}>
-                      {tile.mediaCountdown}
-                    </span>
-                  )}
+                  <Spinner size="large" />
                 </span>
                 <LiveStatus className={styles.bufferingText}>
                   {tile.state?.puzzle?.image.kind === "live"

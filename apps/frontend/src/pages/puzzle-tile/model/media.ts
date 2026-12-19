@@ -20,10 +20,7 @@ export type PuzzleMedia = {
 
 type LiveSource = { relayUrl: string; relayCat: string | null; streamId: string; track: string };
 
-export type LiveMediaStatus = {
-  status: "loading" | "ready" | "error";
-  countdown: number | null;
-};
+type LiveMediaStatus = "loading" | "ready" | "error";
 
 export const openStillMedia = async (url: string): Promise<PuzzleMedia> => {
   const image = await loadImage(url);
@@ -46,12 +43,12 @@ export const openLiveMedia = (
   let subscriber: StreamSubscriber | null = null;
   let retry: ReturnType<typeof setTimeout> | null = null;
   let failures = 0;
-  let reported: LiveMediaStatus = { countdown: null, status: "loading" };
+  let reported: LiveMediaStatus = "loading";
 
-  const report = (status: LiveMediaStatus["status"], countdown: number | null = null) => {
-    if (status !== reported.status || countdown !== reported.countdown) {
-      reported = { countdown, status };
-      onStatus(reported);
+  const report = (status: LiveMediaStatus) => {
+    if (status !== reported) {
+      reported = status;
+      onStatus(status);
     }
   };
 
@@ -110,11 +107,6 @@ export const openLiveMedia = (
     frame: () => {
       const latest = decoder?.latest() ?? null;
       if (!latest) {
-        const startsAt = decoder?.startsAt() ?? null;
-        if (reported.status === "loading" && startsAt !== null) {
-          const secondsLeft = Math.ceil((startsAt - now()) / 1000);
-          report("loading", Math.max(1, secondsLeft));
-        }
         return null;
       }
       failures = 0;

@@ -104,14 +104,6 @@
   box-shadow: var(--shadow-clay);
 }
 
-.countdown {
-  font-size: 3rem;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  line-height: 1;
-  animation: pop-in 0.5s ease-out;
-}
-
 .bufferingText {
   padding: 0.25rem 1rem;
   margin: 0;
@@ -236,10 +228,6 @@
   .cleared {
     opacity: 1;
     animation: fade-out 0.01s 10s forwards;
-  }
-
-  .countdown {
-    animation: none;
   }
 }
 

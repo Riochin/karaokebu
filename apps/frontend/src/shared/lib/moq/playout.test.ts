@@ -57,11 +57,11 @@ describe("playout", () => {
       arriving(capturedBetween(1000, 3000), () => 30),
       4000,
     );
-    expect(shown.get(2990)).toBeNull();
-    expect(shown.get(3000)).toBe(1000);
-    expect(shown.get(3040)).toBe(1000);
-    expect(shown.get(3050)).toBe(1050);
-    expect(shown.get(3420)).toBe(1400);
+    expect(shown.get(1240)).toBeNull();
+    expect(shown.get(1250)).toBe(1000);
+    expect(shown.get(1290)).toBe(1000);
+    expect(shown.get(1300)).toBe(1050);
+    expect(shown.get(1670)).toBe(1400);
   });
 
   it("keeps the same timing when frames arrive in bursts", () => {
@@ -71,21 +71,21 @@ describe("playout", () => {
       5000,
     );
     const bursty = play(
-      arriving(times, (t) => Math.ceil((t + 1) / 500) * 500 + 300 - t),
+      arriving(times, (t) => Math.ceil((t + 1) / 100) * 100 + 40 - t),
       5000,
     );
     expect(bursty.shown).toEqual(steady.shown);
   });
 
   it("puts a late frame of the previous group in order", () => {
-    const arrivals = arriving(capturedBetween(1000, 2100), (t) => (t === 1950 ? 400 : 30));
+    const arrivals = arriving(capturedBetween(1000, 2100), (t) => (t === 1950 ? 140 : 30));
     expect(play(arrivals, 4500).submitted).toEqual(capturedBetween(1000, 2100));
   });
 
   it("drops a frame older than one already submitted", () => {
     const arrivals = [
       ...arriving(capturedBetween(1000, 2100), () => 30),
-      { at: 2990, frame: frameAt(1025) },
+      { at: 1240, frame: frameAt(1025) },
     ];
     expect(play(arrivals, 4500).submitted).not.toContain(1025);
     expect(insertPending([], frameAt(1025), { playoutTime: 0, submittedUntil: 1050 })).toEqual({
@@ -128,13 +128,13 @@ describe("playout", () => {
     const [first, ...others] = [0, 1, 2].map(
       (seed) =>
         play(
-          arriving(times, (t) => ((t * 7 + seed * 101) % 700) + 20),
+          arriving(times, (t) => ((t * 7 + seed * 101) % 120) + 20),
           7000,
         ).shown,
     );
     for (const shown of others) {
       expect(shown).toEqual(first);
     }
-    expect(first.get(5000)).toBe(3000);
+    expect(first.get(5000)).toBe(4750);
   });
 });
