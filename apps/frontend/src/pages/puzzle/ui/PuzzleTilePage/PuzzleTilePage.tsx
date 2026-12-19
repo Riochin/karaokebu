@@ -31,7 +31,7 @@ export const PuzzleTilePage = ({ roomId, client }: PuzzleTilePageProps) => {
   const helpTitleId = useId();
   const guidePhones = (tile.state?.tiles.length ?? 0) >= 3 ? 3 : 2;
   const phase = tile.state?.phase ?? "lobby";
-  const inPuzzle = tile.state?.puzzle?.placements.some((p) => p.id === client.deviceId) ?? false;
+  const self = tile.state?.puzzle?.placements.find((p) => p.id === client.deviceId);
   const judgement = tile.state?.judgement;
   const ownResult = judgement?.results.findLast((r) =>
     r.strokes.some((stroke) => stroke.deviceId === client.deviceId),
@@ -50,7 +50,7 @@ export const PuzzleTilePage = ({ roomId, client }: PuzzleTilePageProps) => {
 
   return (
     <>
-      {phase === "lobby" || !inPuzzle ? (
+      {phase === "lobby" || !self ? (
         <Screen
           step={step}
           back={<BackButton to="/puzzles/join" />}
@@ -217,7 +217,10 @@ export const PuzzleTilePage = ({ roomId, client }: PuzzleTilePageProps) => {
           )}
 
           {phase === "solved" && (
-            <div className={styles.cleared}>
+            <div
+              className={styles.cleared}
+              style={{ rotate: `${-(tile.screenAngle + self.rotation)}deg` }}
+            >
               <ClayBadge tone="success" icon="check" size="large" />
               <p className={styles.clearedText}>Solved!</p>
             </div>
