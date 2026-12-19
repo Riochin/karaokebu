@@ -1,4 +1,11 @@
-import { EMPTY_STREAM_PLAN, STREAM_TIMING, type StreamPlan, type TileCrop } from "tiling-puzzle";
+import {
+  CENTERED,
+  EMPTY_STREAM_PLAN,
+  STREAM_TIMING,
+  type StreamPlan,
+  type TileCrop,
+  type Vec,
+} from "tiling-puzzle";
 import {
   CLOSE_CODE,
   parsePuzzleServerMessage,
@@ -29,6 +36,7 @@ export type PublishSnapshot = {
   kind: "camera" | "file" | null;
   paused: boolean;
   crops: readonly TileCrop[];
+  anchor: Vec;
 };
 
 const FRAME_RATE = 60;
@@ -48,6 +56,7 @@ export const createPublishController = (roomId: string) => {
   let session: Session | null = null;
   let announce: ((live: boolean) => void) | null = null;
   const store = createStore<PublishSnapshot>({
+    anchor: CENTERED,
     crops: [],
     kind: null,
     message: "",
@@ -67,7 +76,7 @@ export const createPublishController = (roomId: string) => {
   };
 
   const follow = (current: Session, plan: StreamPlan) => {
-    current.encoders.prepare(plan).catch((error: unknown) => {
+    current.encoders.prepare(plan, store.getSnapshot().anchor).catch((error: unknown) => {
       console.error("Failed to prepare the new crop plan", error);
       if (session === current) {
         stop(
@@ -170,7 +179,14 @@ export const createPublishController = (roomId: string) => {
       });
 
       session = { capture, encoders, stop: cleanup.run };
-      update({ crops: [], kind: source.kind, paused: false, source: capture.size, status: "live" });
+      update({
+        anchor: CENTERED,
+        crops: [],
+        kind: source.kind,
+        paused: false,
+        source: capture.size,
+        status: "live",
+      });
       follow(session, store.getSnapshot().plan ?? EMPTY_STREAM_PLAN);
       announce?.(true);
       return "";
@@ -202,6 +218,12 @@ export const createPublishController = (roomId: string) => {
       };
     },
     getSnapshot: store.getSnapshot,
+    moveCrops: (anchor: Vec) => {
+      update({ anchor });
+      if (session) {
+        follow(session, store.getSnapshot().plan ?? EMPTY_STREAM_PLAN);
+      }
+    },
     restartPlayback: () => {
       session?.capture.playback?.restart();
     },

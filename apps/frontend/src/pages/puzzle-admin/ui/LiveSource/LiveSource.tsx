@@ -1,4 +1,4 @@
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 
 import {
   ArrowCounterClockwiseIcon,
@@ -11,6 +11,7 @@ import {
   PlayIcon,
   StopIcon,
 } from "@phosphor-icons/react";
+import { CENTERED, dragCrops, type TileCrop, type Vec } from "tiling-puzzle";
 
 import styles from "#/pages/puzzle-admin/ui/LiveSource/LiveSource.module.css";
 import { UploadErrorDialog } from "#/pages/puzzle-admin/ui/UploadErrorDialog/index.ts";
@@ -36,6 +37,13 @@ export const LiveSource = ({ publisher, publishing, source, crops }: LiveSourceP
     }),
     { at: 0, message: "" },
   );
+  const [drag, setDrag] = useState<{
+    anchor: Vec;
+    crops: readonly TileCrop[];
+    from: Vec | null;
+    offset: Vec;
+  }>({ anchor: CENTERED, crops: [], from: null, offset: { x: 0, y: 0 } });
+  const offset = drag.crops === publishing.crops ? drag.offset : { x: 0, y: 0 };
   const live = publishing.status === "live";
   const unavailable = publishing.relayUrl === null;
 
@@ -79,11 +87,48 @@ export const LiveSource = ({ publisher, publishing, source, crops }: LiveSourceP
               className={styles.crops}
               viewBox={`0 0 ${publishing.source.width} ${publishing.source.height}`}
               role="img"
-              aria-label={`Where the ${publishing.crops.length} phones are in the video`}
+              aria-label={`Where the ${publishing.crops.length} phones are in the video. Drag to move`}
+              data-dragging={drag.from !== null}
+              onPointerDown={(event) => {
+                event.currentTarget.setPointerCapture(event.pointerId);
+                setDrag({
+                  anchor: publishing.anchor,
+                  crops: publishing.crops,
+                  from: { x: event.clientX, y: event.clientY },
+                  offset: { x: 0, y: 0 },
+                });
+              }}
+              onPointerMove={(event) => {
+                const { from } = drag;
+                const video = publishing.source;
+                if (!from || !video || drag.crops !== publishing.crops) {
+                  return;
+                }
+                const scale = video.width / event.currentTarget.getBoundingClientRect().width;
+                const moved = dragCrops(video, publishing.crops, {
+                  x: (event.clientX - from.x) * scale,
+                  y: (event.clientY - from.y) * scale,
+                });
+                setDrag({ ...drag, ...moved });
+              }}
+              onPointerUp={() => {
+                if (!drag.from || drag.crops !== publishing.crops) {
+                  return;
+                }
+                setDrag({ ...drag, from: null });
+                if (drag.offset.x !== 0 || drag.offset.y !== 0) {
+                  publisher.moveCrops(drag.anchor);
+                }
+              }}
+              onPointerCancel={() => {
+                setDrag({ ...drag, crops: [], from: null });
+              }}
             >
-              {publishing.crops.map(({ track, source: crop }) => (
-                <rect key={track} x={crop.x} y={crop.y} width={crop.width} height={crop.height} />
-              ))}
+              <g transform={`translate(${offset.x} ${offset.y})`}>
+                {publishing.crops.map(({ track, source: crop }) => (
+                  <rect key={track} x={crop.x} y={crop.y} width={crop.width} height={crop.height} />
+                ))}
+              </g>
             </svg>
           )}
         </div>
