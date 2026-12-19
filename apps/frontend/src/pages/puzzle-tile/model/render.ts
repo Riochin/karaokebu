@@ -35,7 +35,12 @@ export type Scene = {
   sinceSolvedMs: number | null;
   pinch: { edge: Edge; outcome: PinchOutcome; sinceMs: number } | null;
   reducedMotion: boolean;
+  trail: readonly { x: number; y: number; ageMs: number; first: boolean }[];
 };
+
+export const TRAIL_LIFE_MS = 450;
+
+const TRAIL_WIDTH_PX = 14;
 
 const EFFECT = { confetti: 160, durationMs: 5000 } as const;
 
@@ -187,6 +192,23 @@ const drawPinchIcon = (
   ctx.restore();
 };
 
+const drawTrail = (ctx: CanvasRenderingContext2D, trail: Scene["trail"]) => {
+  ctx.save();
+  ctx.lineCap = "round";
+  ctx.strokeStyle = "rgb(255 255 255 / 0.9)";
+  ctx.shadowColor = "rgb(0 0 0 / 0.35)";
+  ctx.shadowBlur = 8;
+  for (const [i, point] of trail.entries()) {
+    const from = point.first ? point : (trail[i - 1] ?? point);
+    ctx.lineWidth = TRAIL_WIDTH_PX * (1 - point.ageMs / TRAIL_LIFE_MS) ** 1.5;
+    ctx.beginPath();
+    ctx.moveTo(from.x, from.y);
+    ctx.lineTo(point.x, point.y);
+    ctx.stroke();
+  }
+  ctx.restore();
+};
+
 const hash = (n: number) => {
   const s = Math.sin(n * 127.1 + 311.7) * 43_758.5453;
   return s - Math.floor(s);
@@ -256,6 +278,7 @@ export const drawScene = (ctx: CanvasRenderingContext2D, screen: Screen, scene: 
     drawConfetti(ctx, bounds, scene.sinceSolvedMs);
   }
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  drawTrail(ctx, scene.trail);
   if (showPinch) {
     drawPinchIcon(ctx, screen, {
       linked: scene.pinch?.outcome === "linked",
