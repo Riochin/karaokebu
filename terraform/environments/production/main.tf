@@ -6,5 +6,6 @@ resource "cloudflare_moq_relay" "this" {
 module "newrelic" {
   source = "../../modules/newrelic"
 
-  worker_name = "karaokebu"
+  worker_name         = "karaokebu"
+  discord_webhook_url = var.discord_webhook_url
 }
