@@ -12,7 +12,6 @@ export const PUZZLE_LIMITS = {
   minTiles: 2,
   pinchesPerJudgement: 64,
   sockets: 24,
-  videoBytes: 20_000_000,
 } as const;
 
 const mm = z.number().min(10).max(600);
@@ -39,7 +38,6 @@ export const tileDeviceSchema = z.object({
 export const imageChoiceSchema = z.discriminatedUnion("kind", [
   z.object({ id: z.string().regex(/^[a-z0-9-]{1,32}$/), kind: z.literal("sample") }),
   z.object({ kind: z.literal("upload"), version: z.number().int().positive() }),
-  z.object({ kind: z.literal("video"), version: z.number().int().positive() }),
   z.object({ kind: z.literal("live") }),
 ]);
 

@@ -23,10 +23,8 @@ import type { AppType } from "backend";
 export type AdminSnapshot = {
   status: ConnectionStatus;
   state: PuzzleState | null;
-  uploads: Record<MediaKind, number | null>;
+  uploadVersion: number | null;
 };
-
-export type MediaKind = "image" | "video";
 
 const uploadResultSchema = z.object({ version: z.number().int().positive() });
 
@@ -66,7 +64,7 @@ export const createAdminClient = (roomId: string) => {
   let snapshot: AdminSnapshot = {
     state: null,
     status: "connecting",
-    uploads: { image: null, video: null },
+    uploadVersion: null,
   };
 
   const update = (patch: Partial<AdminSnapshot>) => {
@@ -119,8 +117,8 @@ export const createAdminClient = (roomId: string) => {
       const choice: unknown =
         raw === "live"
           ? { kind: "live" }
-          : raw === "upload" || raw === "video"
-            ? { kind: raw, version: snapshot.uploads[raw === "upload" ? "image" : "video"] }
+          : raw === "upload"
+            ? { kind: "upload", version: snapshot.uploadVersion }
             : { id: raw, kind: "sample" };
       const image: ImageChoice | undefined = imageChoiceSchema.safeParse(choice).data;
       if (!image) {
@@ -141,20 +139,17 @@ export const createAdminClient = (roomId: string) => {
         }
       };
     },
-    upload: async (kind: MediaKind, form: FormData) => {
+    upload: async (form: FormData) => {
       const file = form.get("file");
       if (!(file instanceof File) || file.size === 0) {
-        return kind === "image" ? "Choose an image file" : "Choose a video file";
+        return "Choose an image file";
       }
       try {
-        const blob = kind === "image" ? await shrinkImage(file) : file;
-        const maxBytes = kind === "image" ? PUZZLE_LIMITS.imageBytes : PUZZLE_LIMITS.videoBytes;
-        if (blob.size > maxBytes) {
-          return kind === "image"
-            ? "That image is too large"
-            : `That video is too large (up to ${maxBytes / 1_000_000} MB)`;
+        const blob = await shrinkImage(file);
+        if (blob.size > PUZZLE_LIMITS.imageBytes) {
+          return "That image is too large";
         }
-        const res = await fetch(uploadUrl(roomId, kind), {
+        const res = await fetch(uploadUrl(roomId), {
           body: blob,
           headers: { "Content-Type": blob.type, "X-Puzzle-Secret": secret },
           method: "PUT",
@@ -163,11 +158,11 @@ export const createAdminClient = (roomId: string) => {
         if (!res.ok || !result) {
           return `Upload failed (${res.status})`;
         }
-        update({ uploads: { ...snapshot.uploads, [kind]: result.version } });
+        update({ uploadVersion: result.version });
         return "Uploaded";
       } catch (error) {
-        console.warn("Failed to upload the puzzle media", error);
-        return kind === "image" ? "Couldn't load the image" : "Couldn't load the video";
+        console.warn("Failed to upload the puzzle image", error);
+        return "Couldn't load the image";
       }
     },
   };

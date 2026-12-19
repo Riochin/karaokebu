@@ -9,10 +9,10 @@ import type { RoomTile } from "websocket-contract";
 type LayoutPreviewProps = {
   placements: readonly Placement[];
   tiles: readonly RoomTile[];
-  media: { kind: "image" | "video"; url: string } | null;
+  imageUrl: string | null;
 };
 
-export const LayoutPreview = ({ placements, tiles, media }: LayoutPreviewProps) => {
+export const LayoutPreview = ({ placements, tiles, imageUrl }: LayoutPreviewProps) => {
   const clipId = useId();
   const { views, shapes, viewBox } = previewShapes(placements, tiles);
   return (
@@ -46,20 +46,9 @@ export const LayoutPreview = ({ placements, tiles, media }: LayoutPreviewProps) 
           rx={6}
         />
       ))}
-      {media?.kind === "video" && (
-        <foreignObject
-          x={views.x}
-          y={views.y}
-          width={views.width}
-          height={views.height}
-          clipPath={`url(#${clipId})`}
-        >
-          <video src={media.url} className={styles.video} muted loop autoPlay playsInline />
-        </foreignObject>
-      )}
-      {media?.kind === "image" && (
+      {imageUrl && (
         <image
-          href={media.url}
+          href={imageUrl}
           x={views.x}
           y={views.y}
           width={views.width}

@@ -22,7 +22,6 @@ import {
   mediaUrl,
   openLiveMedia,
   openStillMedia,
-  openVideoMedia,
   type PuzzleMedia,
 } from "#/pages/puzzle/model/media.ts";
 import {
@@ -255,7 +254,7 @@ export const createTileClient = (roomId: string) => {
     }
     const slot: { key: string; current: PuzzleMedia | null } = { current: null, key };
     media = slot;
-    (choice.kind === "video" ? openVideoMedia(key) : openStillMedia(key)).then(
+    openStillMedia(key).then(
       (opened) => {
         if (media !== slot) {
           opened.dispose();

@@ -2,13 +2,24 @@ import type { DecoderSetup } from "#/shared/lib/moq/index.ts";
 
 export type Size = { width: number; height: number };
 
-export type CaptureKind = "pattern" | "screen" | "camera";
+export type CaptureSource =
+  | { kind: "pattern" | "screen" | "camera" }
+  | { kind: "file"; file: File };
+
+export type CaptureKind = CaptureSource["kind"];
+
+type Playback = {
+  toggle: () => void;
+  restart: () => void;
+  paused: () => boolean;
+};
 
 export type VideoCapture = {
   size: Size;
   image: CanvasImageSource;
   draw: (capturedAt: number) => void;
   stop: () => void;
+  playback: Playback | null;
 };
 
 type EncodeRequest = { image: CanvasImageSource; capturedAt: number; keyFrame: boolean };
