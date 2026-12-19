@@ -324,7 +324,7 @@ resource "newrelic_notification_channel" "discord" {
               },
               {
                 "name": "発生 (日本時間)",
-                "value": "{{#if activatedAt}}{{#timezone activatedAt 'Asia/Tokyo'}}{{/timezone}}{{else}}-{{/if}}",
+                "value": {{#if activatedAt}}{{#timezone activatedAt 'Asia/Tokyo'}}{{/timezone}}{{else}}"-"{{/if}},
                 "inline": true
               }
             ],
