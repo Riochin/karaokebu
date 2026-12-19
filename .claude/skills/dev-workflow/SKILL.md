@@ -73,7 +73,7 @@ pnpm --filter worker dev    # http://localhost:5173 (画面と /api/* の両方)
 - Worker 名は `apps/worker/cloudflare.config.ts` で環境変数 `KARAOKEBU_ENV` から決まる。`production` のときだけ本番 (`deploy-prod.yml` が設定)、未設定なら dev。`cf` は React Router を検出して `react-router build` に委譲し、この経路は `--mode` に対応していないため `--mode` は使わない。デプロイは手元からは行わず CI に任せる
 - 本番リリース: main へのマージで dev と同時に更新される。やり直すときは Actions から `Deploy (prod)` を手動実行する
 - 認証はリポジトリシークレットの `CLOUDFLARE_API_TOKEN` / `CLOUDFLARE_ACCOUNT_ID`
-- MoQ relay は `terraform/` で作り、そのトークンを Worker のシークレット `MOQ_RELAY_PUBLISH_TOKEN` / `MOQ_RELAY_SUBSCRIBE_TOKEN` に手で登録する (`terraform/README.md`)
+- MoQ relay は `terraform/` で作り、トークンが変わると `terraform.yml` が Worker のシークレット `MOQ_RELAY_PUBLISH_TOKEN` / `MOQ_RELAY_SUBSCRIBE_TOKEN` を更新する (`terraform/README.md`)
 - 共通セットアップは `.github/actions/setup` (pnpm は `package.json` の `packageManager`、Node.js は `devEngines.runtime` を参照)。`uses: $/.github/actions/setup` で参照する (`./` だと lockfile の対象外になる)
 - Actions は完全なバージョンタグ (`@v7.0.1`) で指定し、SHA は `.github/workflows/actions.lock` で固定する。`uses:` を追加・変更したら `gh actions-lock` で lockfile を更新する (`gh extension install github/gh-actions-lock`)。CI の `actions-lock.yml` が `--verify` で検証する
 

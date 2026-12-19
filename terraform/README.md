@@ -46,23 +46,6 @@ terraform plan
 terraform apply
 ```
 
-## relay のトークンを Worker に登録する
-
-relay を新しく作ったときは、そのトークンを Worker の secret に手で登録する。publish 用には publish と subscribe の両方ができるトークンを、subscribe 用には subscribe だけのトークンを使う。
-
-```sh
-set -a && source terraform/.env && set +a
-register() {
-  terraform -chdir=terraform/environments/$1 init -input=false >/dev/null
-  terraform -chdir=terraform/environments/$1 output -raw moq_relay_token_publish_subscribe \
-    | npx wrangler secret put MOQ_RELAY_PUBLISH_TOKEN --name $2
-  terraform -chdir=terraform/environments/$1 output -raw moq_relay_token_subscribe \
-    | npx wrangler secret put MOQ_RELAY_SUBSCRIBE_TOKEN --name $2
-}
-register dev karaokebu-dev
-register production karaokebu
-```
-
 ## GitHub Actions
 
-`.github/workflows/terraform.yml` が、PR では `fmt` と `validate` だけを、`main` への push と手動実行では dev と production を順に `apply` する。secret はデプロイのワークフローと同じリポジトリの secret (`CLOUDFLARE_API_TOKEN` / `AWS_ACCESS_KEY_ID` / `AWS_SECRET_ACCESS_KEY` / `CLOUDFLARE_ACCOUNT_ID`) を読む。
+`.github/workflows/terraform.yml` が、PR では `fmt` と `validate` だけを、`main` への push と手動実行では dev と production を順に `apply` する。`apply` で relay のトークンが変わったとき (relay を作った・作り直したとき) は、続けてそのトークンを Worker の secret に入れる。publish 用の `MOQ_RELAY_PUBLISH_TOKEN` には publish と subscribe の両方ができるトークンを、`MOQ_RELAY_SUBSCRIBE_TOKEN` には subscribe だけのトークンを使う。secret はデプロイのワークフローと同じリポジトリの secret (`CLOUDFLARE_API_TOKEN` / `AWS_ACCESS_KEY_ID` / `AWS_SECRET_ACCESS_KEY` / `CLOUDFLARE_ACCOUNT_ID`) を読む。
