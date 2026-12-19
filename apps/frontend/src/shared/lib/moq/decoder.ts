@@ -1,6 +1,6 @@
 import type { DecoderSetup, StreamFrame } from "#/shared/lib/moq/stream-frame.ts";
 
-const MAX_DECODE_QUEUE = 30;
+const MAX_DECODE_QUEUE = 60;
 
 const sameSetup = (a: DecoderSetup | null, b: DecoderSetup) =>
   a?.codec === b.codec && a.codedWidth === b.codedWidth && a.codedHeight === b.codedHeight;
