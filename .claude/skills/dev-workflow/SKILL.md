@@ -70,11 +70,11 @@ pnpm --filter worker dev    # http://localhost:5173 (画面と /api/* の両方)
 
 - `.github/workflows/ci.yml`: PR と main への push で lint・format・knip・typecheck・build・`cf deploy --prebuilt --dry-run`
 - `.github/workflows/preview.yml`: `cf previews deploy --preview-name pr-<番号>` でプレビューを出し、URL を PR にコメントする (push のたびに更新)。マージした PR のプレビューは残し、マージせずに閉じたときだけ `cf previews delete` で削除する。フォークからの PR では動かない
-- Worker 名は `apps/worker/cloudflare.config.ts` で環境変数 `KARAOKEBU_ENV` から決まる。`production` のときだけ本番 (`deploy-prod.yml` が設定)、未設定なら dev。`cf` は React Router を検出して `react-router build` に委譲し、この経路は `--mode` に対応していないため `--mode` は使わない。デプロイは手元からは行わず CI に任せる
+- Worker 名は `apps/worker/cloudflare.config.ts` で環境変数 `KARAOKEBU_ENV` から決まる。`production` のときだけ本番 (`deploy-prod.yml` が設定)、未設定なら dev。`preview` (`preview.yml` が設定) は dev と同じ Worker のプレビューで、ログとトレースを取らない。`cf` は React Router を検出して `react-router build` に委譲し、この経路は `--mode` に対応していないため `--mode` は使わない。デプロイは手元からは行わず CI に任せる
 - 本番リリース: main へのマージで dev と同時に更新される。やり直すときは Actions から `Deploy (prod)` を手動実行する
 - 認証はリポジトリシークレットの `CLOUDFLARE_API_TOKEN` / `CLOUDFLARE_ACCOUNT_ID`
 - MoQ relay は `terraform/` で作り、relay を作ると `terraform.yml` がトークンを発行して Worker のシークレット `MOQ_RELAY_PUBLISH_TOKEN` / `MOQ_RELAY_SUBSCRIBE_TOKEN` に入れる。トークンの期限は 1 年 (`terraform/README.md`)
-- ログとトレースは OpenTelemetry で New Relic に送る。送り先 (`newrelic-logs` / `newrelic-traces`) はアカウントに 1 つずつ `cf o11y destinations create` で作ってあり、`cloudflare.config.ts` の `observability` が名前で参照する。ヘッダー `api-key` に New Relic のライセンスキーを入れる。ダッシュボードからの作成は事前のテスト送信で失敗するので、`--skip-preflight-check true` を付ける。`/api/*` は `apps/backend/src/lib/access-log.ts` がルートごとの所要時間を JSON のログで出す
+- ログとトレースは OpenTelemetry で New Relic に送る。送り先 (`newrelic-logs` / `newrelic-traces`) はアカウントに 1 つずつ `cf o11y destinations create` で作ってあり、`cloudflare.config.ts` の `observability` が名前で参照する。プレビューは対象外。ヘッダー `api-key` に New Relic のライセンスキーを入れる。ダッシュボードからの作成は事前のテスト送信で失敗するので、`--skip-preflight-check true` を付ける。`/api/*` は `apps/backend/src/lib/access-log.ts` がルートごとの所要時間を JSON のログで出す
 - 共通セットアップは `.github/actions/setup` (pnpm は `package.json` の `packageManager`、Node.js は `devEngines.runtime` を参照)。`uses: $/.github/actions/setup` で参照する (`./` だと lockfile の対象外になる)
 - Actions は完全なバージョンタグ (`@v7.0.1`) で指定し、SHA は `.github/workflows/actions.lock` で固定する。`uses:` を追加・変更したら `gh actions-lock` で lockfile を更新する (`gh extension install github/gh-actions-lock`)。CI の `actions-lock.yml` が `--verify` で検証する
 
