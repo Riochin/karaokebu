@@ -88,6 +88,22 @@ export const StageDialog = ({
               )}
             </Button>
           )}
+          {publishing.sound !== null && (
+            <Button
+              className={styles.control}
+              aria-label="Play the sound on the phones"
+              aria-pressed={publishing.sound}
+              onClick={() => {
+                publisher.toggleSound();
+              }}
+            >
+              {publishing.sound ? (
+                <SpeakerHighIcon weight="bold" aria-hidden="true" />
+              ) : (
+                <SpeakerSlashIcon weight="bold" aria-hidden="true" />
+              )}
+            </Button>
+          )}
           <Button
             className={styles.control}
             aria-label="Change effect"
@@ -129,24 +145,6 @@ export const StageDialog = ({
         </div>
       }
     >
-      {publishing.sound !== null && (
-        <label className={styles.sound}>
-          <input
-            type="checkbox"
-            className={styles.input}
-            checked={publishing.sound}
-            aria-label="Play the sound on the phones"
-            onChange={() => {
-              publisher.toggleSound();
-            }}
-          />
-          {publishing.sound ? (
-            <SpeakerHighIcon weight="bold" aria-hidden="true" />
-          ) : (
-            <SpeakerSlashIcon weight="bold" aria-hidden="true" />
-          )}
-        </label>
-      )}
       {children}
       <button
         type="button"

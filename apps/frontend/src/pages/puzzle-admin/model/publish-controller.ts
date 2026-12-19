@@ -232,7 +232,7 @@ export const createPublishController = (roomId: string) => {
         crops: [],
         kind: source.kind,
         paused: false,
-        sound: audible ? true : null,
+        sound: audible ? false : null,
         source: capture.size,
         status: "live",
       });
