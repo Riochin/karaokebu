@@ -7,7 +7,7 @@
 
 body {
   margin: 0;
-  font-family: "IBM Plex Sans JP", system-ui, sans-serif;
+  font-family: "Space Grotesk", system-ui, sans-serif;
   line-height: 1.7;
   color: var(--color-ink);
   background: var(--color-ground);

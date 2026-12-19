@@ -48,7 +48,7 @@
 }
 
 .fullscreenLabel {
-  padding: calc(0.75rem + var(--shift-ja-center)) 2rem calc(0.75rem - var(--shift-ja-center));
+  padding: 0.75rem 2rem;
   font-size: 1.5rem;
   font-weight: 700;
   color: var(--color-on-surface);
@@ -97,7 +97,7 @@
   align-items: center;
   width: fit-content;
   max-width: 24rem;
-  padding: calc(0.5rem + var(--shift-ja-center)) 1rem calc(0.5rem - var(--shift-ja-center));
+  padding: 0.5rem 1rem;
   margin: 0 auto;
   font-size: 0.875rem;
   font-weight: 700;
@@ -142,7 +142,7 @@
 
 .helpOpen {
   gap: 0.5rem;
-  padding: calc(0.5rem + var(--shift-ja-center)) 0.5rem calc(0.5rem - var(--shift-ja-center)) 1rem;
+  padding: 0.5rem 0.5rem 0.5rem 1rem;
   font-size: 0.875rem;
   font-weight: 700;
   line-height: 1.5;
