@@ -1,7 +1,5 @@
 import type { DecoderSetup, StreamFrame } from "#/shared/lib/moq/stream-frame.ts";
 
-const MAX_DECODE_QUEUE = 60;
-
 const sameSetup = (a: DecoderSetup | null, b: DecoderSetup) =>
   a?.codec === b.codec && a.codedWidth === b.codedWidth && a.codedHeight === b.codedHeight;
 
@@ -35,7 +33,7 @@ export const openFrameDecoder = (onError: (error: unknown) => void) => {
         setup = frameSetup;
       }
       const key = frameSetup !== null;
-      if (!setup || (!key && (waitingForKey || decoder.decodeQueueSize > MAX_DECODE_QUEUE))) {
+      if (!setup || (!key && (waitingForKey || decoder.decodeQueueSize > 60))) {
         waitingForKey = true;
         return;
       }

@@ -1,6 +1,6 @@
-import { useState, type ComponentProps, type ReactNode } from "react";
+import type { ComponentProps, ReactNode } from "react";
 
-import { Link, useLocation, useNavigation } from "react-router";
+import { Link, useNavigation } from "react-router";
 
 import styles from "#/shared/ui/Button/Button.module.css";
 import { Spinner } from "#/shared/ui/Spinner/index.ts";
@@ -27,12 +27,9 @@ export const Button = ({
   onClick,
   ...props
 }: ButtonProps) => {
-  const location = useLocation();
   const navigation = useNavigation();
-  const [pressedAt, setPressedAt] = useState<string | null>(null);
   const base = variant === "primary" ? styles.primary : styles.button;
   const classes = className ? `${base} ${className}` : base;
-  const navigating = navigation.state !== "idle" && pressedAt === location.key;
 
   return to === undefined ? (
     <button
@@ -59,10 +56,9 @@ export const Button = ({
       to={to}
       prefetch="intent"
       className={classes}
-      aria-busy={navigating}
+      aria-busy={navigation.location?.pathname === to}
       onClick={() => {
         document.documentElement.dataset.direction = direction ?? "forward";
-        setPressedAt(location.key);
       }}
     >
       <span className={styles.content}>

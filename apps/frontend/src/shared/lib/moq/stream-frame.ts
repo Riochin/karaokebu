@@ -11,8 +11,6 @@ export const RELAY_VERSIONS = ["moq-transport-18"];
 export const broadcastPath = (streamId: string) => `karaokebu/${streamId}`;
 
 const KEY_FLAG = 1;
-const MAX_DIMENSION = 4096;
-const CODEC_PATTERN = /^avc1\.[0-9a-f]{6}$/i;
 
 export const encodeStreamFrame = ({ capturedAt, data, setup }: StreamFrame): Uint8Array => {
   const codec = new TextEncoder().encode(setup?.codec ?? "");
@@ -51,8 +49,8 @@ export const decodeStreamFrame = (bytes: Uint8Array): StreamFrame | undefined =>
   const codedHeight = view.getUint16(11);
   const codecEnd = 14 + view.getUint8(13);
   const codec = new TextDecoder().decode(bytes.subarray(14, codecEnd));
-  const validSize = [codedWidth, codedHeight].every((n) => n > 0 && n <= MAX_DIMENSION);
-  if (bytes.byteLength < codecEnd || !validSize || !CODEC_PATTERN.test(codec)) {
+  const validSize = [codedWidth, codedHeight].every((n) => n > 0 && n <= 4096);
+  if (bytes.byteLength < codecEnd || !validSize || !/^avc1\.[0-9a-f]{6}$/i.test(codec)) {
     return undefined;
   }
   return { capturedAt, data: bytes.subarray(codecEnd), setup: { codec, codedHeight, codedWidth } };

@@ -2,21 +2,14 @@ import { ArrowsOutIcon, CheckIcon, DotsThreeIcon, XIcon } from "@phosphor-icons/
 
 import styles from "#/shared/ui/ClayBadge/ClayBadge.module.css";
 
-const ICONS = {
-  check: CheckIcon,
-  cross: XIcon,
-  dots: DotsThreeIcon,
-  expand: ArrowsOutIcon,
-};
-
 type ClayBadgeProps = {
   tone: "success" | "danger" | "waiting" | "primary";
-  icon: keyof typeof ICONS;
+  icon: "check" | "cross" | "dots" | "expand";
   size?: "small" | "medium" | "large";
 };
 
 export const ClayBadge = ({ tone, icon, size = "medium" }: ClayBadgeProps) => {
-  const Icon = ICONS[icon];
+  const Icon = { check: CheckIcon, cross: XIcon, dots: DotsThreeIcon, expand: ArrowsOutIcon }[icon];
   return (
     <span className={`${styles[tone]} ${styles[size]}`} aria-hidden="true">
       <Icon className={styles.icon} weight="bold" />
