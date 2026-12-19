@@ -1,6 +1,6 @@
-import { drawPattern } from "#/pages/stream-publish/model/capture/draw-pattern.ts";
+import { drawPattern } from "#/features/publish-stream/model/capture/draw-pattern.ts";
 
-import type { CaptureKind, VideoCapture } from "#/pages/stream-publish/model/contracts.ts";
+import type { CaptureKind, VideoCapture } from "#/features/publish-stream/model/contracts.ts";
 
 const PATTERN_SIZE = { height: 1080, width: 1920 };
 
@@ -20,11 +20,7 @@ const openPattern = (): VideoCapture => {
   };
 };
 
-const openScreen = async (frameRate: number): Promise<VideoCapture> => {
-  const stream = await navigator.mediaDevices.getDisplayMedia({
-    audio: false,
-    video: { frameRate },
-  });
+const openMediaStream = async (stream: MediaStream): Promise<VideoCapture> => {
   const video = document.createElement("video");
   video.muted = true;
   video.playsInline = true;
@@ -48,7 +44,24 @@ export const openVideoCapture = async (
   frameRate: number,
 ): Promise<VideoCapture> => {
   if (kind === "screen") {
-    const capture = await openScreen(frameRate);
+    const stream = await navigator.mediaDevices.getDisplayMedia({
+      audio: false,
+      video: { frameRate },
+    });
+    const capture = await openMediaStream(stream);
+    return capture;
+  }
+  if (kind === "camera") {
+    const stream = await navigator.mediaDevices.getUserMedia({
+      audio: false,
+      video: {
+        facingMode: "environment",
+        frameRate,
+        height: { ideal: 1080 },
+        width: { ideal: 1920 },
+      },
+    });
+    const capture = await openMediaStream(stream);
     return capture;
   }
   return openPattern();

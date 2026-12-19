@@ -15,7 +15,6 @@ import stars from "#/pages/puzzle/assets/stars.webp";
 import {
   openFrameDecoder,
   openStreamSubscriber,
-  relayEndpoint,
   type FrameDecoder,
   type StreamSubscriber,
 } from "#/shared/lib/moq/index.ts";
@@ -35,11 +34,7 @@ export type PuzzleMedia = {
   dispose: () => void;
 };
 
-type LiveSource = {
-  relay: Extract<ImageChoice, { kind: "live" }>;
-  streamId: string;
-  track: string;
-};
+type LiveSource = { relayUrl: string; streamId: string; track: string };
 
 export const SAMPLE_IMAGES = [
   { id: "lake", label: "Lake and boat", thumb: lakeThumb, url: lake },
@@ -154,7 +149,7 @@ export const openVideoMedia = async (url: string): Promise<PuzzleMedia> => {
 const LIVE_RETRY_MS = 2000;
 
 export const openLiveMedia = (
-  { relay, streamId, track }: LiveSource,
+  { relayUrl, streamId, track }: LiveSource,
   onStatus: (status: "ready" | "error") => void,
 ): PuzzleMedia => {
   let disposed = false;
@@ -198,7 +193,7 @@ export const openLiveMedia = (
       },
       streamId,
       track,
-      url: relayEndpoint(relay),
+      url: new URL(relayUrl),
     }).then((opened) => {
       if (disposed || decoder !== current) {
         opened.close();

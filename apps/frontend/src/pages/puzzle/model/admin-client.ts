@@ -118,7 +118,7 @@ export const createAdminClient = (roomId: string) => {
       const raw = typeof field === "string" ? field : "";
       const choice: unknown =
         raw === "live"
-          ? { kind: "live", relayToken: form.get("relayToken"), relayUrl: form.get("relayUrl") }
+          ? { kind: "live" }
           : raw === "upload" || raw === "video"
             ? { kind: raw, version: snapshot.uploads[raw === "upload" ? "image" : "video"] }
             : { id: raw, kind: "sample" };

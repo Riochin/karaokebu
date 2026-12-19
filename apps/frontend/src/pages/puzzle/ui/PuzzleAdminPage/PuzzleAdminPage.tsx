@@ -17,9 +17,9 @@ import { countGroups, PUZZLE_LIMITS } from "tiling-puzzle";
 import { mediaUrl, SAMPLE_IMAGES } from "#/pages/puzzle/model/media.ts";
 import { DeviceList } from "#/pages/puzzle/ui/DeviceList/index.ts";
 import { LayoutPreview } from "#/pages/puzzle/ui/LayoutPreview/index.ts";
+import { LiveCamera } from "#/pages/puzzle/ui/LiveCamera/index.ts";
 import styles from "#/pages/puzzle/ui/PuzzleAdminPage/PuzzleAdminPage.module.css";
 import { RoomCode } from "#/pages/puzzle/ui/RoomCode/index.ts";
-import { DEFAULT_RELAY_URL } from "#/shared/lib/moq/index.ts";
 import {
   BackButton,
   Button,
@@ -31,16 +31,19 @@ import {
   VisuallyHidden,
 } from "#/shared/ui/index.ts";
 
+import type { PublishController } from "#/features/publish-stream/index.ts";
 import type { AdminClient } from "#/pages/puzzle/model/admin-client.ts";
 
 type PuzzleAdminPageProps = {
   roomId: string;
   joinUrl: string;
   client: AdminClient;
+  publisher: PublishController;
 };
 
-export const PuzzleAdminPage = ({ roomId, joinUrl, client }: PuzzleAdminPageProps) => {
+export const PuzzleAdminPage = ({ roomId, joinUrl, client, publisher }: PuzzleAdminPageProps) => {
   const admin = useDeferredValue(useSyncExternalStore(client.subscribe, client.getSnapshot));
+  const publishing = useSyncExternalStore(publisher.subscribe, publisher.getSnapshot);
   const [searchParams] = useSearchParams();
   const modeParam = searchParams.get("mode");
   const mode = modeParam === "video" || modeParam === "live" ? modeParam : "image";
@@ -165,7 +168,10 @@ export const PuzzleAdminPage = ({ roomId, joinUrl, client }: PuzzleAdminPageProp
                 form={startFormId}
                 variant="primary"
                 pending={starting}
-                disabled={mode === "video" && admin.uploads.video === null}
+                disabled={
+                  (mode === "video" && admin.uploads.video === null) ||
+                  (mode === "live" && publishing.status !== "live")
+                }
                 icon={<PlayIcon weight="bold" aria-hidden="true" />}
               >
                 Start with {connected.length} phones
@@ -184,12 +190,6 @@ export const PuzzleAdminPage = ({ roomId, joinUrl, client }: PuzzleAdminPageProp
                     : state.puzzle.image.kind
                 }
               />
-              {state.puzzle.image.kind === "live" && (
-                <>
-                  <input type="hidden" name="relayUrl" value={state.puzzle.image.relayUrl} />
-                  <input type="hidden" name="relayToken" value={state.puzzle.image.relayToken} />
-                </>
-              )}
               <Button
                 type="submit"
                 variant={view === "solved" ? "primary" : "secondary"}
@@ -250,36 +250,16 @@ export const PuzzleAdminPage = ({ roomId, joinUrl, client }: PuzzleAdminPageProp
             </Link>
           </nav>
           {mode === "live" && (
-            <form key={mode} id={startFormId} action={startAction} className={styles.form}>
-              <input type="hidden" name="image" value="live" />
-              <ol className={styles.steps}>
-                <li>
-                  Open the{" "}
-                  <a href={`/dev/streams/${roomId}/publish`} target="_blank" rel="noreferrer">
-                    stream page
-                  </a>{" "}
-                  on the streaming PC and start streaming to the same relay.
-                </li>
-                <li>Start here. Each phone plays the part cut out for it.</li>
-              </ol>
-              <label className={styles.field}>
-                Relay URL
-                <input
-                  type="url"
-                  name="relayUrl"
-                  required
-                  defaultValue={DEFAULT_RELAY_URL}
-                  className={styles.input}
-                />
-              </label>
-              <label className={styles.field}>
-                Watch token (optional)
-                <input type="text" name="relayToken" autoComplete="off" className={styles.input} />
-              </label>
-              <p className={styles.note}>
-                Phones in this room receive the watch token. Never paste the publish token here.
-              </p>
-            </form>
+            <>
+              <form key={mode} id={startFormId} action={startAction} className={styles.form}>
+                <input type="hidden" name="image" value="live" />
+                <p className={styles.note}>
+                  Point this device&apos;s camera at what you want to show. Each phone plays its own
+                  part of the picture.
+                </p>
+              </form>
+              <LiveCamera publisher={publisher} publishing={publishing} />
+            </>
           )}
           {mode !== "live" && (
             <form key={mode} id={startFormId} action={startAction} className={styles.form}>
@@ -399,6 +379,9 @@ export const PuzzleAdminPage = ({ roomId, joinUrl, client }: PuzzleAdminPageProp
                 `Time: ${Math.floor(solvedSeconds / 60)}m ${solvedSeconds % 60}s`
               : `${remaining} to go`}
           </LiveStatus>
+          {state.puzzle.image.kind === "live" && (
+            <LiveCamera publisher={publisher} publishing={publishing} />
+          )}
           {view === "solved" ? (
             <div className={styles.solution}>
               <LayoutPreview

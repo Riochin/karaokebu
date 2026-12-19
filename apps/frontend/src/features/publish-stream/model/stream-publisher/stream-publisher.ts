@@ -2,7 +2,7 @@ import * as Moq from "@moq/net";
 
 import { broadcastPath, encodeStreamFrame, RELAY_VERSIONS } from "#/shared/lib/moq/index.ts";
 
-import type { StreamPublisher } from "#/pages/stream-publish/model/contracts.ts";
+import type { StreamPublisher } from "#/features/publish-stream/model/contracts.ts";
 
 type TrackFrame = { payload: Uint8Array; timestamp: Moq.Time.Timestamp };
 

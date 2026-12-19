@@ -1,4 +1,4 @@
-import { defineConfig, exports } from "cf/config";
+import { bindings, defineConfig, exports } from "cf/config";
 
 import * as entrypoint from "#/worker.ts" with { type: "cf-worker" };
 
@@ -9,7 +9,10 @@ export default defineConfig(() => ({
     compatibilityDate: "2026-12-07",
     compatibilityFlags: ["nodejs_compat"],
     entrypoint,
-    env: {},
+    env: {
+      MOQ_RELAY_PUBLISH_TOKEN: bindings.secret(),
+      MOQ_RELAY_SUBSCRIBE_TOKEN: bindings.secret(),
+    },
     exports: {
       PuzzleRoom: exports.durableObject({ storage: "sqlite" }),
       Room: exports.durableObject({ state: "deleted" }),

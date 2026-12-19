@@ -1,0 +1,52 @@
+diff --git a/connection/connect.js b/connection/connect.js
+index 0e8b8e8e04bcc65b57aab83deae9757b77972ca0..4adf9e614d821d4f17e51ebbeb7bb394f2bf1dc2 100644
+--- a/connection/connect.js
++++ b/connection/connect.js
+@@ -259,6 +259,16 @@ export async function reachable(url, props, signal) {
+     }
+ }
+ /** Dial `raw`, resolving with the session and the credential the winning transport presented. */
++const CAT_PREFIX = "cat:";
++const CAT_TOKEN_TYPE = 0x1n;
++function setupToken(raw) {
++    if (raw === undefined)
++        return { token: undefined };
++    if (!raw.startsWith(CAT_PREFIX))
++        return { token: new TextEncoder().encode(raw) };
++    const binary = atob(raw.slice(CAT_PREFIX.length).replace(/-/g, "+").replace(/_/g, "/"));
++    return { token: Uint8Array.from(binary, (c) => c.charCodeAt(0)), tokenKind: CAT_TOKEN_TYPE };
++}
+ async function connectInner(raw, tokens, props, abort, reached) {
+     const offered = offer(props.versions);
+     const carrier = { setupToken: offered.setupToken, urlAuth: props.urlAuth };
+@@ -269,7 +279,7 @@ async function connectInner(raw, tokens, props, abort, reached) {
+         publish: props.publish,
+         handle: props.auth,
+         client: true,
+-        token: presented.setup === undefined ? undefined : new TextEncoder().encode(presented.setup),
++        ...setupToken(presented.setup),
+         implementation: props.implementation ?? IMPLEMENTATION,
+         probeTarget: props.viewers?.target,
+         ...link(props),
+diff --git a/connection/handshake.js b/connection/handshake.js
+index 33873725f97702e4f0f41742c36cfcaa6f126d63..0b52ee730ec13ae4cbbe492d37671394d54cd0c7 100644
+--- a/connection/handshake.js
++++ b/connection/handshake.js
+@@ -49,7 +49,7 @@ export function link({ cost, consume }) {
+  * can tell us nothing we won't have asked for, and a peer that knows our Hop ID can withhold
+  * the advertisements that already flowed through us.
+  */
+-export async function exchangeSetup(transport, version, implementation, { client, token, cost, }) {
++export async function exchangeSetup(transport, version, implementation, { client, token, tokenKind, cost, }) {
+     const params = new Ietf.SetupOptions();
+     Ietf.implementationIntoSetup(params, implementation);
+     Ietf.solicitIntoSetup(params);
+@@ -57,7 +57,7 @@ export async function exchangeSetup(transport, version, implementation, { client
+     Ietf.activeCountIntoSetup(params);
+     // Only a client presents a connection credential.
+     if (client && token)
+-        Ietf.tokenIntoSetup(params, { kind: Ietf.TOKEN_OUT_OF_BAND, value: token });
++        Ietf.tokenIntoSetup(params, { kind: tokenKind ?? Ietf.TOKEN_OUT_OF_BAND, value: token });
+     // One id per session, like the moq-lite connection: nothing in this process forwards
+     // between sessions, so there is nothing for a shared id to detect.
+     const self = randomHop();

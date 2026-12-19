@@ -1,5 +1,5 @@
 import { DurableObject } from "cloudflare:workers";
-import { CLOSE_CODE } from "room-protocol";
+import { CLOSE_CODE, MOQ_RELAY_URL } from "room-protocol";
 import {
   addLinks,
   countGroups,
@@ -62,6 +62,9 @@ const send = (ws: WebSocket, message: PuzzleServerMessage) => {
     console.warn("Failed to send to a puzzle socket", error);
   }
 };
+
+const relayUrl = (token: string | undefined) =>
+  token ? `${MOQ_RELAY_URL}/${encodeURIComponent(token)}` : null;
 
 export class PuzzleRoom extends DurableObject<Env> {
   public override async fetch(request: Request): Promise<Response> {
@@ -227,12 +230,13 @@ export class PuzzleRoom extends DurableObject<Env> {
   private sendPlan(ws: WebSocket, plan = this.plan()) {
     const attachment = readAttachment(ws);
     if (attachment.role === "publisher") {
-      send(ws, { ...plan, type: "plan" });
+      send(ws, { ...plan, relayUrl: relayUrl(this.env.MOQ_RELAY_PUBLISH_TOKEN), type: "plan" });
     }
     if (attachment.role === "tile") {
       const own = plan.tiles.find((tile) => tile.placement.id === attachment.id);
       send(ws, {
         layoutVersion: plan.layoutVersion,
+        relayUrl: relayUrl(this.env.MOQ_RELAY_SUBSCRIBE_TOKEN),
         switchAt: plan.switchAt,
         track: own ? { name: own.track, rotation: own.placement.rotation } : null,
         type: "track",

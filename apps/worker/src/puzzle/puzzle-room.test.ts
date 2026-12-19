@@ -1,3 +1,4 @@
+import { MOQ_RELAY_URL } from "room-protocol";
 import { parsePuzzleServerMessage, type PuzzleServerMessage, type TileDevice } from "tiling-puzzle";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -45,6 +46,10 @@ const phone: TileDevice = {
 
 const tileId = (n: number) => `00000000-0000-4000-8000-00000000000${n}`;
 const SECRET = { admin: "admin-secret-0123456789", publisher: "publisher-secret-0123456" };
+const RELAY = {
+  publish: `${MOQ_RELAY_URL}/publish-token`,
+  subscribe: `${MOQ_RELAY_URL}/subscribe-token`,
+};
 
 const openRoom = () => {
   const sockets: FakeSocket[] = [];
@@ -63,7 +68,10 @@ const openRoom = () => {
     },
   };
   // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- テストに要る DurableObjectState の一部だけを渡す
-  const room = new PuzzleRoom(ctx as unknown as DurableObjectState, {});
+  const room = new PuzzleRoom(ctx as unknown as DurableObjectState, {
+    MOQ_RELAY_PUBLISH_TOKEN: "publish-token",
+    MOQ_RELAY_SUBSCRIBE_TOKEN: "subscribe-token",
+  });
   const connect = (hello: object) => {
     const ws = new FakeSocket();
     sockets.push(ws);
@@ -106,7 +114,9 @@ describe("PuzzleRoom stream plan", () => {
     const room = openRoom();
     const { ws } = room.publisher();
     room.tile(1);
-    expect(ws.received).toEqual([{ layoutVersion: 0, switchAt: 0, tiles: [], type: "plan" }]);
+    expect(ws.received).toEqual([
+      { layoutVersion: 0, relayUrl: RELAY.publish, switchAt: 0, tiles: [], type: "plan" },
+    ]);
   });
 
   it("plans every placed tile on start and tells each tile its own track and rotation", () => {
@@ -132,10 +142,12 @@ describe("PuzzleRoom stream plan", () => {
       const own = placements.find((p) => p.id === tileId(index + 1));
       expect(ws.last("track")).toEqual({
         layoutVersion: 1,
+        relayUrl: RELAY.subscribe,
         switchAt: 11_000,
         track: { name: `tile/${tileId(index + 1)}`, rotation: own?.rotation },
         type: "track",
       });
+      expect(JSON.stringify(ws.received)).not.toContain("publish-token");
     }
   });
 
@@ -172,6 +184,7 @@ describe("PuzzleRoom stream plan", () => {
     const late = room.tile(4);
     expect(late.ws.last("track")).toEqual({
       layoutVersion: 1,
+      relayUrl: RELAY.subscribe,
       switchAt: 11_000,
       track: null,
       type: "track",

@@ -228,8 +228,9 @@ export const createTileClient = (roomId: string) => {
   const syncMedia = () => {
     const choice = snapshot.state?.puzzle?.image ?? null;
     const track = snapshot.stream?.track?.name ?? null;
+    const relayUrl = snapshot.stream?.relayUrl ?? null;
     const live =
-      choice?.kind === "live" && track ? { relay: choice, streamId: roomId, track } : null;
+      choice?.kind === "live" && track && relayUrl ? { relayUrl, streamId: roomId, track } : null;
     const key = live ? JSON.stringify(live) : choice && mediaUrl(roomId, choice);
     if (key === (media?.key ?? null)) {
       return;

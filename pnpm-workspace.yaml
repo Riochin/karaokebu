@@ -22,3 +22,5 @@ minimumReleaseAgeExclude:
 
 update:
   githubActions: true
+patchedDependencies:
+  "@moq/net@0.22.1": patches/@moq__net@0.22.1.patch

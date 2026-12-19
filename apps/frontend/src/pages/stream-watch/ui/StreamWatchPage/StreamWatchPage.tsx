@@ -1,9 +1,10 @@
 import { useActionState, useSyncExternalStore } from "react";
 
 import { Form } from "react-router";
+import { MOQ_RELAY_URL } from "room-protocol";
 
 import styles from "#/pages/stream-watch/ui/StreamWatchPage/StreamWatchPage.module.css";
-import { broadcastPath, DEFAULT_RELAY_URL } from "#/shared/lib/moq/index.ts";
+import { broadcastPath } from "#/shared/lib/moq/index.ts";
 import { Button, Hint, LiveStatus, Section } from "#/shared/ui/index.ts";
 
 import type { WatchController } from "#/pages/stream-watch/model/controller.ts";
@@ -72,7 +73,7 @@ export const StreamWatchPage = ({ streamId, track, controller }: StreamWatchPage
               name="relayUrl"
               required
               autoComplete="off"
-              defaultValue={DEFAULT_RELAY_URL}
+              defaultValue={MOQ_RELAY_URL}
               className={styles.input}
             />
           </label>

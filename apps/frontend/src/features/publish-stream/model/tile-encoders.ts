@@ -1,8 +1,12 @@
 import { planCrops, type StreamPlan, type TileCrop } from "tiling-puzzle";
 
-import { openFrameEncoder } from "#/pages/stream-publish/model/encoder/index.ts";
+import { openFrameEncoder } from "#/features/publish-stream/model/encoder/index.ts";
 
-import type { EncodedFrame, FrameEncoder, Size } from "#/pages/stream-publish/model/contracts.ts";
+import type {
+  EncodedFrame,
+  FrameEncoder,
+  Size,
+} from "#/features/publish-stream/model/contracts.ts";
 
 type Layout = {
   switchAt: number;
