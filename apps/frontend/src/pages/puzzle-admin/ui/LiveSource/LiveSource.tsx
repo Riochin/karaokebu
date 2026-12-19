@@ -14,6 +14,7 @@ import {
 } from "@phosphor-icons/react";
 import { CENTERED, dragCrops, type TileCrop, type Vec } from "tiling-puzzle";
 
+import { VIDEO_EFFECTS } from "#/pages/puzzle-admin/model/effects.ts";
 import styles from "#/pages/puzzle-admin/ui/LiveSource/LiveSource.module.css";
 import { UploadErrorDialog } from "#/pages/puzzle-admin/ui/UploadErrorDialog/index.ts";
 import motion from "#/shared/styles/icon-motion.module.css";
@@ -150,6 +151,34 @@ export const LiveSource = ({ publisher, publishing, source, crops }: LiveSourceP
             </svg>
           )}
         </div>
+      )}
+      {live && (
+        <fieldset className={styles.effects}>
+          <legend className={styles.effectsLegend}>Effect</legend>
+          {VIDEO_EFFECTS.map((effect) => (
+            <label key={effect} className={styles.effect}>
+              <input
+                type="radio"
+                name="effect"
+                value={effect}
+                checked={publishing.effect === effect}
+                className={styles.input}
+                onChange={(event) => {
+                  publisher.setEffect(event.currentTarget.value);
+                }}
+              />
+              {
+                {
+                  blur: "Blur",
+                  grayscale: "Black & white",
+                  invert: "Invert",
+                  none: "None",
+                  sepia: "Sepia",
+                }[effect]
+              }
+            </label>
+          ))}
+        </fieldset>
       )}
       {live && publishing.kind === "file" && (
         <div className={styles.controls}>
