@@ -260,6 +260,17 @@ describe("PuzzleRoom stream plan", () => {
     expect(admin.ws.last("state")?.puzzle?.placements).toHaveLength(3);
   });
 
+  it("keeps tiles out until an admin has opened the room", () => {
+    const room = openRoom();
+    const early = room.tile(1);
+    expect(early.ws.closedWith).toBe("room is not open");
+    expect(early.ws.received).toEqual([]);
+    const admin = room.admin();
+    const tile = room.tile(2);
+    expect(tile.ws.closedWith).toBeNull();
+    expect(admin.ws.last("state")?.tiles.map((t) => t.id)).toEqual([tileId(2)]);
+  });
+
   it("lets only the first publisher secret in", () => {
     const room = openRoom();
     room.publisher();

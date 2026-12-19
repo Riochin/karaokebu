@@ -2,6 +2,7 @@ import { data } from "react-router";
 import { roomIdSchema } from "websocket-contract";
 
 import { createTileClient, PuzzleTilePage } from "#/pages/puzzle-tile/index.ts";
+import { apiContext } from "#/shared/api/index.ts";
 import { APP_NAME } from "#/shared/config/index.ts";
 import { LoadingScreen } from "#/shared/ui/index.ts";
 
@@ -16,9 +17,15 @@ export const meta = ({ params }: Route.MetaArgs) => [
   { content: APP_NAME, name: "apple-mobile-web-app-title" },
 ];
 
-export const loader = ({ params }: Route.LoaderArgs) => {
+export const loader = async ({ context, params }: Route.LoaderArgs) => {
   const roomId = roomIdSchema.safeParse(params.roomId);
   if (!roomId.success) {
+    throw data("Room not found", { status: 404 });
+  }
+  const res = await context
+    .get(apiContext)
+    .api.puzzles[":roomId"].$get({ param: { roomId: roomId.data } });
+  if (!res.ok) {
     throw data("Room not found", { status: 404 });
   }
   return { roomId: roomId.data };

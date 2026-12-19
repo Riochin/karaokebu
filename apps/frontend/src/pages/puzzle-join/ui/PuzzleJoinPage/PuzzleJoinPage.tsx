@@ -18,18 +18,29 @@ import type { JoinScanner } from "#/pages/puzzle-join/model/join.ts";
 type PuzzleJoinPageProps = {
   scanner: JoinScanner;
   numpad: boolean;
-  rejected: boolean;
+  rejection: { rejected: "invalid" | "missing" } | null;
 };
 
-export const PuzzleJoinPage = ({ scanner, numpad, rejected }: PuzzleJoinPageProps) => {
+export const PuzzleJoinPage = ({ scanner, numpad, rejection }: PuzzleJoinPageProps) => {
   const scan = useSyncExternalStore(scanner.subscribe, scanner.getSnapshot);
   const codeId = useId();
   const formId = useId();
   const errorId = useId();
   const padTitleId = useId();
+  const alertTitleId = useId();
   const padRef = useRef<HTMLDialogElement>(null);
   const navigation = useNavigation();
   const [code, setCode] = useState("");
+  const [answered, setAnswered] = useState(rejection);
+  const [attempt, setAttempt] = useState(0);
+  if (rejection !== answered) {
+    setAnswered(rejection);
+    if (rejection?.rejected === "missing") {
+      setCode("");
+      setAttempt(attempt + 1);
+    }
+  }
+  const alerted = numpad && rejection?.rejected === "missing";
 
   return (
     <>
@@ -110,6 +121,13 @@ export const PuzzleJoinPage = ({ scanner, numpad, rejected }: PuzzleJoinPageProp
               </span>
             ))}
             <input
+              key={attempt}
+              ref={(input) => {
+                if (input && attempt > 0 && input.dataset.refocused === undefined) {
+                  input.dataset.refocused = "";
+                  input.focus();
+                }
+              }}
               id={codeId}
               className={styles.input}
               name="code"
@@ -118,7 +136,7 @@ export const PuzzleJoinPage = ({ scanner, numpad, rejected }: PuzzleJoinPageProp
               pattern="[0-9]*"
               autoComplete="off"
               enterKeyHint="go"
-              aria-invalid={rejected}
+              aria-invalid={rejection !== null && !alerted}
               aria-describedby={errorId}
               value={code}
               onChange={(event) => {
@@ -132,7 +150,11 @@ export const PuzzleJoinPage = ({ scanner, numpad, rejected }: PuzzleJoinPageProp
             />
           </div>
           <p id={errorId} className={styles.error} role="alert">
-            {rejected && "That code isn't valid"}
+            {rejection &&
+              !alerted &&
+              { invalid: "That code isn't valid", missing: "No room has that code" }[
+                rejection.rejected
+              ]}
           </p>
           <dialog ref={padRef} className={styles.pad} aria-labelledby={padTitleId}>
             <h2 id={padTitleId} className={styles.padTitle}>
@@ -185,6 +207,29 @@ export const PuzzleJoinPage = ({ scanner, numpad, rejected }: PuzzleJoinPageProp
             </div>
           </dialog>
         </Form>
+        {alerted && (
+          <dialog
+            key={attempt}
+            ref={(dialog) => {
+              if (dialog && dialog.dataset.shown === undefined) {
+                dialog.dataset.shown = "";
+                dialog.showModal();
+              }
+            }}
+            role="alertdialog"
+            aria-labelledby={alertTitleId}
+            className={styles.pad}
+          >
+            <h2 id={alertTitleId} className={styles.padTitle}>
+              No room has that code
+            </h2>
+            <form method="dialog">
+              <Button type="submit" variant="primary">
+                OK
+              </Button>
+            </form>
+          </dialog>
+        )}
       </Screen>
     </>
   );

@@ -75,6 +75,11 @@ export class PuzzleRoom extends DurableObject<PuzzleRoomEnv> {
       const res = await this.handleImage(request);
       return res;
     }
+    if (!pathname.endsWith("/ws")) {
+      return new Response(null, {
+        status: this.room().ownerSecret("admin") === undefined ? 404 : 204,
+      });
+    }
     if (request.headers.get("Upgrade")?.toLowerCase() !== "websocket") {
       return new Response("Expected WebSocket upgrade", { status: 426 });
     }
