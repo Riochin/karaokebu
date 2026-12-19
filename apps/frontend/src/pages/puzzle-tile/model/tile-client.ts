@@ -331,7 +331,11 @@ export const createTileClient = (roomId: string) => {
         acquireWakeLock();
       },
       onStatus: (status) => {
-        update(status === "rejected" ? { state: null, status, stream: null } : { status });
+        update(
+          status === "rejected" || status === "full" || status === "removed"
+            ? { state: null, status, stream: null }
+            : { status },
+        );
       },
       parse: parsePuzzleServerMessage,
       url: () => socketUrl(roomId),

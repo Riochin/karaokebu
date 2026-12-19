@@ -13,7 +13,7 @@ export class RemoveTileUsecase {
     const game = this.room.game();
     const roster = this.room.roster().filter((t) => t.id !== id);
     this.room.saveRoster(roster);
-    this.room.disconnectTile(id, "removed by the admin");
+    this.room.disconnectTile(id);
     if (game.puzzle && isPlaced(game, id)) {
       this.room.savePinches([]);
       this.room.saveGame(withoutTile(game, game.puzzle, { id, roster }));

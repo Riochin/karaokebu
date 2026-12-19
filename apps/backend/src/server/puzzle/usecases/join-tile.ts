@@ -11,11 +11,12 @@ export class JoinTileUsecase {
     this.room = room;
   }
 
-  public execute(hello: {
-    device: TileDevice;
-    id: string;
-    secret: string;
-  }): { ok: true } | { ok: false; reason: string } {
+  public execute(hello: { device: TileDevice; id: string; secret: string }):
+    | { ok: true }
+    | {
+        ok: false;
+        reason: "room is not open" | "device id is used by another client" | "room is full";
+      } {
     if (this.room.ownerSecret("admin") === undefined) {
       return { ok: false, reason: "room is not open" };
     }

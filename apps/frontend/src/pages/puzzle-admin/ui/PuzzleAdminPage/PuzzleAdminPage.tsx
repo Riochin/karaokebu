@@ -114,9 +114,11 @@ export const PuzzleAdminPage = ({
               {
                 {
                   connecting: "Connecting…",
+                  full: "This room is full",
                   open: "",
                   reconnecting: "Connection lost. Reconnecting…",
                   rejected: "Someone else is hosting this room",
+                  removed: "Connection closed",
                   replaced: "Open in another tab",
                 }[admin.status]
               }

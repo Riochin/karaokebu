@@ -36,6 +36,7 @@ export const PuzzleTilePage = ({ roomId, client }: PuzzleTilePageProps) => {
   const judgement = tile.state?.judgement;
   const ownResult = judgement && ownPinches(judgement.results, client.deviceId);
   const full = (tile.state?.puzzle?.placements.length ?? 0) >= PUZZLE_LIMITS.maxTiles;
+  const refused = tile.status === "rejected" || tile.status === "full" || tile.status === "removed";
   const step =
     tile.status === "open"
       ? tile.fullscreen === "off"
@@ -64,9 +65,11 @@ export const PuzzleTilePage = ({ roomId, client }: PuzzleTilePageProps) => {
                     calibrate: "Adjust to your student ID",
                     connecting: {
                       connecting: "Joining the room…",
+                      full: "Couldn't join",
                       open: "",
                       reconnecting: "Reconnecting…",
-                      rejected: "Couldn't join the room",
+                      rejected: "Couldn't join",
+                      removed: "Couldn't join",
                       replaced: "Open in another tab",
                     }[tile.status],
                     fullscreen: "Go full screen to start",
@@ -125,24 +128,27 @@ export const PuzzleTilePage = ({ roomId, client }: PuzzleTilePageProps) => {
                   ? phase === "lobby"
                     ? "success"
                     : "waiting"
-                  : step === "connecting"
-                    ? "waiting"
-                    : "primary"
+                  : refused
+                    ? "danger"
+                    : step === "connecting"
+                      ? "waiting"
+                      : "primary"
               }
               icon={
                 step === "ready"
                   ? phase === "lobby"
                     ? "check"
                     : "dots"
-                  : step === "connecting"
-                    ? "dots"
-                    : "expand"
+                  : refused
+                    ? "cross"
+                    : step === "connecting"
+                      ? "dots"
+                      : "expand"
               }
             />
           )}
-          {tile.status === "rejected" && (
-            <p className={styles.note}>The room is full, or you were removed.</p>
-          )}
+          {tile.status === "full" && <p className={styles.note}>This room is full.</p>}
+          {tile.status === "removed" && <p className={styles.note}>You were removed.</p>}
           {step === "calibrate" && (
             <CardCalibration
               formId={calibrationFormId}
@@ -272,8 +278,10 @@ export const PuzzleTilePage = ({ roomId, client }: PuzzleTilePageProps) => {
                 ? "Couldn't load the picture or video"
                 : {
                     connecting: "Reconnecting…",
+                    full: "This room is full",
                     reconnecting: "Reconnecting…",
-                    rejected: "Couldn't join the room",
+                    rejected: "Couldn't join",
+                    removed: "You were removed",
                     replaced: "Open in another tab",
                   }[tile.status]}
             </p>
