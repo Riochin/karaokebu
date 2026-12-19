@@ -67,7 +67,7 @@ const openRoom = (env: Record<string, string> = {}) => {
   const storage = new Map<string, unknown>();
   const ctx = {
     getWebSockets: () => sockets,
-    id: { name: "1234" },
+    id: { name: "1234", toString: () => "room-id" },
     storage: {
       kv: {
         delete: (key: string) => storage.delete(key),
@@ -92,6 +92,10 @@ const openRoom = (env: Record<string, string> = {}) => {
     const socket = ws as unknown as WebSocket;
     room.webSocketMessage(socket, JSON.stringify({ ...hello, type: "hello" }));
     return {
+      close: () => {
+        ws.readyState = WebSocket.CLOSED;
+        room.webSocketClose(socket);
+      },
       send: (message: object) => {
         room.webSocketMessage(socket, JSON.stringify(message));
       },
@@ -364,5 +368,22 @@ describe("PuzzleRoom stream plan", () => {
     const other = room.publisher("someone-else-0123456789");
     expect(other.ws.closedWith).toBe("this room already has a publisher");
     expect(other.ws.received).toEqual([]);
+  });
+});
+
+describe("PuzzleRoom connection log", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it("logs how many sockets stay open when one leaves, without the room number", () => {
+    const log = vi.spyOn(console, "log").mockImplementation(() => {});
+    const room = openRoom();
+    room.admin();
+    const tile = room.tile(1);
+    tile.close();
+    expect(log.mock.calls.map(([line]) => JSON.parse(String(line)) as unknown)).toEqual([
+      { event: "room_connections", room: "room-id", sockets: 1 },
+    ]);
   });
 });

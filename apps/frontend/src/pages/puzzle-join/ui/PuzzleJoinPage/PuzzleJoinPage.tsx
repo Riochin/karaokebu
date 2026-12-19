@@ -8,6 +8,7 @@ import {
   BackButton,
   Button,
   ClayBadge,
+  Ink,
   LiveStatus,
   Screen,
   VisuallyHidden,
@@ -114,7 +115,7 @@ export const PuzzleJoinPage = ({ scanner, numpad, rejection }: PuzzleJoinPagePro
           }}
         >
           <label htmlFor={codeId} className={styles.label}>
-            or, enter Room Code
+            <Ink>or, enter Room Code</Ink>
           </label>
           <div className={styles.code}>
             {[0, 1, 2, 3].map((index) => (

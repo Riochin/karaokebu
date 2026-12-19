@@ -1,0 +1,20 @@
+.paint {
+  color: transparent;
+  background: var(--texture-grain), var(--color-ink-fluid);
+  background-clip: text;
+  background-blend-mode: soft-light;
+  view-transition-name: match-element;
+  view-transition-class: inkblend var(--ink-transition-class,);
+}
+
+.block {
+  composes: paint;
+  display: block;
+}
+
+@media (prefers-contrast: more), (forced-colors: active) {
+  .paint {
+    color: var(--color-ink);
+    background: none;
+  }
+}

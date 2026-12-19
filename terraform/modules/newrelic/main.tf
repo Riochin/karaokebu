@@ -1,0 +1,266 @@
+locals {
+  api_requests = "FROM Log WHERE service.name = '${var.worker_name}' AND event = 'api_request'"
+  spans        = "FROM Span WHERE service.name = '${var.worker_name}'"
+  error_logs   = "FROM Log WHERE service.name = '${var.worker_name}' AND severity.text IN ('error', 'ERROR')"
+  connections  = "FROM Log WHERE service.name = '${var.worker_name}' AND event = 'room_connections'"
+}
+
+resource "newrelic_one_dashboard" "this" {
+  name        = var.worker_name
+  permissions = "public_read_only"
+
+  page {
+    name = "API"
+
+    widget_line {
+      title  = "ルートごとの所要時間 p95 (ms)"
+      row    = 1
+      column = 1
+      width  = 8
+      height = 3
+
+      nrql_query {
+        query = "SELECT percentile(durationMs, 95) ${local.api_requests} FACET method, route TIMESERIES AUTO"
+      }
+    }
+
+    widget_billboard {
+      title  = "全体の p95 (ms) とエラー率 (%)"
+      row    = 1
+      column = 9
+      width  = 4
+      height = 3
+
+      nrql_query {
+        query = "SELECT percentile(durationMs, 95) AS 'p95', percentage(count(*), WHERE numeric(status) >= 500) AS '5xx' ${local.api_requests}"
+      }
+    }
+
+    widget_table {
+      title  = "ルートごとの集計"
+      row    = 4
+      column = 1
+      width  = 12
+      height = 4
+
+      nrql_query {
+        query = "SELECT count(*) AS '件数', average(durationMs) AS '平均', percentile(durationMs, 50, 95, 99), max(durationMs) AS '最大', percentage(count(*), WHERE numeric(status) >= 500) AS '5xx (%)' ${local.api_requests} FACET method, route LIMIT 50"
+      }
+    }
+
+    widget_line {
+      title  = "ルートごとの件数"
+      row    = 8
+      column = 1
+      width  = 6
+      height = 3
+
+      nrql_query {
+        query = "SELECT count(*) ${local.api_requests} FACET method, route TIMESERIES AUTO"
+      }
+    }
+
+    widget_stacked_bar {
+      title  = "ステータスコードの内訳"
+      row    = 8
+      column = 7
+      width  = 6
+      height = 3
+
+      nrql_query {
+        query = "SELECT count(*) ${local.api_requests} FACET status TIMESERIES AUTO"
+      }
+    }
+  }
+
+  page {
+    name = "部屋"
+
+    widget_billboard {
+      title  = "いまオンラインの部屋と端末 (直近 24 時間の記録から)"
+      row    = 1
+      column = 1
+      width  = 4
+      height = 3
+
+      nrql_query {
+        query = "SELECT count(*) AS '部屋', sum(sockets) AS '端末' FROM (SELECT latest(sockets) AS sockets ${local.connections} FACET room SINCE 1 day ago LIMIT MAX) WHERE sockets > 0"
+      }
+    }
+
+    widget_line {
+      title  = "出入りのあった部屋の数"
+      row    = 1
+      column = 5
+      width  = 8
+      height = 3
+
+      nrql_query {
+        query = "SELECT uniqueCount(room) ${local.connections} TIMESERIES AUTO"
+      }
+    }
+
+    widget_line {
+      title  = "1 部屋あたりの接続数の最大"
+      row    = 4
+      column = 1
+      width  = 12
+      height = 3
+
+      nrql_query {
+        query = "SELECT max(sockets) ${local.connections} TIMESERIES AUTO"
+      }
+    }
+  }
+
+  page {
+    name = "Worker 全体"
+
+    widget_line {
+      title  = "全リクエストの所要時間 (ms)"
+      row    = 1
+      column = 1
+      width  = 6
+      height = 3
+
+      nrql_query {
+        query = "SELECT percentile(duration.ms, 50, 95, 99) ${local.spans} TIMESERIES AUTO"
+      }
+    }
+
+    widget_line {
+      title  = "リクエスト数と、正常に終わらなかった数"
+      row    = 1
+      column = 7
+      width  = 6
+      height = 3
+
+      nrql_query {
+        query = "SELECT count(*) AS '全体', filter(count(*), WHERE cloudflare.outcome != 'ok') AS '異常終了' ${local.spans} TIMESERIES AUTO"
+      }
+    }
+
+    widget_table {
+      title  = "遅いパス (API 以外)"
+      row    = 4
+      column = 1
+      width  = 6
+      height = 4
+
+      nrql_query {
+        query = "SELECT count(*) AS '件数', percentile(duration.ms, 95) AS 'p95' ${local.spans} AND url.path NOT LIKE '/api/%' FACET url.path LIMIT 20"
+      }
+    }
+
+    widget_table {
+      title  = "エラーログ"
+      row    = 4
+      column = 7
+      width  = 6
+      height = 4
+
+      nrql_query {
+        query = "SELECT timestamp, message ${local.error_logs} LIMIT 50"
+      }
+    }
+  }
+}
+
+resource "newrelic_alert_policy" "this" {
+  name                = var.worker_name
+  incident_preference = "PER_CONDITION"
+}
+
+resource "newrelic_nrql_alert_condition" "api_duration" {
+  policy_id          = newrelic_alert_policy.this.id
+  name               = "API の所要時間 p95 がいつもより長い"
+  type               = "baseline"
+  baseline_direction = "upper_only"
+
+  aggregation_window = 300
+  aggregation_method = "event_flow"
+  aggregation_delay  = 120
+
+  nrql {
+    query = "SELECT percentile(durationMs, 95) ${local.api_requests}"
+  }
+
+  critical {
+    operator              = "above"
+    threshold             = 3
+    threshold_duration    = 600
+    threshold_occurrences = "all"
+  }
+}
+
+resource "newrelic_nrql_alert_condition" "api_server_errors" {
+  policy_id          = newrelic_alert_policy.this.id
+  name               = "API の 5xx がいつもより多い"
+  type               = "baseline"
+  baseline_direction = "upper_only"
+
+  aggregation_window = 300
+  aggregation_method = "event_flow"
+  aggregation_delay  = 120
+  fill_option        = "static"
+  fill_value         = 0
+
+  nrql {
+    query = "SELECT count(*) ${local.api_requests} AND numeric(status) >= 500"
+  }
+
+  critical {
+    operator              = "above"
+    threshold             = 3
+    threshold_duration    = 300
+    threshold_occurrences = "all"
+  }
+}
+
+resource "newrelic_nrql_alert_condition" "error_logs" {
+  policy_id          = newrelic_alert_policy.this.id
+  name               = "エラーログがいつもより多い"
+  type               = "baseline"
+  baseline_direction = "upper_only"
+
+  aggregation_window = 300
+  aggregation_method = "event_flow"
+  aggregation_delay  = 120
+  fill_option        = "static"
+  fill_value         = 0
+
+  nrql {
+    query = "SELECT count(*) ${local.error_logs}"
+  }
+
+  critical {
+    operator              = "above"
+    threshold             = 3
+    threshold_duration    = 300
+    threshold_occurrences = "all"
+  }
+}
+
+resource "newrelic_nrql_alert_condition" "requests" {
+  policy_id          = newrelic_alert_policy.this.id
+  name               = "リクエスト数がいつもと違う"
+  type               = "baseline"
+  baseline_direction = "upper_and_lower"
+
+  aggregation_window = 300
+  aggregation_method = "event_flow"
+  aggregation_delay  = 120
+  fill_option        = "static"
+  fill_value         = 0
+
+  nrql {
+    query = "SELECT count(*) ${local.spans}"
+  }
+
+  critical {
+    operator              = "above"
+    threshold             = 4
+    threshold_duration    = 600
+    threshold_occurrences = "all"
+  }
+}
