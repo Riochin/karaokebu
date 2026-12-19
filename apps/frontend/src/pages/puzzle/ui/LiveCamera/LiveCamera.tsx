@@ -62,7 +62,7 @@ export const LiveCamera = ({ publisher, publishing }: LiveCameraProps) => {
             "Live video is not set up on this server") ||
           (live &&
             (publishing.tracks.length > 0
-              ? `Sending to ${publishing.tracks.length} phones`
+              ? `Sending to ${publishing.tracks.length} phones. Keep this tab open in front`
               : "The camera is on. Start to send it to the phones"))}
       </LiveStatus>
     </div>
