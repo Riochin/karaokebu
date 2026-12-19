@@ -14,7 +14,7 @@ export type CropTile = { track: string; placement: Placement; spec: TileSpec; re
 
 export type TileCrop = { track: string; rotation: Rotation; source: Rect; output: Size };
 
-const ENCODE_CAP = { long: 1280, short: 720 } as const;
+const ENCODE_CAP = { long: 1920, short: 1080 } as const;
 
 const even = (n: number) => Math.max(2, Math.floor(n / 2) * 2);
 

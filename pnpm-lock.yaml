@@ -182,7 +182,7 @@ settings:
   excludeLinksFromLockfile: false
 
 patchedDependencies:
-  '@moq/net@0.22.1': fc27a5a05cb9771cd0f983b769f0aca85699416da98f19b5a520559823e257ba
+  '@moq/net@0.22.1': 10f52365da730ae8211eda0a80c31a7924159199059ac0c6e0c88cc8f0bfcd0e
 
 importers:
 
@@ -251,7 +251,7 @@ importers:
         version: 5.3.2
       '@moq/net':
         specifier: 0.22.1
-        version: 0.22.1(patch_hash=fc27a5a05cb9771cd0f983b769f0aca85699416da98f19b5a520559823e257ba)
+        version: 0.22.1(patch_hash=10f52365da730ae8211eda0a80c31a7924159199059ac0c6e0c88cc8f0bfcd0e)
       '@phosphor-icons/react':
         specifier: 2.1.10
         version: 2.1.10(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -3146,7 +3146,7 @@ snapshots:
 
   '@moq/clock@0.22.0': {}
 
-  '@moq/net@0.22.1(patch_hash=fc27a5a05cb9771cd0f983b769f0aca85699416da98f19b5a520559823e257ba)':
+  '@moq/net@0.22.1(patch_hash=10f52365da730ae8211eda0a80c31a7924159199059ac0c6e0c88cc8f0bfcd0e)':
     dependencies:
       '@moq/clock': 0.22.0
       '@moq/qmux': 0.4.0

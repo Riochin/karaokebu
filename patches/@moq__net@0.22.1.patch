@@ -1,3 +1,18 @@
+diff --git a/connection/browser.js b/connection/browser.js
+index 21bfe6758046abb644b099e39b9d2fcc3ab60436..dc761ab683ba25923690894d32c70e97b979e49a 100644
+--- a/connection/browser.js
++++ b/connection/browser.js
+@@ -16,10 +16,6 @@ export function parseUserAgent(userAgent) {
+ /** Returns whether a browser user agent has a usable WebTransport implementation. */
+ export function isWebTransportUserAgentSupported(userAgent) {
+     const browser = parseUserAgent(userAgent);
+-    // WebKit stalls long sessions (bugs.webkit.org/show_bug.cgi?id=319818).
+-    // iOS browsers use WebKit too, including iPadOS Safari's desktop user agent.
+-    if (browser.webkit || browser.ios)
+-        return false;
+     // Firefox fixed its two concurrent incoming stream limit in version 153.
+     return browser.firefox === undefined || Number(browser.firefox) >= 153;
+ }
 diff --git a/connection/connect.js b/connection/connect.js
 index 0e8b8e8e04bcc65b57aab83deae9757b77972ca0..4adf9e614d821d4f17e51ebbeb7bb394f2bf1dc2 100644
 --- a/connection/connect.js

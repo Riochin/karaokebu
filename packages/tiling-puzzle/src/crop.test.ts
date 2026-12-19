@@ -15,12 +15,12 @@ describe("fitOutput", () => {
     expect(fitOutput({ height: 541, width: 641 })).toEqual({ height: 540, width: 640 });
   });
 
-  it("caps landscape sources at 1280 × 720", () => {
-    expect(fitOutput({ height: 2160, width: 3840 })).toEqual({ height: 720, width: 1280 });
+  it("caps landscape sources at 1920 × 1080", () => {
+    expect(fitOutput({ height: 2160, width: 3840 })).toEqual({ height: 1080, width: 1920 });
   });
 
-  it("caps portrait sources at 720 × 1280 and keeps the aspect ratio", () => {
-    expect(fitOutput({ height: 2400, width: 1080 })).toEqual({ height: 1280, width: 576 });
+  it("caps portrait sources at 1080 × 1920 and keeps the aspect ratio", () => {
+    expect(fitOutput({ height: 2400, width: 1200 })).toEqual({ height: 1920, width: 960 });
   });
 
   it("does not go above the limit it is given", () => {
@@ -36,7 +36,7 @@ describe("planCrops", () => {
     const [a, b] = planCrops({ height: 1400, width: 1300 }, sideBySide);
     expect(a.source).toEqual({ height: 1400, width: 600, x: 0, y: 0 });
     expect(b.source).toEqual({ height: 1400, width: 600, x: 700, y: 0 });
-    expect(a.output).toEqual({ height: 1280, width: 548 });
+    expect(a.output).toEqual({ height: 1400, width: 600 });
   });
 
   it("covers the wall and cuts the overflow evenly on both sides", () => {

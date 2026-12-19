@@ -20,7 +20,7 @@ import {
   type ConnectionStatus,
 } from "#/shared/lib/realtime/index.ts";
 
-import type { Size, VideoCapture } from "#/features/publish-stream/model/contracts.ts";
+import type { CaptureKind, Size, VideoCapture } from "#/features/publish-stream/model/contracts.ts";
 
 import type { AppType } from "backend";
 
@@ -35,13 +35,15 @@ export type PublishSnapshot = {
   plan: StreamPlan | null;
   relayUrl: string | null;
   source: Size | null;
+  kind: CaptureKind | null;
+  paused: boolean;
   tracks: TrackStatus[];
   work: WorkStats | null;
 };
 
-const FRAME_RATE = 30;
+const FRAME_RATE = 60;
 
-const startFormSchema = z.object({ source: z.enum(["pattern", "screen", "camera"]) });
+const startFormSchema = z.object({ source: z.enum(["pattern", "screen", "camera", "file"]) });
 
 type Session = { capture: VideoCapture; encoders: TileEncoders; stop: () => void };
 
@@ -55,7 +57,9 @@ export const createPublishController = (roomId: string) => {
   const listeners = new Set<() => void>();
   const clock = createServerClock();
   let snapshot: PublishSnapshot = {
+    kind: null,
     message: "",
+    paused: false,
     plan: null,
     relayUrl: null,
     room: "connecting",
@@ -77,7 +81,7 @@ export const createPublishController = (roomId: string) => {
   const stop = (status: PublishSnapshot["status"] = "idle", message = "") => {
     session?.stop();
     session = null;
-    update({ message, status, tracks: [], work: null });
+    update({ kind: null, message, paused: false, status, tracks: [], work: null });
   };
 
   const follow = (current: Session, plan: StreamPlan) => {
@@ -143,6 +147,16 @@ export const createPublishController = (roomId: string) => {
     if (!input.success) {
       return "Choose a source video";
     }
+    const file = form.get("file");
+    const source =
+      input.data.source === "file"
+        ? file instanceof File && file.type.startsWith("video/")
+          ? { file, kind: "file" as const }
+          : null
+        : { kind: input.data.source };
+    if (!source) {
+      return "Choose a video file";
+    }
     const { relayUrl } = snapshot;
     if (!relayUrl) {
       return "The relay is not set up on this server";
@@ -161,7 +175,7 @@ export const createPublishController = (roomId: string) => {
     };
     const isCurrent = () => session?.stop === close;
     try {
-      const capture = await openVideoCapture(input.data.source, FRAME_RATE);
+      const capture = await openVideoCapture(source, FRAME_RATE);
       cleanups.push(capture.stop);
 
       const publisher = await openStreamPublisher({
@@ -251,7 +265,14 @@ export const createPublishController = (roomId: string) => {
       });
 
       session = { capture, encoders, stop: close };
-      update({ source: capture.size, status: "live", tracks: [], work: null });
+      update({
+        kind: source.kind,
+        paused: false,
+        source: capture.size,
+        status: "live",
+        tracks: [],
+        work: null,
+      });
       follow(session, snapshot.plan ?? EMPTY_STREAM_PLAN);
       return "";
     } catch (error) {
@@ -297,6 +318,9 @@ export const createPublishController = (roomId: string) => {
       };
     },
     getSnapshot: () => snapshot,
+    restartPlayback: () => {
+      session?.capture.playback?.restart();
+    },
     start,
     stop: () => {
       stop();
@@ -313,6 +337,11 @@ export const createPublishController = (roomId: string) => {
           disconnect?.();
         }
       };
+    },
+    togglePlayback: () => {
+      const playback = session?.capture.playback;
+      playback?.toggle();
+      update({ paused: playback?.paused() ?? false });
     },
   };
 };

@@ -9,6 +9,10 @@
   width: 100%;
 }
 
+.input {
+  composes: choiceInput from "#/pages/puzzle/ui/PuzzleAdminPage/PuzzleAdminPage.module.css";
+}
+
 .preview {
   display: block;
   width: 100%;
@@ -38,12 +42,14 @@
   background: var(--color-glass);
 }
 
-.tile:focus-visible {
+.tile:focus-visible,
+.tile:has(input:focus-visible) {
   outline: 3px solid var(--color-focus-ring);
   outline-offset: 3px;
 }
 
-.tile:disabled {
+.tile:disabled,
+.tile:has(input:disabled) {
   cursor: not-allowed;
   opacity: 0.5;
 }
@@ -67,4 +73,11 @@
   min-height: 1.5em;
   font-size: 0.875rem;
   line-height: 1.5;
+}
+
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  justify-content: center;
 }

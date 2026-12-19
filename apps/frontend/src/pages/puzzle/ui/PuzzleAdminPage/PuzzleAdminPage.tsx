@@ -18,7 +18,7 @@ import { PUZZLE_LIMITS } from "websocket-contract";
 import { mediaUrl, SAMPLE_IMAGES, type MEDIA_MODES } from "#/pages/puzzle/model/media.ts";
 import { DeviceList } from "#/pages/puzzle/ui/DeviceList/index.ts";
 import { LayoutPreview } from "#/pages/puzzle/ui/LayoutPreview/index.ts";
-import { LiveCamera } from "#/pages/puzzle/ui/LiveCamera/index.ts";
+import { LiveSource } from "#/pages/puzzle/ui/LiveSource/index.ts";
 import styles from "#/pages/puzzle/ui/PuzzleAdminPage/PuzzleAdminPage.module.css";
 import { RoomCode } from "#/pages/puzzle/ui/RoomCode/index.ts";
 import { UploadErrorDialog } from "#/pages/puzzle/ui/UploadErrorDialog/index.ts";
@@ -30,7 +30,6 @@ import {
   LiveStatus,
   QrCode,
   Screen,
-  Spinner,
   VisuallyHidden,
 } from "#/shared/ui/index.ts";
 
@@ -61,7 +60,7 @@ export const PuzzleAdminPage = ({
   const [upload, uploadAction, uploading] = useActionState(
     async (_previous: { at: number; message: string }, form: FormData) => ({
       at: Date.now(),
-      message: await client.upload(mode === "video" ? "video" : "image", form),
+      message: await client.upload(form),
     }),
     { at: 0, message: "" },
   );
@@ -88,13 +87,6 @@ export const PuzzleAdminPage = ({
   const placedIds = state?.puzzle?.placements.map((p) => p.id) ?? [];
   const remaining = countGroups(placedIds, state?.links ?? []) - 1;
   const previewUrl = state?.puzzle ? mediaUrl(roomId, state.puzzle.image) : null;
-  const previewMedia =
-    state?.puzzle && previewUrl
-      ? ({
-          kind: state.puzzle.image.kind === "video" ? "video" : "image",
-          url: previewUrl,
-        } as const)
-      : null;
   const solvedSeconds =
     state?.puzzle && state.solvedAt !== null
       ? Math.max(Math.round((state.solvedAt - state.puzzle.startedAt) / 1000), 0)
@@ -184,10 +176,7 @@ export const PuzzleAdminPage = ({
                   form={startFormId}
                   variant="primary"
                   pending={starting}
-                  disabled={
-                    (mode === "video" && admin.uploads.video === null) ||
-                    (mode === "live" && publishing.status !== "live")
-                  }
+                  disabled={mode !== "picture" && publishing.status !== "live"}
                   icon={<PlayIcon weight="bold" aria-hidden="true" />}
                 >
                   Start with {connected.length} phones
@@ -273,67 +262,19 @@ export const PuzzleAdminPage = ({
           </nav>
         )}
 
-        {view === "picture" && mode === "live" && (
+        {view === "picture" && mode !== "picture" && (
           <>
-            <form id={startFormId} action={startAction} hidden>
+            <form key={`start-${mode}`} id={startFormId} action={startAction} hidden>
               <input type="hidden" name="image" value="live" />
             </form>
-            <LiveCamera publisher={publisher} publishing={publishing} />
+            <LiveSource
+              key={mode}
+              publisher={publisher}
+              publishing={publishing}
+              source={mode === "video" ? "file" : "camera"}
+            />
           </>
         )}
-
-        {view === "picture" && mode === "video" && (
-          <>
-            <form id={startFormId} action={startAction} hidden>
-              <input type="hidden" name="image" value="video" />
-            </form>
-            {admin.uploads.video !== null && (
-              <video
-                src={mediaUrl(roomId, { kind: "video", version: admin.uploads.video }) ?? ""}
-                className={styles.videoPreview}
-                aria-label="Your video"
-                muted
-                loop
-                autoPlay
-                playsInline
-              />
-            )}
-            <form action={uploadAction} className={styles.videoUpload}>
-              <label
-                className={admin.uploads.video === null ? styles.videoTile : styles.videoReplace}
-                aria-busy={uploading}
-              >
-                <input
-                  className={styles.choiceInput}
-                  type="file"
-                  name="file"
-                  accept="video/mp4,video/webm,video/quicktime"
-                  onChange={(event) => {
-                    event.currentTarget.form?.requestSubmit();
-                  }}
-                />
-                {admin.uploads.video === null ? (
-                  <>
-                    {uploading ? (
-                      <Spinner size="large" />
-                    ) : (
-                      <FilmStripIcon weight="duotone" aria-hidden="true" />
-                    )}
-                    <span className={styles.videoTileLabel}>
-                      {uploading ? "Uploading…" : "Choose a video"}
-                    </span>
-                  </>
-                ) : (
-                  <>
-                    <UploadSimpleIcon weight="bold" aria-hidden="true" />
-                    {uploading ? "Uploading…" : "Use another video"}
-                  </>
-                )}
-              </label>
-            </form>
-          </>
-        )}
-
         {view === "picture" && mode === "picture" && (
           <>
             <form id={startFormId} action={startAction} className={styles.form}>
@@ -357,7 +298,7 @@ export const PuzzleAdminPage = ({
                     </span>
                   </label>
                 ))}
-                {admin.uploads.image !== null && (
+                {admin.uploadVersion !== null && (
                   <label className={styles.choice}>
                     <input
                       className={styles.choiceInput}
@@ -366,7 +307,7 @@ export const PuzzleAdminPage = ({
                       value="upload"
                     />
                     <img
-                      src={mediaUrl(roomId, { kind: "upload", version: admin.uploads.image }) ?? ""}
+                      src={mediaUrl(roomId, { kind: "upload", version: admin.uploadVersion }) ?? ""}
                       alt=""
                       className={styles.thumb}
                     />
@@ -410,14 +351,18 @@ export const PuzzleAdminPage = ({
                 : `${remaining} to go`}
             </LiveStatus>
             {state.puzzle.image.kind === "live" && (
-              <LiveCamera publisher={publisher} publishing={publishing} />
+              <LiveSource
+                publisher={publisher}
+                publishing={publishing}
+                source={publishing.kind === "file" ? "file" : "camera"}
+              />
             )}
             {view === "solved" ? (
               <div className={styles.solution}>
                 <LayoutPreview
                   placements={state.puzzle.placements}
                   tiles={state.tiles}
-                  media={previewMedia}
+                  imageUrl={previewUrl}
                 />
               </div>
             ) : (
@@ -435,7 +380,7 @@ export const PuzzleAdminPage = ({
                   <LayoutPreview
                     placements={state.puzzle.placements}
                     tiles={state.tiles}
-                    media={previewMedia}
+                    imageUrl={previewUrl}
                   />
                 </span>
               </label>
@@ -476,7 +421,7 @@ export const PuzzleAdminPage = ({
       {upload.message !== "" && (
         <UploadErrorDialog
           key={upload.at}
-          kind={mode === "video" ? "video" : "image"}
+          kind="image"
           message={upload.message}
           uploadAction={uploadAction}
         />

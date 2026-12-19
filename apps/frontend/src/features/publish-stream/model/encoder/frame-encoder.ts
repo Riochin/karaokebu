@@ -18,8 +18,8 @@ const MAX_ENCODE_QUEUE = 2;
 
 const encoderConfig = (output: Size, frameRate: number): VideoEncoderConfig => ({
   avc: { format: "annexb" },
-  bitrate: Math.round(output.width * output.height * frameRate * 0.08),
-  codec: "avc1.42e01f",
+  bitrate: Math.round(output.width * output.height * frameRate * 0.05),
+  codec: "avc1.42e02a",
   framerate: frameRate,
   hardwareAcceleration: "prefer-hardware",
   height: output.height,

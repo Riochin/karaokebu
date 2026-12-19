@@ -35,12 +35,13 @@ export const UploadErrorDialog = ({ kind, message, uploadAction }: UploadErrorDi
         {message}
       </p>
       <form action={uploadAction}>
+        {kind === "video" && <input type="hidden" name="source" value="file" />}
         <label className={styles.choose}>
           <input
             className={styles.input}
             type="file"
             name="file"
-            accept={kind === "video" ? "video/mp4,video/webm,video/quicktime" : "image/*"}
+            accept={kind === "video" ? "video/*" : "image/*"}
             onChange={(event) => {
               event.currentTarget.form?.requestSubmit();
               event.currentTarget.closest("dialog")?.close();

@@ -1,6 +1,6 @@
 import { drawPattern } from "#/features/publish-stream/model/capture/draw-pattern.ts";
 
-import type { CaptureKind, VideoCapture } from "#/features/publish-stream/model/contracts.ts";
+import type { CaptureSource, VideoCapture } from "#/features/publish-stream/model/contracts.ts";
 
 const PATTERN_SIZE = { height: 1080, width: 1920 };
 
@@ -15,6 +15,7 @@ const openPattern = (): VideoCapture => {
       drawPattern(ctx, capturedAt);
     },
     image: canvas,
+    playback: null,
     size: PATTERN_SIZE,
     stop: () => {},
   };
@@ -29,6 +30,7 @@ const openMediaStream = async (stream: MediaStream): Promise<VideoCapture> => {
   return {
     draw: () => {},
     image: video,
+    playback: null,
     size: { height: video.videoHeight, width: video.videoWidth },
     stop: () => {
       for (const track of stream.getTracks()) {
@@ -39,10 +41,53 @@ const openMediaStream = async (stream: MediaStream): Promise<VideoCapture> => {
   };
 };
 
+const openFile = async (file: File): Promise<VideoCapture> => {
+  const video = document.createElement("video");
+  video.muted = true;
+  video.loop = true;
+  video.playsInline = true;
+  video.src = URL.createObjectURL(file);
+  try {
+    await video.play();
+  } catch (error) {
+    URL.revokeObjectURL(video.src);
+    throw error;
+  }
+  return {
+    draw: () => {},
+    image: video,
+    playback: {
+      paused: () => video.paused,
+      restart: () => {
+        video.currentTime = 0;
+      },
+      toggle: () => {
+        if (video.paused) {
+          video.play().catch((error: unknown) => {
+            console.warn("Failed to resume the video", error);
+          });
+        } else {
+          video.pause();
+        }
+      },
+    },
+    size: { height: video.videoHeight, width: video.videoWidth },
+    stop: () => {
+      video.pause();
+      URL.revokeObjectURL(video.src);
+    },
+  };
+};
+
 export const openVideoCapture = async (
-  kind: CaptureKind,
+  source: CaptureSource,
   frameRate: number,
 ): Promise<VideoCapture> => {
+  const { kind } = source;
+  if (source.kind === "file") {
+    const capture = await openFile(source.file);
+    return capture;
+  }
   if (kind === "screen") {
     const stream = await navigator.mediaDevices.getDisplayMedia({
       audio: false,

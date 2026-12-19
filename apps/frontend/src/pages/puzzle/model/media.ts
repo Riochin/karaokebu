@@ -47,10 +47,8 @@ export const SAMPLE_IMAGES = [
   { id: "peaks", label: "Mountain lake", thumb: peaksThumb, url: peaks },
 ] as const;
 
-export const uploadUrl = (roomId: string, kind: "image" | "video") => {
-  const puzzle = hc<AppType>(window.location.origin).api.puzzles[":roomId"];
-  return (kind === "image" ? puzzle.image : puzzle.video).$url({ param: { roomId } });
-};
+export const uploadUrl = (roomId: string) =>
+  hc<AppType>(window.location.origin).api.puzzles[":roomId"].image.$url({ param: { roomId } });
 
 export const mediaUrl = (roomId: string, choice: ImageChoice) => {
   if (choice.kind === "live") {
@@ -59,7 +57,7 @@ export const mediaUrl = (roomId: string, choice: ImageChoice) => {
   if (choice.kind === "sample") {
     return (SAMPLE_IMAGES.find((s) => s.id === choice.id) ?? SAMPLE_IMAGES[0]).url;
   }
-  const url = uploadUrl(roomId, choice.kind === "upload" ? "image" : "video");
+  const url = uploadUrl(roomId);
   url.searchParams.set("v", String(choice.version));
   return url.href;
 };
@@ -71,59 +69,6 @@ export const loadImage = async (url: string) => {
   return image;
 };
 
-const loadVideo = async (url: string) => {
-  const res = await fetch(url);
-  if (!res.ok) {
-    throw new Error(`failed to fetch the video (${res.status})`);
-  }
-  const video = document.createElement("video");
-  video.muted = true;
-  video.loop = true;
-  video.playsInline = true;
-  video.preload = "auto";
-  video.src = URL.createObjectURL(await res.blob());
-  try {
-    await new Promise((resolve, reject) => {
-      video.addEventListener("loadeddata", resolve, { once: true });
-      video.addEventListener("error", reject, { once: true });
-    });
-  } catch (error) {
-    URL.revokeObjectURL(video.src);
-    throw error;
-  }
-  return video;
-};
-
-const disposeVideo = (video: HTMLVideoElement) => {
-  video.pause();
-  URL.revokeObjectURL(video.src);
-};
-
-export const videoDrift = (currentTime: number, elapsedMs: number, duration: number) => {
-  const target = (((elapsedMs / 1000) % duration) + duration) % duration;
-  const raw = currentTime - target;
-  return { drift: raw - duration * Math.round(raw / duration), target };
-};
-
-const SYNC = { gain: 0.5, maxRateOffset: 0.1, seekThreshold: 0.5 } as const;
-
-const syncVideo = (video: HTMLVideoElement, elapsedMs: number) => {
-  if (video.paused) {
-    video.play().catch(() => {});
-  }
-  if (video.seeking || !Number.isFinite(video.duration) || video.duration <= 0) {
-    return;
-  }
-  const { drift, target } = videoDrift(video.currentTime, elapsedMs, video.duration);
-  if (Math.abs(drift) > SYNC.seekThreshold) {
-    video.currentTime = target;
-    video.playbackRate = 1;
-    return;
-  }
-  video.playbackRate =
-    1 - Math.min(Math.max(drift * SYNC.gain, -SYNC.maxRateOffset), SYNC.maxRateOffset);
-};
-
 export const openStillMedia = async (url: string): Promise<PuzzleMedia> => {
   const image = await loadImage(url);
   const frame: MediaFrame = {
@@ -133,19 +78,6 @@ export const openStillMedia = async (url: string): Promise<PuzzleMedia> => {
     width: image.naturalWidth,
   };
   return { dispose: () => {}, frame: () => frame };
-};
-
-export const openVideoMedia = async (url: string): Promise<PuzzleMedia> => {
-  const video = await loadVideo(url);
-  return {
-    dispose: () => {
-      disposeVideo(video);
-    },
-    frame: (elapsedMs) => {
-      syncVideo(video, elapsedMs);
-      return { fit: "bounds", height: video.videoHeight, source: video, width: video.videoWidth };
-    },
-  };
 };
 
 const LIVE_RETRY = { delayMs: 2000, failuresBeforeError: 3 } as const;
