@@ -7,12 +7,12 @@ import {
   ImageIcon,
   PlayIcon,
   QrCodeIcon,
+  QuestionIcon,
   ShuffleIcon,
   UploadSimpleIcon,
   XIcon,
 } from "@phosphor-icons/react";
 import { Link } from "react-router";
-import { countGroups } from "tiling-puzzle";
 import { PUZZLE_LIMITS } from "websocket-contract";
 
 import { mediaUrl, SAMPLE_IMAGES } from "#/entities/puzzle/index.ts";
@@ -32,6 +32,7 @@ import {
   Screen,
   VisuallyHidden,
 } from "#/shared/ui/index.ts";
+import { HowToPlay } from "#/widgets/how-to-play/index.ts";
 
 import type { AdminClient, MEDIA_MODES } from "#/pages/puzzle-admin/model/admin-client.ts";
 import type { PublishController } from "#/pages/puzzle-admin/model/publish-controller.ts";
@@ -57,6 +58,8 @@ export const PuzzleAdminPage = ({
   const adminPath = `/puzzles/${roomId}/admin`;
   const startFormId = useId();
   const addPhoneId = useId();
+  const helpId = useId();
+  const helpTitleId = useId();
   const [upload, uploadAction, uploading] = useActionState(
     async (_previous: { at: number; message: string }, form: FormData) => ({
       at: Date.now(),
@@ -88,7 +91,6 @@ export const PuzzleAdminPage = ({
           : "picture"
       : phase;
   const placedIds = state?.puzzle?.placements.map((p) => p.id) ?? [];
-  const remaining = countGroups(placedIds, state?.links ?? []) - 1;
   const previewUrl = state?.puzzle ? mediaUrl(roomId, state.puzzle.image) : null;
   const solvedSeconds =
     state?.puzzle && state.solvedAt !== null
@@ -116,15 +118,20 @@ export const PuzzleAdminPage = ({
                 }[admin.status]
               }
             </LiveStatus>
-            {(view === "playing" || view === "solved") && (
-              <Button
-                className={styles.addCompact}
-                popoverTarget={addPhoneId}
-                icon={<QrCodeIcon weight="bold" aria-hidden="true" />}
-              >
-                Add a phone
+            <div className={styles.headerActions}>
+              {(view === "playing" || view === "solved") && (
+                <Button
+                  className={styles.addCompact}
+                  popoverTarget={addPhoneId}
+                  icon={<QrCodeIcon weight="bold" aria-hidden="true" />}
+                >
+                  Add a phone
+                </Button>
+              )}
+              <Button className={styles.helpOpen} popoverTarget={helpId} aria-label="How to play">
+                <QuestionIcon weight="bold" aria-hidden="true" />
               </Button>
-            )}
+            </div>
           </>
         }
         heading={
@@ -350,12 +357,11 @@ export const PuzzleAdminPage = ({
         {(view === "playing" || view === "solved") && state?.puzzle && (
           <>
             {view === "solved" && <ClayBadge tone="success" icon="check" />}
-            <LiveStatus className={styles.progress}>
-              {view === "solved"
-                ? solvedSeconds !== null &&
-                  `Time: ${Math.floor(solvedSeconds / 60)}m ${solvedSeconds % 60}s`
-                : `${remaining} to go`}
-            </LiveStatus>
+            {view === "solved" && solvedSeconds !== null && (
+              <p className={styles.progress}>
+                Time: {Math.floor(solvedSeconds / 60)}m {solvedSeconds % 60}s
+              </p>
+            )}
             {state.puzzle.image.kind === "live" && (
               <LiveSource
                 key={state.puzzle.startedAt}
@@ -426,6 +432,26 @@ export const PuzzleAdminPage = ({
           </>
         )}
       </Screen>
+      <div
+        id={helpId}
+        popover="auto"
+        role="dialog"
+        aria-labelledby={helpTitleId}
+        className={styles.addDialog}
+      >
+        <h2 id={helpTitleId} className={styles.addTitle}>
+          Match up, then pinch
+        </h2>
+        <HowToPlay phones={connected.length >= 3 ? 3 : 2} />
+        <Button
+          className={styles.addClose}
+          popoverTarget={helpId}
+          popoverTargetAction="hide"
+          aria-label="Close"
+        >
+          <XIcon weight="bold" aria-hidden="true" />
+        </Button>
+      </div>
       {upload.message !== "" && (
         <UploadErrorDialog
           key={upload.at}

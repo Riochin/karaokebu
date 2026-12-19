@@ -1,7 +1,7 @@
 import { useId, type CSSProperties } from "react";
 
-import styles from "#/pages/puzzle-tile/ui/HowToPlay/HowToPlay.module.css";
 import { ClayBadge } from "#/shared/ui/index.ts";
+import styles from "#/widgets/how-to-play/ui/HowToPlay/HowToPlay.module.css";
 
 type HowToPlayProps = {
   phones: 2 | 3;

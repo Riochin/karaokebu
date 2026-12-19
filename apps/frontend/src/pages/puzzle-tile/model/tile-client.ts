@@ -51,7 +51,6 @@ export type TileSnapshot = {
   fullscreen: "unsupported" | "on" | "off" | "standalone";
   screenAngle: number;
   guided: boolean;
-  helpOffered: boolean;
 };
 
 const modelHintSchema = z.object({ model: z.string().max(100).optional() });
@@ -137,8 +136,6 @@ export const createTileClient = (roomId: string) => {
   let stroke: { points: Vec[]; startAt: number } | null = null;
   let trail: { x: number; y: number; at: number; first: boolean }[] = [];
   let enterTimer: ReturnType<typeof setTimeout> | null = null;
-  const timers: { help?: ReturnType<typeof setTimeout> } = {};
-  let helpDismissed = false;
 
   const resolveDetection = () => {
     const info = {
@@ -169,7 +166,6 @@ export const createTileClient = (roomId: string) => {
     device: deviceFor(initialDetection),
     fullscreen: fullscreenState(),
     guided: sessionStorage.getItem(GUIDED_KEY) === "1",
-    helpOffered: false,
     mediaStatus: "none",
     screenAngle: currentScreen(initialDetection.size.mmPerPx).angle,
     state: null,
@@ -205,18 +201,6 @@ export const createTileClient = (roomId: string) => {
   const update = (patch: Partial<TileSnapshot>) => {
     store.update(patch);
     scheduleEnter();
-  };
-
-  const restartHelpTimer = () => {
-    clearTimeout(timers.help);
-    if (store.getSnapshot().helpOffered) {
-      update({ helpOffered: false });
-    }
-    if (!helpDismissed) {
-      timers.help = setTimeout(() => {
-        update({ helpOffered: true });
-      }, 20_000);
-    }
   };
 
   const refreshDevice = () => {
@@ -291,7 +275,6 @@ export const createTileClient = (roomId: string) => {
     if (message.type === "state") {
       const { type: _type, ...state } = message;
       const previous = store.getSnapshot().state;
-      const restarted = state.puzzle?.startedAt !== previous?.puzzle?.startedAt;
       update({ state });
       if (previous && state.solvedAt !== null && previous.solvedAt === null) {
         playFeedback("solved");
@@ -302,9 +285,6 @@ export const createTileClient = (roomId: string) => {
         if (own) {
           playFeedback(own.outcome === "linked" ? "linked" : "missed");
         }
-      }
-      if (restarted) {
-        restartHelpTimer();
       }
       syncMedia();
     }
@@ -376,7 +356,6 @@ export const createTileClient = (roomId: string) => {
       if (enterTimer !== null) {
         clearTimeout(enterTimer);
       }
-      clearTimeout(timers.help);
       document.removeEventListener("visibilitychange", acquireWakeLock);
       wakeLock?.release().catch(() => {});
     };
@@ -469,10 +448,6 @@ export const createTileClient = (roomId: string) => {
       refreshDevice();
     },
     deviceId: identity.id,
-    dismissHelp: () => {
-      helpDismissed = true;
-      restartHelpTimer();
-    },
     enterFullscreen: () => {
       document.documentElement
         .requestFullscreen({ navigationUI: "hide" })
@@ -498,7 +473,6 @@ export const createTileClient = (roomId: string) => {
         trail.push({ at: performance.now(), first: phase === "down", x: clientX, y: clientY });
       }
       if (phase === "down") {
-        restartHelpTimer();
         playFeedback("touch");
         stroke = { points: [point], startAt: clock.now() };
         return;

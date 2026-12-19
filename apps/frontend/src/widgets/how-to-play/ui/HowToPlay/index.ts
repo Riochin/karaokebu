@@ -1,1 +1,1 @@
-export { HowToPlay } from "#/pages/puzzle-tile/ui/HowToPlay/HowToPlay.tsx";
+export { HowToPlay } from "#/widgets/how-to-play/ui/HowToPlay/HowToPlay.tsx";
