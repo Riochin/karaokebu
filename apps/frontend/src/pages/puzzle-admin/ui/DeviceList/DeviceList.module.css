@@ -20,7 +20,7 @@
 }
 
 .device {
-  composes: glass from "#/shared/styles/glass.module.css";
+  composes: frost from "#/shared/styles/glass.module.css";
   display: flex;
   gap: 0.75rem;
   align-items: center;
