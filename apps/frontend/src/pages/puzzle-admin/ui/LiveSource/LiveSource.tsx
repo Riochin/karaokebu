@@ -2,6 +2,7 @@ import { useActionState, useId, useState } from "react";
 
 import {
   ArrowCounterClockwiseIcon,
+  ArrowsOutCardinalIcon,
   CameraIcon,
   CameraSlashIcon,
   EyeIcon,
@@ -12,9 +13,9 @@ import {
   StopIcon,
   XIcon,
 } from "@phosphor-icons/react";
-import { CENTERED, dragCrops, type TileCrop, type Vec } from "tiling-puzzle";
 
 import { VIDEO_EFFECTS } from "#/pages/puzzle-admin/model/effects.ts";
+import { LayoutEditor } from "#/pages/puzzle-admin/ui/LayoutEditor/index.ts";
 import styles from "#/pages/puzzle-admin/ui/LiveSource/LiveSource.module.css";
 import { UploadErrorDialog } from "#/pages/puzzle-admin/ui/UploadErrorDialog/index.ts";
 import { Button, LiveStatus, Spinner } from "#/shared/ui/index.ts";
@@ -24,14 +25,22 @@ import type {
   PublishSnapshot,
 } from "#/pages/puzzle-admin/model/publish-controller.ts";
 
+import type { Placement } from "tiling-puzzle";
+import type { RoomTile } from "websocket-contract";
+
 type LiveSourceProps = {
   publisher: PublishController;
   publishing: PublishSnapshot;
   source: "camera" | "file";
   crops?: "toggle" | "shown";
+  layout?: {
+    placements: readonly Placement[];
+    tiles: readonly RoomTile[];
+    onArrange: (placements: readonly Placement[]) => void;
+  };
 };
 
-export const LiveSource = ({ publisher, publishing, source, crops }: LiveSourceProps) => {
+export const LiveSource = ({ publisher, publishing, source, crops, layout }: LiveSourceProps) => {
   const [started, startAction, starting] = useActionState(
     async (_previous: { at: number; message: string }, form: FormData) => ({
       at: Date.now(),
@@ -39,15 +48,9 @@ export const LiveSource = ({ publisher, publishing, source, crops }: LiveSourceP
     }),
     { at: 0, message: "" },
   );
-  const [drag, setDrag] = useState<{
-    anchor: Vec;
-    crops: readonly TileCrop[];
-    from: Vec | null;
-    offset: Vec;
-  }>({ anchor: CENTERED, crops: [], from: null, offset: { x: 0, y: 0 } });
-  const offset = drag.crops === publishing.crops ? drag.offset : { x: 0, y: 0 };
   const stopId = useId();
   const stopTitleId = useId();
+  const [arranging, setArranging] = useState(false);
   const live = publishing.status === "live";
 
   return (
@@ -92,53 +95,31 @@ export const LiveSource = ({ publisher, publishing, source, crops }: LiveSourceP
               </button>
             )}
           </div>
-          {crops && publishing.source && publishing.crops.length > 0 && (
+          {arranging && layout && publishing.source && (
+            <LayoutEditor
+              key={layout.placements.map((p) => p.id).join(",")}
+              source={publishing.source}
+              placements={layout.placements}
+              tiles={layout.tiles}
+              onCancel={() => {
+                setArranging(false);
+              }}
+              onDone={(placements) => {
+                layout.onArrange(placements);
+                setArranging(false);
+              }}
+            />
+          )}
+          {!arranging && crops && publishing.source && publishing.crops.length > 0 && (
             <svg
               className={styles.crops}
               viewBox={`0 0 ${publishing.source.width} ${publishing.source.height}`}
               role="img"
-              aria-label={`Where the ${publishing.crops.length} phones are in the video. Drag to move`}
-              data-dragging={drag.from !== null}
-              onPointerDown={(event) => {
-                event.currentTarget.setPointerCapture(event.pointerId);
-                setDrag({
-                  anchor: publishing.anchor,
-                  crops: publishing.crops,
-                  from: { x: event.clientX, y: event.clientY },
-                  offset: { x: 0, y: 0 },
-                });
-              }}
-              onPointerMove={(event) => {
-                const { from } = drag;
-                const video = publishing.source;
-                if (!from || !video || drag.crops !== publishing.crops) {
-                  return;
-                }
-                const scale = video.width / event.currentTarget.getBoundingClientRect().width;
-                const moved = dragCrops(video, publishing.crops, {
-                  x: (event.clientX - from.x) * scale,
-                  y: (event.clientY - from.y) * scale,
-                });
-                setDrag({ ...drag, ...moved });
-              }}
-              onPointerUp={() => {
-                if (!drag.from || drag.crops !== publishing.crops) {
-                  return;
-                }
-                setDrag({ ...drag, from: null });
-                if (drag.offset.x !== 0 || drag.offset.y !== 0) {
-                  publisher.moveCrops(drag.anchor);
-                }
-              }}
-              onPointerCancel={() => {
-                setDrag({ ...drag, crops: [], from: null });
-              }}
+              aria-label={`Where the ${publishing.crops.length} phones are in the video`}
             >
-              <g transform={`translate(${offset.x} ${offset.y})`}>
-                {publishing.crops.map(({ track, source: crop }) => (
-                  <rect key={track} x={crop.x} y={crop.y} width={crop.width} height={crop.height} />
-                ))}
-              </g>
+              {publishing.crops.map(({ track, source: crop }) => (
+                <rect key={track} x={crop.x} y={crop.y} width={crop.width} height={crop.height} />
+              ))}
             </svg>
           )}
         </div>
@@ -171,51 +152,66 @@ export const LiveSource = ({ publisher, publishing, source, crops }: LiveSourceP
           ))}
         </fieldset>
       )}
-      {live && publishing.kind === "file" && (
+      {live && (publishing.kind === "file" || layout) && !arranging && (
         <div className={styles.controls}>
-          <Button
-            className={styles.control}
-            aria-label={publishing.paused ? "Play" : "Pause"}
-            onClick={() => {
-              publisher.togglePlayback();
-            }}
-          >
-            {publishing.paused ? (
-              <PlayIcon weight="bold" aria-hidden="true" />
-            ) : (
-              <PauseIcon weight="bold" aria-hidden="true" />
-            )}
-          </Button>
-          <Button
-            className={styles.control}
-            aria-label="From the start"
-            onClick={() => {
-              publisher.restartPlayback();
-            }}
-          >
-            <ArrowCounterClockwiseIcon weight="bold" aria-hidden="true" />
-          </Button>
-          <Button className={styles.control} aria-label="Stop the video" popoverTarget={stopId}>
-            <StopIcon weight="bold" aria-hidden="true" />
-          </Button>
-          {!crops && (
-            <form action={startAction}>
-              <input type="hidden" name="source" value="file" />
-              <label className={styles.replace} aria-busy={starting}>
-                <input
-                  className={styles.input}
-                  type="file"
-                  name="file"
-                  accept="video/*"
-                  disabled={starting}
-                  onChange={(event) => {
-                    event.currentTarget.form?.requestSubmit();
-                  }}
-                />
-                <FilmStripIcon weight="bold" aria-hidden="true" />
-                Change video
-              </label>
-            </form>
+          {layout && (
+            <Button
+              className={styles.control}
+              aria-label="Rearrange the phones"
+              onClick={() => {
+                setArranging(true);
+              }}
+            >
+              <ArrowsOutCardinalIcon weight="bold" aria-hidden="true" />
+            </Button>
+          )}
+          {publishing.kind === "file" && (
+            <>
+              <Button
+                className={styles.control}
+                aria-label={publishing.paused ? "Play" : "Pause"}
+                onClick={() => {
+                  publisher.togglePlayback();
+                }}
+              >
+                {publishing.paused ? (
+                  <PlayIcon weight="bold" aria-hidden="true" />
+                ) : (
+                  <PauseIcon weight="bold" aria-hidden="true" />
+                )}
+              </Button>
+              <Button
+                className={styles.control}
+                aria-label="From the start"
+                onClick={() => {
+                  publisher.restartPlayback();
+                }}
+              >
+                <ArrowCounterClockwiseIcon weight="bold" aria-hidden="true" />
+              </Button>
+              <Button className={styles.control} aria-label="Stop the video" popoverTarget={stopId}>
+                <StopIcon weight="bold" aria-hidden="true" />
+              </Button>
+              {!crops && (
+                <form action={startAction}>
+                  <input type="hidden" name="source" value="file" />
+                  <label className={styles.replace} aria-busy={starting}>
+                    <input
+                      className={styles.input}
+                      type="file"
+                      name="file"
+                      accept="video/*"
+                      disabled={starting}
+                      onChange={(event) => {
+                        event.currentTarget.form?.requestSubmit();
+                      }}
+                    />
+                    <FilmStripIcon weight="bold" aria-hidden="true" />
+                    Change video
+                  </label>
+                </form>
+              )}
+            </>
           )}
         </div>
       )}

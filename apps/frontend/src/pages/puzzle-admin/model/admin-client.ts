@@ -18,6 +18,8 @@ import {
 } from "#/shared/lib/realtime.ts";
 import { createStore } from "#/shared/lib/store.ts";
 
+import type { Placement } from "tiling-puzzle";
+
 export const MEDIA_MODES = ["picture", "video", "live"] as const;
 
 export type AdminSnapshot = {
@@ -61,6 +63,9 @@ export const createAdminClient = (roomId: string) => {
   });
 
   return {
+    arrange: (placements: readonly Placement[]) => {
+      socket?.send({ placements: [...placements], type: "arrange" });
+    },
     getSnapshot: store.getSnapshot,
     remove: (id: string) => {
       socket?.send({ id, type: "remove" });

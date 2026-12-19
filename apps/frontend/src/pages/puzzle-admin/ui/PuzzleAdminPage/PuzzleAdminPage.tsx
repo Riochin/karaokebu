@@ -372,6 +372,13 @@ export const PuzzleAdminPage = ({
               <LiveSource
                 key={state.puzzle.startedAt}
                 crops={view === "solved" ? "shown" : "toggle"}
+                layout={{
+                  onArrange: (placements) => {
+                    client.arrange(placements);
+                  },
+                  placements: state.puzzle.placements,
+                  tiles: state.tiles,
+                }}
                 publisher={publisher}
                 publishing={publishing}
                 source={publishing.kind ?? (step === "video" ? "file" : "camera")}

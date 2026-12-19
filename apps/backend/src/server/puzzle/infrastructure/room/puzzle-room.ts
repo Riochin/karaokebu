@@ -33,6 +33,7 @@ import {
   readImageMeta,
   writeImage,
 } from "#/server/puzzle/infrastructure/room/image-store.ts";
+import { ArrangeLayoutUsecase } from "#/server/puzzle/usecases/arrange-layout.ts";
 import { ClaimOwnerUsecase } from "#/server/puzzle/usecases/claim-owner.ts";
 import { EnterGameUsecase } from "#/server/puzzle/usecases/enter-game.ts";
 import { JoinTileUsecase } from "#/server/puzzle/usecases/join-tile.ts";
@@ -227,6 +228,12 @@ export class PuzzleRoom extends DurableObject<PuzzleRoomEnv> {
       case "stream": {
         if (attachment.role === "publisher") {
           new SetStreamLiveUsecase(this.room()).execute(message.live);
+        }
+        return;
+      }
+      case "arrange": {
+        if (attachment.role === "admin") {
+          new ArrangeLayoutUsecase(this.room()).execute(message.placements);
         }
         return;
       }

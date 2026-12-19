@@ -64,6 +64,15 @@ const pinchStrokeSchema = z.object({
   startAt: time,
 });
 
+const rotationSchema = z.union(ROTATIONS.map((r) => z.literal(r)));
+
+const placementSchema = z.object({
+  id: z.uuid(),
+  rotation: rotationSchema,
+  x: z.number().min(-10_000).max(10_000),
+  y: z.number().min(-10_000).max(10_000),
+});
+
 const clientMessageSchema = z.discriminatedUnion("type", [
   helloSchema,
   z.object({ device: tileDeviceSchema, type: z.literal("device") }),
@@ -75,16 +84,11 @@ const clientMessageSchema = z.discriminatedUnion("type", [
   z.object({ id: z.uuid(), type: z.literal("remove") }),
   z.object({ stroke: pinchStrokeSchema, type: z.literal("pinch") }),
   z.object({ live: z.boolean(), type: z.literal("stream") }),
+  z.object({
+    placements: z.array(placementSchema).min(1).max(PUZZLE_LIMITS.maxTiles),
+    type: z.literal("arrange"),
+  }),
 ]);
-
-const rotationSchema = z.union(ROTATIONS.map((r) => z.literal(r)));
-
-const placementSchema = z.object({
-  id: z.uuid(),
-  rotation: rotationSchema,
-  x: z.number(),
-  y: z.number(),
-});
 
 const trackSchema = z.string().regex(/^tile\/[a-z0-9-]{1,40}$/);
 

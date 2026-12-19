@@ -2,6 +2,7 @@
   --color-text-muted: #555;
   --color-border: #ccc;
   --color-danger: #c00;
+  --color-danger-veil: rgb(204 0 0 / 35%);
   --color-tile-table: #d9d4cc;
   --color-tile-arranging: #f60;
   --color-room-border: #3a4660;
