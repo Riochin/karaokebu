@@ -1,6 +1,11 @@
 .dialog {
+  position: fixed;
   inset: 0;
   box-sizing: border-box;
+  display: none;
+  gap: 1.25rem;
+  place-content: center;
+  justify-items: center;
   width: 100%;
   max-width: none;
   height: 100%;
@@ -22,18 +27,17 @@
 }
 
 .dialog:popover-open,
-.dialog[open] {
+.dialog[open],
+.dialog[data-open] {
   display: grid;
-  gap: 1.25rem;
-  place-content: center;
-  justify-items: center;
   opacity: 1;
   backdrop-filter: blur(28px) saturate(1.6);
 }
 
 @starting-style {
   .dialog:popover-open,
-  .dialog[open] {
+  .dialog[open],
+  .dialog[data-open] {
     opacity: 0;
     backdrop-filter: blur(0) saturate(1);
   }
