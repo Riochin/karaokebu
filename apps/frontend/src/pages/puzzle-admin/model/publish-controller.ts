@@ -273,19 +273,11 @@ export const createPublishController = (roomId: string) => {
         follow(session, store.getSnapshot().plan ?? EMPTY_STREAM_PLAN);
       }
     },
-    restartPlayback: () => {
-      session?.capture.playback.restart?.();
-    },
-    setEffect: (effect: string) => {
-      const next = VIDEO_EFFECTS.find((candidate) => candidate === effect);
-      if (next && next !== store.getSnapshot().effect) {
-        update({ effect: next });
-      }
+    rotateEffect: () => {
+      const next = VIDEO_EFFECTS.indexOf(store.getSnapshot().effect) + 1;
+      update({ effect: VIDEO_EFFECTS[next % VIDEO_EFFECTS.length] });
     },
     start,
-    stop: () => {
-      stop();
-    },
     subscribe: store.subscribeWith(() => {
       const puzzleSocket = createRealtimeSocket<PuzzleServerMessage, PuzzleClientMessage>({
         closeCodes: CLOSE_CODE,

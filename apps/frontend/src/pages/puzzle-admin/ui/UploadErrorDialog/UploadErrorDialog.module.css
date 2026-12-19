@@ -20,7 +20,7 @@
 }
 
 .input {
-  composes: choiceInput from "#/pages/puzzle-admin/ui/PuzzleAdminPage/PuzzleAdminPage.module.css";
+  composes: choiceInput from "#/pages/puzzle-admin/ui/PictureChoices/PictureChoices.module.css";
 }
 
 .close {

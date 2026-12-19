@@ -1,0 +1,124 @@
+.area {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  min-width: 0;
+  height: 100%;
+  min-height: 0;
+  container-type: size;
+}
+
+.stage {
+  position: relative;
+}
+
+.preview {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: var(--color-screen);
+  border-radius: var(--radius-l);
+}
+
+.stage[data-camera-off] .preview {
+  opacity: 0.3;
+}
+
+:root[data-stage-morph]:not(:has(dialog[open] .preview)) .preview,
+:root[data-stage-morph] dialog[open] .preview {
+  view-transition-name: host-stage;
+}
+
+:root[data-stage-morph]:not(:has(dialog[open] .actions)) .actions,
+:root[data-stage-morph] dialog[open] .actions {
+  view-transition-name: host-stage-actions;
+}
+
+:root[data-stage-morph]:not(:has(dialog[open] .preview)) .crops,
+:root[data-stage-morph] dialog[open] .crops {
+  view-transition-name: host-stage-crops;
+}
+
+::view-transition-group(host-stage-crops),
+::view-transition-group(host-stage-actions) {
+  z-index: 2;
+  animation-duration: 0.4s;
+  animation-timing-function: cubic-bezier(0.3, 0, 0.1, 1);
+}
+
+::view-transition-group(host-stage) {
+  z-index: 1;
+  animation-duration: 0.4s;
+  animation-timing-function: cubic-bezier(0.3, 0, 0.1, 1);
+}
+
+.crops {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  cursor: grab;
+}
+
+.crops[data-dragging="true"] {
+  cursor: grabbing;
+}
+
+.crops rect {
+  fill: none;
+  stroke: var(--color-accent);
+  stroke-width: 2;
+  vector-effect: non-scaling-stroke;
+}
+
+.crops line {
+  stroke: var(--color-accent);
+  stroke-width: 5;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.actions {
+  position: absolute;
+  top: 0.5rem;
+  right: 0.5rem;
+  z-index: 1;
+  display: flex;
+  gap: 0.5rem;
+}
+
+.action {
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  padding: 0;
+  color: var(--color-ink);
+  cursor: pointer;
+  background: var(--color-scrim);
+  border: 0;
+  border-radius: 50%;
+}
+
+.action svg {
+  width: 1.25rem;
+  height: 1.25rem;
+}
+
+.action:focus-visible,
+.action:has(input:focus-visible) {
+  outline: 3px solid var(--color-focus-ring);
+  outline-offset: 3px;
+}
+
+@media (forced-colors: active) {
+  .crops rect,
+  .crops line {
+    stroke: CanvasText;
+  }
+
+  .action {
+    border: 2px solid CanvasText;
+  }
+}

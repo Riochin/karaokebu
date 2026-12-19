@@ -58,7 +58,10 @@ export const LayoutPreview = ({ placements, tiles, imageUrl }: LayoutPreviewProp
         />
       )}
       {shapes.map((s) => (
-        <line key={s.id} className={styles.marker} {...s.marker} />
+        <g key={s.id}>
+          <line className={styles.markerEdge} {...s.marker} />
+          <line className={styles.marker} {...s.marker} />
+        </g>
       ))}
     </svg>
   );

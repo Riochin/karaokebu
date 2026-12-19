@@ -16,8 +16,14 @@
   stroke-dasharray: 4 3;
 }
 
+.markerEdge {
+  stroke: var(--color-on-surface);
+  stroke-width: 7;
+  stroke-linecap: round;
+}
+
 .marker {
   stroke: var(--color-accent);
-  stroke-width: 3;
+  stroke-width: 4;
   stroke-linecap: round;
 }

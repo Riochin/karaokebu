@@ -28,6 +28,7 @@ import {
   BackButton,
   Button,
   ClayBadge,
+  VisuallyHidden,
   LiveStatus,
   QrCode,
   RollingNumber,
@@ -68,6 +69,7 @@ export const PuzzleAdminPage = ({
   const addPhoneId = useId();
   const helpId = useId();
   const helpTitleId = useId();
+  const changeVideoId = useId();
   const [upload, uploadAction, uploading] = useActionState(
     async (_previous: { at: number; message: string }, form: FormData) => ({
       at: Date.now(),
@@ -106,6 +108,10 @@ export const PuzzleAdminPage = ({
             ? "gather"
             : "media"
       : phase;
+  const videoPlaying =
+    view === "playing" &&
+    state?.puzzle?.image.kind === "live" &&
+    (publishing.kind ?? (mode === "video" ? "file" : "camera")) === "file";
   const placedIds = state?.puzzle?.placements.map((p) => p.id) ?? [];
   const previewUrl = state?.puzzle ? mediaUrl(roomId, state.puzzle.image) : null;
   const solvedSeconds =
@@ -117,10 +123,7 @@ export const PuzzleAdminPage = ({
     <>
       <Screen
         step={view === "media" && mode ? mode : view}
-        fit={
-          view === "gather" ||
-          ((view === "playing" || view === "solved") && state?.puzzle?.image.kind !== "live")
-        }
+        fit
         status={
           <>
             <LiveStatus className={styles.connection}>
@@ -137,7 +140,7 @@ export const PuzzleAdminPage = ({
               }
             </LiveStatus>
             <div className={styles.headerActions}>
-              {(view === "playing" || view === "solved") && (
+              {view === "playing" && (
                 <Button
                   className={styles.addCompact}
                   popoverTarget={addPhoneId}
@@ -153,7 +156,7 @@ export const PuzzleAdminPage = ({
           </>
         }
         heading={
-          view === "gather" ? (
+          view === "solved" ? undefined : view === "gather" ? (
             <h1 aria-live="polite" aria-atomic="true">
               <RollingNumber value={connected.length} />{" "}
               {connected.length === 1 ? "phone" : "phones"} joined
@@ -169,7 +172,6 @@ export const PuzzleAdminPage = ({
                     video: "Choose a video",
                   }[mode ?? "picture"],
                   playing: "Line up & connect",
-                  solved: "Solved!",
                 }[view]
               }
             </h1>
@@ -247,7 +249,16 @@ export const PuzzleAdminPage = ({
                   <LiveStatus className={styles.startStatus}>{startMessage}</LiveStatus>
                 </>
               )}
-            {(view === "playing" || view === "solved") && state?.puzzle && (
+            {videoPlaying && (
+              <Button
+                popoverTarget={changeVideoId}
+                aria-haspopup="dialog"
+                icon={<FilmStripIcon weight="bold" aria-hidden="true" />}
+              >
+                Change video
+              </Button>
+            )}
+            {(view === "playing" || view === "solved") && state?.puzzle && !videoPlaying && (
               <form action={startAction} className={styles.restart}>
                 <input
                   type="hidden"
@@ -265,7 +276,7 @@ export const PuzzleAdminPage = ({
                   disabled={!canStart}
                   icon={<ShuffleIcon weight="bold" aria-hidden="true" />}
                 >
-                  {view === "solved" ? "Play again" : "Shuffle and restart"}
+                  {view === "solved" ? "Play again" : "Shuffle"}
                 </Button>
               </form>
             )}
@@ -335,7 +346,13 @@ export const PuzzleAdminPage = ({
         )}
 
         {view === "media" && mode === "video" && (
-          <LiveSource key={mode} publisher={publisher} publishing={publishing} source="file" />
+          <LiveSource
+            key={mode}
+            publisher={publisher}
+            publishing={publishing}
+            source="file"
+            changeVideoId={changeVideoId}
+          />
         )}
         {view === "media" && mode === "live" && (
           <>
@@ -359,6 +376,11 @@ export const PuzzleAdminPage = ({
 
         {(view === "playing" || view === "solved") && state?.puzzle && (
           <>
+            {view === "solved" && (
+              <VisuallyHidden>
+                <h1>Solved!</h1>
+              </VisuallyHidden>
+            )}
             {view === "solved" && <ClayBadge tone="success" icon="check" />}
             {view === "solved" && solvedSeconds !== null && (
               <p className={styles.progress}>
@@ -372,6 +394,23 @@ export const PuzzleAdminPage = ({
                 publisher={publisher}
                 publishing={publishing}
                 source={publishing.kind ?? (mode === "video" ? "file" : "camera")}
+                changeVideoId={changeVideoId}
+                dialogActions={
+                  videoPlaying && (
+                    <form action={startAction}>
+                      <input type="hidden" name="image" value="live" />
+                      <Button
+                        type="submit"
+                        className={styles.shuffleCompact}
+                        pending={starting}
+                        disabled={!canStart}
+                        aria-label="Shuffle"
+                      >
+                        <ShuffleIcon weight="bold" aria-hidden="true" />
+                      </Button>
+                    </form>
+                  )
+                }
               />
             )}
             {state.puzzle.image.kind === "live" ? null : view === "solved" ? (
