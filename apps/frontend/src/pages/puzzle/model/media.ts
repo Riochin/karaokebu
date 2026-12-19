@@ -14,7 +14,7 @@ import starsThumb from "#/pages/puzzle/assets/stars-thumb.webp";
 import stars from "#/pages/puzzle/assets/stars.webp";
 
 import type { AppType } from "backend";
-import type { ImageChoice } from "tiling-puzzle";
+import type { ImageChoice } from "websocket-contract";
 
 export const SAMPLE_IMAGES = [
   { id: "lake", label: "Lake and boat", thumb: lakeThumb, url: lake },

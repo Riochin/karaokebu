@@ -2,7 +2,7 @@ import { TrashIcon } from "@phosphor-icons/react";
 
 import styles from "#/pages/puzzle/ui/DeviceList/DeviceList.module.css";
 
-import type { RoomTile } from "tiling-puzzle";
+import type { RoomTile } from "websocket-contract";
 
 type DeviceListProps = {
   tiles: readonly RoomTile[];

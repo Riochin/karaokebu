@@ -3,7 +3,8 @@ import { useId } from "react";
 import { previewShapes } from "#/pages/puzzle/model/preview.ts";
 import styles from "#/pages/puzzle/ui/LayoutPreview/LayoutPreview.module.css";
 
-import type { Placement, RoomTile } from "tiling-puzzle";
+import type { Placement } from "tiling-puzzle";
+import type { RoomTile } from "websocket-contract";
 
 type LayoutPreviewProps = {
   placements: readonly Placement[];

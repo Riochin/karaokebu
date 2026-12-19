@@ -218,12 +218,9 @@ importers:
       hono:
         specifier: 5.0.3
         version: 5.0.3
-      room-protocol:
+      websocket-contract:
         specifier: workspace:*
-        version: link:../../packages/room-protocol
-      tiling-puzzle:
-        specifier: workspace:*
-        version: link:../../packages/tiling-puzzle
+        version: link:../../packages/websocket-contract
       zod:
         specifier: 4.6.7
         version: 4.6.7
@@ -264,15 +261,15 @@ importers:
       react-router:
         specifier: 8.5.4
         version: 8.5.4(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
-      room-protocol:
-        specifier: workspace:*
-        version: link:../../packages/room-protocol
       tiling-puzzle:
         specifier: workspace:*
         version: link:../../packages/tiling-puzzle
       uqr:
         specifier: 0.1.3
         version: 0.1.3
+      websocket-contract:
+        specifier: workspace:*
+        version: link:../../packages/websocket-contract
       zod:
         specifier: 4.6.7
         version: 4.6.7
@@ -310,12 +307,12 @@ importers:
       react-router:
         specifier: 8.5.4
         version: 8.5.4(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
-      room-protocol:
-        specifier: workspace:*
-        version: link:../../packages/room-protocol
       tiling-puzzle:
         specifier: workspace:*
         version: link:../../packages/tiling-puzzle
+      websocket-contract:
+        specifier: workspace:*
+        version: link:../../packages/websocket-contract
       zod:
         specifier: 4.6.7
         version: 4.6.7
@@ -342,17 +339,16 @@ importers:
         specifier: 5.1.2
         version: 5.1.2(@types/node@26.6.12)(vite@8.4.4(@types/node@26.6.12)(jiti@2.7.0)(yaml@2.9.1))
 
-  packages/room-protocol:
-    dependencies:
-      zod:
-        specifier: 4.6.7
-        version: 4.6.7
+  packages/tiling-puzzle:
     devDependencies:
       typescript:
         specifier: 7.0.2
         version: 7.0.2
+      vitest:
+        specifier: 5.1.2
+        version: 5.1.2(@types/node@26.6.12)(vite@8.4.4(@types/node@26.6.12)(jiti@2.7.0)(yaml@2.9.1))
 
-  packages/tiling-puzzle:
+  packages/websocket-contract:
     dependencies:
       zod:
         specifier: 4.6.7

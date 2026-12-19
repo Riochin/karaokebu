@@ -1,5 +1,4 @@
 import { DurableObject } from "cloudflare:workers";
-import { CLOSE_CODE } from "room-protocol";
 import {
   addLinks,
   countGroups,
@@ -8,17 +7,20 @@ import {
   extendLayout,
   generateLayout,
   nextStreamPlan,
+  type PinchStroke,
+  resolvePinches,
+  type StreamPlan,
+} from "tiling-puzzle";
+import {
+  CLOSE_CODE,
   parsePuzzleClientMessage,
   PUZZLE_LIMITS,
-  resolvePinches,
-  streamPlanSchema,
   type PuzzleClientMessage,
   type PuzzleServerMessage,
-  type PinchStroke,
   type PuzzleState,
-  type StreamPlan,
+  streamPlanSchema,
   type TileDevice,
-} from "tiling-puzzle";
+} from "websocket-contract";
 import { z } from "zod";
 
 import {

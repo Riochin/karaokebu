@@ -5,7 +5,7 @@ export type PinchStroke = { deviceId: string; edge: Edge; startAt: number; endAt
 
 export type Link = { a: string; b: string };
 
-export const PINCH_OUTCOMES = ["linked", "flipped", "apart", "alone"] as const;
+const PINCH_OUTCOMES = ["linked", "flipped", "apart", "alone"] as const;
 
 export type PinchOutcome = (typeof PINCH_OUTCOMES)[number];
 

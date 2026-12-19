@@ -1,12 +1,5 @@
-import {
-  countGroups,
-  generateLayout,
-  isConnectedLayout,
-  PUZZLE_LIMITS,
-  puzzleStateSchema,
-  shrinkLayout,
-  tileDeviceSchema,
-} from "tiling-puzzle";
+import { countGroups, generateLayout, isConnectedLayout, shrinkLayout } from "tiling-puzzle";
+import { PUZZLE_LIMITS, puzzleStateSchema, tileDeviceSchema } from "websocket-contract";
 import { z } from "zod";
 
 export const rosterSchema = z.array(

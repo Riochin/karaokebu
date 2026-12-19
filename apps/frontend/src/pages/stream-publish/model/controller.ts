@@ -1,14 +1,11 @@
 import { hc } from "hono/client";
-import { CLOSE_CODE } from "room-protocol";
+import { EMPTY_STREAM_PLAN, STREAM_TIMING, type StreamPlan, type TileCrop } from "tiling-puzzle";
 import {
-  EMPTY_STREAM_PLAN,
+  CLOSE_CODE,
   parsePuzzleServerMessage,
-  STREAM_TIMING,
   type PuzzleClientMessage,
   type PuzzleServerMessage,
-  type StreamPlan,
-  type TileCrop,
-} from "tiling-puzzle";
+} from "websocket-contract";
 import { z } from "zod";
 
 import { openVideoCapture } from "#/pages/stream-publish/model/capture/index.ts";

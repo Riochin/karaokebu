@@ -1,7 +1,7 @@
 import { useDeferredValue, useId, useSyncExternalStore } from "react";
 
 import { ArrowsOutIcon, CheckIcon } from "@phosphor-icons/react";
-import { PUZZLE_LIMITS } from "tiling-puzzle";
+import { PUZZLE_LIMITS } from "websocket-contract";
 
 import { CARD_SHORT_SIDE_MM } from "#/pages/puzzle/model/device-catalog.ts";
 import { CardCalibration } from "#/pages/puzzle/ui/CardCalibration/index.ts";
