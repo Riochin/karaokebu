@@ -25,13 +25,30 @@ export const planChunkStart = (
 const playAt = (chunk: AudioChunk) => chunk.capturedAt + STREAM_TIMING.playoutDelayMs;
 
 const contextTimeAt = (context: AudioContext, serverTime: number, serverNow: number) => {
-  const perfNow = performance.now();
-  const { contextTime = 0, performanceTime = 0 } =
-    "getOutputTimestamp" in context ? context.getOutputTimestamp() : {};
   const latency = context.outputLatency || context.baseLatency || 0;
-  const [contextRef, perfRef] =
-    performanceTime > 0 ? [contextTime, performanceTime] : [context.currentTime - latency, perfNow];
-  return contextRef + (serverTime - (serverNow - (perfNow - perfRef))) / 1000;
+  return context.currentTime - latency + (serverTime - serverNow) / 1000;
+};
+
+const DEBUG = { dropped: 0, late: 0, lead: 0, played: 0, received: 0, waiting: 0 };
+
+const showDebug = (context: AudioContext | null) => {
+  const id = "audio-debug";
+  const panel =
+    document.querySelector<HTMLElement>(`#${id}`) ??
+    Object.assign(document.createElement("pre"), {
+      id,
+      style:
+        "position:fixed;left:4px;bottom:4px;z-index:99999;margin:0;padding:4px 6px;font:11px/1.3 monospace;color:#fff;background:rgba(0,0,0,.7);pointer-events:none;white-space:pre",
+    });
+  if (!panel.isConnected) {
+    document.body.append(panel);
+  }
+  panel.textContent = [
+    `ctx ${context?.state ?? "none"} ${context?.sampleRate ?? "-"}Hz`,
+    `recv ${DEBUG.received} play ${DEBUG.played}`,
+    `late ${DEBUG.late} stale ${DEBUG.dropped} wait ${DEBUG.waiting}`,
+    `lead ${DEBUG.lead.toFixed(3)}s`,
+  ].join("\n");
 };
 
 const preferMediaPlayback = () => {
@@ -79,19 +96,26 @@ export const openAudioPlayout = (now: () => number) => {
 
   const timer = setInterval(() => {
     const serverNow = now();
-    pending = pending.filter((chunk) => playAt(chunk) + STREAM_AUDIO.chunkMs > serverNow);
+    const fresh = pending.filter((chunk) => playAt(chunk) + STREAM_AUDIO.chunkMs > serverNow);
+    DEBUG.dropped += pending.length - fresh.length;
+    pending = fresh;
     const context = pending.length > 0 ? sharedContext() : null;
+    DEBUG.waiting = pending.length;
+    showDebug(context);
     if (context?.state !== "running") {
       return;
     }
     const due = pending.filter((chunk) => playAt(chunk) < serverNow + SCHEDULE.aheadMs);
     pending = pending.slice(due.length);
     for (const chunk of due) {
-      const start = planChunkStart(
-        contextTimeAt(context, playAt(chunk), serverNow),
-        previousEnd,
-        context.currentTime,
-      );
+      const desired = contextTimeAt(context, playAt(chunk), serverNow);
+      DEBUG.lead = desired - context.currentTime;
+      const start = planChunkStart(desired, previousEnd, context.currentTime);
+      if (start === null) {
+        DEBUG.late += 1;
+      } else {
+        DEBUG.played += 1;
+      }
       previousEnd = start === null ? null : start + playChunk(context, chunk, start);
     }
   }, SCHEDULE.tickMs);
@@ -109,6 +133,7 @@ export const openAudioPlayout = (now: () => number) => {
       pending = [];
     },
     push: (chunk: AudioChunk) => {
+      DEBUG.received += 1;
       pending = [...pending.filter((p) => p.capturedAt !== chunk.capturedAt), chunk]
         .toSorted((a, b) => a.capturedAt - b.capturedAt)
         .slice(-SCHEDULE.maxPending);
