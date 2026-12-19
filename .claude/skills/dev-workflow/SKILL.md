@@ -62,11 +62,11 @@ pnpm --filter worker dev    # http://localhost:5173 (画面と /api/* の両方)
 
 ## CI / デプロイ (GitHub Actions)
 
-| 環境          | Worker / URL                                                  | 更新タイミング                                    |
-| ------------- | ------------------------------------------------------------- | ------------------------------------------------- |
-| dev           | `karaokebu-dev` / https://karaokebu-dev.karaokebu.workers.dev | main へのマージ (`deploy-dev.yml`)。手動実行も可  |
-| prod          | `karaokebu` / https://karaokebu.karaokebu.workers.dev         | main へのマージ (`deploy-prod.yml`)。手動実行も可 |
-| PR プレビュー | `karaokebu-dev` のプレビュー (`pr-<番号>`)                    | PR ごと (`preview.yml`)                           |
+| 環境          | Worker / URL                               | 更新タイミング                                    |
+| ------------- | ------------------------------------------ | ------------------------------------------------- |
+| dev           | `karaokebu-dev` / https://dev.tidy.stream  | main へのマージ (`deploy-dev.yml`)。手動実行も可  |
+| prod          | `karaokebu` / https://tidy.stream          | main へのマージ (`deploy-prod.yml`)。手動実行も可 |
+| PR プレビュー | `karaokebu-dev` のプレビュー (`pr-<番号>`) | PR ごと (`preview.yml`)                           |
 
 - `.github/workflows/ci.yml`: PR と main への push で lint・format・knip・typecheck・build・`cf deploy --prebuilt --dry-run`
 - `.github/workflows/preview.yml`: `cf previews deploy --preview-name pr-<番号>` でプレビューを出し、URL を PR にコメントする (push のたびに更新)。PR を閉じると `cf previews delete` で削除。フォークからの PR では動かない

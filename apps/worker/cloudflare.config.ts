@@ -8,6 +8,7 @@ export default defineConfig(() => ({
   worker: {
     compatibilityDate: "2026-12-07",
     compatibilityFlags: ["nodejs_compat"],
+    domains: [isProduction ? "tidy.stream" : "dev.tidy.stream"],
     entrypoint,
     env: {
       MOQ_RELAY_PUBLISH_TOKEN: bindings.secret(),
