@@ -1,10 +1,14 @@
-.back {
+:is(a, button).back {
   padding-right: 1rem;
-  padding-left: 0.75rem;
+  padding-left: 0.875rem;
+}
+
+.caret {
+  margin-inline: -0.25rem;
 }
 
 @media (width < 30rem) {
-  .back {
+  :is(a, button).back {
     width: 3rem;
     padding-right: 0;
     padding-left: 0;

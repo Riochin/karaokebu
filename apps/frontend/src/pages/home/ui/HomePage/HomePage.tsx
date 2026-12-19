@@ -1,23 +1,29 @@
 import { PlusIcon, QrCodeIcon } from "@phosphor-icons/react";
 
+import styles from "#/pages/home/ui/HomePage/HomePage.module.css";
 import { Button, Logo, Screen } from "#/shared/ui/index.ts";
 
 export const HomePage = () => (
   <Screen
     brand={false}
     actions={
-      <>
-        <Button to="/puzzles/join" icon={<QrCodeIcon weight="bold" aria-hidden="true" />}>
+      <div className={styles.actions}>
+        <Button
+          to="/puzzles/join"
+          className={styles.action}
+          icon={<QrCodeIcon weight="bold" aria-hidden="true" />}
+        >
           Join a room
         </Button>
         <Button
           to="/puzzles/new"
           variant="primary"
+          className={styles.action}
           icon={<PlusIcon weight="bold" aria-hidden="true" />}
         >
           Create a room
         </Button>
-      </>
+      </div>
     }
   >
     <h1>

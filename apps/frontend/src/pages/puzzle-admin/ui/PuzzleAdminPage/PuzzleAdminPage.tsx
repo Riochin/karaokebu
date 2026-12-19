@@ -99,7 +99,10 @@ export const PuzzleAdminPage = ({
     <>
       <Screen
         step={view === "picture" ? mode : view}
-        fit={view !== "picture" && view !== "choose"}
+        fit={
+          view === "gather" ||
+          ((view === "playing" || view === "solved") && state?.puzzle?.image.kind !== "live")
+        }
         status={
           <>
             <LiveStatus className={styles.connection}>
@@ -218,7 +221,7 @@ export const PuzzleAdminPage = ({
               <QrCode value={joinUrl} label={`QR code for the join URL: ${joinUrl}`} />
             </div>
             <RoomCode roomId={roomId} />
-            <div className={styles.joined}>
+            <div className={connected.length > 0 ? styles.joinedFilled : styles.joined}>
               <DeviceList
                 tiles={connected}
                 statusOf={(tile) => (tile.ready ? "" : "Reading the guide")}

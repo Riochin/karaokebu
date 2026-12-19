@@ -29,6 +29,7 @@ export const PuzzleTilePage = ({ roomId, client }: PuzzleTilePageProps) => {
   const calibrationFormId = useId();
   const helpId = useId();
   const helpTitleId = useId();
+  const fullscreenTitleId = useId();
   const guidePhones = (tile.state?.tiles.length ?? 0) >= 3 ? 3 : 2;
   const phase = tile.state?.phase ?? "lobby";
   const self = tile.state?.puzzle?.placements.find((p) => p.id === client.deviceId);
@@ -193,18 +194,37 @@ export const PuzzleTilePage = ({ roomId, client }: PuzzleTilePageProps) => {
             }}
           />
 
-          {tile.fullscreen === "off" && (
-            <button
-              type="button"
-              className={styles.fullscreenPrompt}
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby={fullscreenTitleId}
+            className={styles.fullscreenDialog}
+            data-open={tile.fullscreen === "off" ? "" : undefined}
+          >
+            <div className={styles.fullscreenBody}>
+              <h2 id={fullscreenTitleId} className={styles.dialogTitle}>
+                Go full screen
+                <br />
+                to keep playing
+              </h2>
+              <ClayBadge tone="primary" icon="expand" />
+            </div>
+            <Button
+              ref={(button) => {
+                if (tile.fullscreen === "off") {
+                  button?.focus();
+                }
+              }}
+              variant="primary"
+              className={styles.fullscreenAction}
+              icon={<ArrowsOutIcon weight="bold" aria-hidden="true" />}
               onClick={() => {
                 client.enterFullscreen();
               }}
             >
-              <ClayBadge tone="primary" icon="expand" size="large" />
-              <span className={styles.fullscreenLabel}>Go full screen</span>
-            </button>
-          )}
+              Go full screen
+            </Button>
+          </div>
 
           {phase === "playing" && judgement && ownResult && (
             <div key={judgement.at} className={styles.result}>
@@ -243,7 +263,7 @@ export const PuzzleTilePage = ({ roomId, client }: PuzzleTilePageProps) => {
             tile.status === "open" &&
             tile.mediaStatus !== "error" &&
             tile.helpOffered && (
-              <div className={styles.help}>
+              <div className={styles.help} inert={tile.fullscreen === "off"}>
                 <button type="button" className={styles.helpOpen} popoverTarget={helpId}>
                   <QuestionIcon weight="bold" aria-hidden="true" />
                   Need to know how to play?
@@ -268,7 +288,7 @@ export const PuzzleTilePage = ({ roomId, client }: PuzzleTilePageProps) => {
             aria-labelledby={helpTitleId}
             className={styles.helpDialog}
           >
-            <h2 id={helpTitleId} className={styles.helpTitle}>
+            <h2 id={helpTitleId} className={styles.dialogTitle}>
               Match up, then pinch
             </h2>
             <HowToPlay phones={guidePhones} />
