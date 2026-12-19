@@ -10,7 +10,6 @@ export default [
     "routes/dev/layout.tsx",
     prefix("dev", [
       index("routes/dev/index.tsx"),
-      route("songs", "routes/dev/songs.tsx"),
       route("proto", "routes/dev/proto/index.tsx"),
       route("proto/mock", "routes/dev/proto/mock.tsx"),
       route("streams/:streamId/publish", "routes/dev/stream-publish.tsx"),

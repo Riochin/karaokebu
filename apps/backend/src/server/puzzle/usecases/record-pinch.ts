@@ -1,0 +1,22 @@
+import { PUZZLE_LIMITS } from "websocket-contract";
+
+import type { Pinch } from "#/server/puzzle/domain/game.ts";
+import type { Room } from "#/server/puzzle/usecases/room.ts";
+
+export class RecordPinchUsecase {
+  private readonly room: Room;
+
+  public constructor(room: Room) {
+    this.room = room;
+  }
+
+  public execute(pinch: Pinch) {
+    if (this.room.game().phase !== "playing") {
+      return;
+    }
+    this.room.savePinches(
+      [...this.room.pinches(), pinch].slice(-PUZZLE_LIMITS.pinchesPerJudgement),
+    );
+    this.room.scheduleJudge(Date.now() + 700);
+  }
+}
