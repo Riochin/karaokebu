@@ -41,6 +41,8 @@
     calc(1.5rem + env(safe-area-inset-bottom)) calc(1.25rem + env(safe-area-inset-left));
   margin: 0 auto;
   text-align: center;
+
+  --ink-transition-class: ink;
 }
 
 .fit {
