@@ -404,17 +404,15 @@ export const createTileClient = (roomId: string) => {
       },
       screenNow.angle,
     );
-    const edge = pinchEdge(
-      current.points.map((p) => ({ x: p.x - hidden.left, y: p.y - hidden.top })),
-      {
-        height: view.height * mmPerPx - hidden.top - hidden.bottom,
-        width: view.width * mmPerPx - hidden.left - hidden.right,
-      },
+    const pinch = pinchEdge(
+      current.points,
+      { height: view.height * mmPerPx, width: view.width * mmPerPx },
+      hidden,
     );
-    if (edge) {
+    if (pinch) {
       playFeedback("pinch");
       socket?.send({
-        stroke: { edge, endAt: clock.now(), startAt: current.startAt },
+        stroke: { ...pinch, endAt: clock.now(), startAt: current.startAt },
         type: "pinch",
       });
     }

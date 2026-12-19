@@ -29,7 +29,16 @@ describe("pinchEdge", () => {
       { x: 55, y: 71 },
       { x: 62, y: 70 },
     ];
-    expect(pinchEdge(points, size)).toBe("right");
+    expect(pinchEdge(points, size)).toEqual({ edge: "right", offsetMm: 0 });
+  });
+
+  it("measures the stroke end from the center of the whole view, hidden part included", () => {
+    const points = [
+      { x: 25, y: 100 },
+      { x: 62, y: 100 },
+    ];
+    const hidden = { bottom: 20, left: 0, right: 0, top: 0 };
+    expect(pinchEdge(points, size, hidden)).toEqual({ edge: "right", offsetMm: 30 });
   });
 
   it("ignores a stroke that starts at the edge and moves inward", () => {

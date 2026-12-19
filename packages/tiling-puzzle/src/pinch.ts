@@ -1,11 +1,25 @@
-import { oppositeEdge, worldEdge, type Edge, type Placement, type TileSpec } from "#/geometry.ts";
+import {
+  isVerticalEdge,
+  oppositeEdge,
+  rotateVec,
+  worldEdge,
+  type Edge,
+  type Placement,
+  type TileSpec,
+} from "#/geometry.ts";
 import { neighborsOf } from "#/layout.ts";
 
-export type PinchStroke = { deviceId: string; edge: Edge; startAt: number; endAt: number };
+export type PinchStroke = {
+  deviceId: string;
+  edge: Edge;
+  offsetMm: number;
+  startAt: number;
+  endAt: number;
+};
 
 export type Link = { a: string; b: string };
 
-const PINCH_OUTCOMES = ["linked", "flipped", "apart", "alone"] as const;
+const PINCH_OUTCOMES = ["linked", "flipped", "shifted", "apart", "alone"] as const;
 
 export type PinchOutcome = (typeof PINCH_OUTCOMES)[number];
 
@@ -15,6 +29,7 @@ export type PinchResult = {
 };
 
 const PINCH_MAX_START_GAP_MS = 500;
+const PINCH_MAX_OFFSET_MM = 30;
 
 const pairPinches = (strokes: readonly PinchStroke[]) => {
   const sorted = strokes.toSorted((a, b) => a.startAt - b.startAt);
@@ -37,20 +52,33 @@ const pairPinches = (strokes: readonly PinchStroke[]) => {
   return { alone, pairs };
 };
 
+const touchPoint = (placement: Placement, { edge, offsetMm }: PinchStroke) => {
+  const along = rotateVec(
+    isVerticalEdge(edge) ? { x: 0, y: offsetMm } : { x: offsetMm, y: 0 },
+    placement.rotation,
+  );
+  return { x: placement.x + along.x, y: placement.y + along.y };
+};
+
 const judgePinch = (
   placements: readonly Placement[],
   specs: ReadonlyMap<string, TileSpec>,
   [a, b]: readonly [PinchStroke, PinchStroke],
 ): Exclude<PinchOutcome, "alone"> => {
-  const rotationA = placements.find((p) => p.id === a.deviceId)?.rotation;
-  const rotationB = placements.find((p) => p.id === b.deviceId)?.rotation;
+  const placementA = placements.find((p) => p.id === a.deviceId);
+  const placementB = placements.find((p) => p.id === b.deviceId);
   const contacts = neighborsOf(a.deviceId, placements, specs).filter((n) => n.id === b.deviceId);
-  if (rotationA === undefined || rotationB === undefined || contacts.length === 0) {
+  if (!placementA || !placementB || contacts.length === 0) {
     return "apart";
   }
-  const outward = worldEdge(a.edge, rotationA);
+  const outward = worldEdge(a.edge, placementA.rotation);
   const facing = contacts.some((n) => n.edge === outward);
-  return facing && worldEdge(b.edge, rotationB) === oppositeEdge(outward) ? "linked" : "flipped";
+  if (!facing || worldEdge(b.edge, placementB.rotation) !== oppositeEdge(outward)) {
+    return "flipped";
+  }
+  const axis = isVerticalEdge(outward) ? "y" : "x";
+  const gap = Math.abs(touchPoint(placementA, a)[axis] - touchPoint(placementB, b)[axis]);
+  return gap <= PINCH_MAX_OFFSET_MM ? "linked" : "shifted";
 };
 
 export const resolvePinches = (

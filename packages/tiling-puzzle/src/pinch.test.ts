@@ -13,7 +13,13 @@ const stroke = (deviceId: string, edge: Edge, startAt: number): PinchStroke => (
   deviceId,
   edge,
   endAt: startAt + 300,
+  offsetMm: 0,
   startAt,
+});
+
+const strokeAt = (deviceId: string, edge: Edge, offsetMm: number): PinchStroke => ({
+  ...stroke(deviceId, edge, 0),
+  offsetMm,
 });
 
 const row: Placement[] = [
@@ -52,6 +58,41 @@ describe("resolvePinches", () => {
   it("reports a device that is upside down", () => {
     expect(outcomesOf([stroke(A, "right", 0), stroke(B, "right", 0)])).toEqual([
       ["flipped", [A, B]],
+    ]);
+  });
+
+  it("reports strokes that end more than 30mm apart along the shared border", () => {
+    expect(outcomesOf([strokeAt(A, "right", -40), strokeAt(B, "left", -10)])).toEqual([
+      ["linked", [A, B]],
+    ]);
+    expect(outcomesOf([strokeAt(A, "right", -40), strokeAt(B, "left", -9)])).toEqual([
+      ["shifted", [A, B]],
+    ]);
+  });
+
+  it("compares stroke positions after applying how far the devices are slid apart", () => {
+    const slid: Placement[] = [
+      { id: A, rotation: 0, x: 35, y: 75 },
+      { id: B, rotation: 0, x: 105, y: 135 },
+    ];
+    expect(outcomesOf([strokeAt(A, "right", 50), strokeAt(B, "left", -10)], slid)).toEqual([
+      ["linked", [A, B]],
+    ]);
+    expect(outcomesOf([strokeAt(A, "right", 0), strokeAt(B, "left", 0)], slid)).toEqual([
+      ["shifted", [A, B]],
+    ]);
+  });
+
+  it("reads stroke positions through each device's expected rotation", () => {
+    const upsideDown: Placement[] = [
+      { id: A, rotation: 0, x: 35, y: 75 },
+      { id: B, rotation: 180, x: 105, y: 75 },
+    ];
+    expect(outcomesOf([strokeAt(A, "right", -20), strokeAt(B, "right", 20)], upsideDown)).toEqual([
+      ["linked", [A, B]],
+    ]);
+    expect(outcomesOf([strokeAt(A, "right", 20), strokeAt(B, "right", 20)], upsideDown)).toEqual([
+      ["shifted", [A, B]],
     ]);
   });
 

@@ -142,14 +142,30 @@ const exitEdge = (from: Vec, to: Vec, size: { width: number; height: number }): 
 const distanceToBorder = (p: Vec, size: { width: number; height: number }) =>
   Math.min(p.x, p.y, size.width - p.x, size.height - p.y);
 
+export const isVerticalEdge = (edge: Edge) => edge === "left" || edge === "right";
+
+const NO_INSETS: Record<Edge, number> = { bottom: 0, left: 0, right: 0, top: 0 };
+
 export const pinchEdge = (
   points: readonly Vec[],
   size: { width: number; height: number },
-): Edge | null => {
-  const last = points.at(-1);
+  hidden = NO_INSETS,
+): { edge: Edge; offsetMm: number } | null => {
+  const visible = {
+    height: size.height - hidden.top - hidden.bottom,
+    width: size.width - hidden.left - hidden.right,
+  };
+  const shown = points.map((p) => ({ x: p.x - hidden.left, y: p.y - hidden.top }));
+  const last = shown.at(-1);
+  const end = points.at(-1);
   const before =
-    last && points.findLast((p) => Math.hypot(p.x - last.x, p.y - last.y) >= PINCH.awayMm);
-  return last && before && distanceToBorder(last, size) <= PINCH.nearBorderMm
-    ? exitEdge(before, last, size)
-    : null;
+    last && shown.findLast((p) => Math.hypot(p.x - last.x, p.y - last.y) >= PINCH.awayMm);
+  if (!last || !end || !before || distanceToBorder(last, visible) > PINCH.nearBorderMm) {
+    return null;
+  }
+  const edge = exitEdge(before, last, visible);
+  return {
+    edge,
+    offsetMm: isVerticalEdge(edge) ? end.y - size.height / 2 : end.x - size.width / 2,
+  };
 };

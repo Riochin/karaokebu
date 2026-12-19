@@ -7,6 +7,7 @@ export const pinchesSchema = z.array(
     deviceId: z.uuid(),
     edge: z.enum(EDGES),
     endAt: z.number(),
+    offsetMm: z.number(),
     startAt: z.number(),
   }),
 );
