@@ -1,0 +1,17 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "worker",
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": ["--filter", "worker", "dev"],
+      "port": 5173
+    },
+    {
+      "name": "worker-5183",
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": ["--filter", "worker", "exec", "cf", "dev", "--port", "5183"],
+      "port": 5183
+    }
+  ]
+}

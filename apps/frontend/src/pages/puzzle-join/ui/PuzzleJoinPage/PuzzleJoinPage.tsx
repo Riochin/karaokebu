@@ -80,17 +80,17 @@ export const PuzzleJoinPage = ({ scanner, numpad, rejected }: PuzzleJoinPageProp
               <ClayBadge tone="danger" icon="cross" />
             </div>
           )}
-        </div>
-        <LiveStatus className={styles.hint}>
-          {
+          <LiveStatus className={styles.hint}>
             {
-              idle: "",
-              scanning: "",
-              starting: "Starting the camera…",
-              unavailable: "Camera unavailable",
-            }[scan.camera]
-          }
-        </LiveStatus>
+              {
+                idle: "",
+                scanning: "",
+                starting: "Starting the camera…",
+                unavailable: "Camera unavailable",
+              }[scan.camera]
+            }
+          </LiveStatus>
+        </div>
         <Form
           id={formId}
           method="post"

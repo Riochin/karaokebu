@@ -9,7 +9,6 @@ type HowToPlayProps = {
 
 type Scene = {
   device: { width: number; height: number };
-  fingersApart?: number;
   mark: "cross" | "check";
   side: 1 | -1;
   stays?: boolean;
@@ -30,13 +29,13 @@ const SCENES: Record<HowToPlayProps["phones"], Scene[]> = {
   2: [
     { device: SMALL_PHONE, mark: "cross", side: -1, turn: -90, y: 22 },
     { device: TABLET, mark: "cross", side: 1, turn: 0, y: 0 },
-    { device: LARGE_PHONE, fingersApart: 32, mark: "cross", side: 1, turn: 90, y: 22 },
+    { device: LARGE_PHONE, mark: "cross", side: 1, turn: 90, y: -22 },
     { device: PHONE, mark: "check", side: 1, turn: 90, y: 22 },
   ],
   3: [
     { device: LARGE_PHONE, mark: "cross", side: 1, turn: 0, y: 0 },
     { device: SMALL_PHONE, mark: "check", side: 1, stays: true, turn: 90, y: 22 },
-    { device: PHONE, fingersApart: 32, mark: "cross", side: -1, turn: -90, y: -22 },
+    { device: PHONE, mark: "cross", side: -1, turn: -90, y: 22 },
     { device: TABLET, mark: "check", side: -1, turn: -90, y: -22 },
   ],
 };
@@ -70,8 +69,8 @@ export const HowToPlay = ({ phones }: HowToPlayProps) => {
         role="img"
         aria-label={
           phones === 2
-            ? "Phones and tablets of different sizes are put against a phone, one after another, at different sides and angles. A cross appears each time the picture doesn't line up or the two fingers pinch at different spots, and a check mark appears when the picture lines up and the fingers pinch at the same spot."
-            : "Phones and tablets of different sizes are put against a phone, one after another, at different sides and angles. Each one gets a cross when its picture doesn't line up or the two fingers pinch at different spots, and a check mark when the picture lines up and the fingers pinch at the same spot."
+            ? "Phones and tablets of different sizes are put against a phone, one after another, at different sides and angles. A cross appears each time the picture doesn't line up, including when a device is slid along the edge, and a check mark appears when it does."
+            : "Phones and tablets of different sizes are put against a phone, one after another, at different sides and angles. Each one gets a cross when its picture doesn't line up, including when it is slid along the edge, and a check mark when it does."
         }
       >
         <defs>
@@ -135,8 +134,8 @@ export const HowToPlay = ({ phones }: HowToPlayProps) => {
         ))}
         {scenes.map((scene, index) =>
           [
-            { from: 4, to: 18, y: scene.y - (scene.fingersApart ?? 0) / 2 },
-            { from: 52, to: 38, y: scene.y + (scene.fingersApart ?? 0) / 2 },
+            { from: 4, to: 18 },
+            { from: 52, to: 38 },
           ].map((finger) => (
             <circle
               key={`${sceneKey(scene)} ${finger.from}`}
@@ -144,8 +143,8 @@ export const HowToPlay = ({ phones }: HowToPlayProps) => {
               r={7}
               style={
                 {
-                  "--from": `${scene.side * finger.from}px ${finger.y}px`,
-                  "--to": `${scene.side * finger.to}px ${finger.y}px`,
+                  "--from": `${scene.side * finger.from}px ${scene.y}px`,
+                  "--to": `${scene.side * finger.to}px ${scene.y}px`,
                   animationDelay: `${index * SCENE_SECONDS}s`,
                 } as CSSProperties
               }

@@ -1,3 +1,5 @@
+import regularFontUrl from "@fontsource/space-grotesk/files/space-grotesk-latin-400-normal.woff2?url";
+import boldFontUrl from "@fontsource/space-grotesk/files/space-grotesk-latin-700-normal.woff2?url";
 import {
   isRouteErrorResponse,
   Links,
@@ -8,10 +10,9 @@ import {
   useLocation,
   useRouteLoaderData,
 } from "react-router";
-import "@fontsource/space-grotesk/400.css";
-import "@fontsource/space-grotesk/700.css";
 
 import "#/shared/styles/tokens.css";
+import "#/app/styles/fonts.css";
 import "#/app/styles/global.css";
 import faviconUrl from "#/app/favicon.png";
 import ogImageUrl from "#/app/og-image.png";
@@ -22,6 +23,13 @@ import type { Route } from "./+types/root";
 
 export const links: Route.LinksFunction = () => [
   { href: faviconUrl, rel: "icon", type: "image/png" },
+  ...[regularFontUrl, boldFontUrl].map((href) => ({
+    as: "font" as const,
+    crossOrigin: "anonymous" as const,
+    href,
+    rel: "preload",
+    type: "font/woff2",
+  })),
 ];
 
 export const loader = ({ request }: Route.LoaderArgs) => ({

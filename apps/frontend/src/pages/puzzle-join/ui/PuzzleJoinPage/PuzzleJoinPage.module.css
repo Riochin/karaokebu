@@ -29,7 +29,12 @@
 }
 
 .hint {
-  composes: ink from "#/shared/ui/FluidBackdrop/FluidBackdrop.module.css";
+  position: absolute;
+  inset: calc(50% + 2.75rem) 1rem auto;
+  font-size: 0.875rem;
+  font-weight: 700;
+  color: var(--color-ink);
+  text-align: center;
 }
 
 .label {
