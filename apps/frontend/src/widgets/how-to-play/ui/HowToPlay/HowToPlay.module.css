@@ -16,7 +16,11 @@
   inset: 0;
   display: grid;
   opacity: 0;
-  animation: mark 13.2s ease-out infinite;
+  animation: mark 7.2s ease-out infinite;
+}
+
+.matchedMark {
+  composes: mark;
 }
 
 .figure {
@@ -56,7 +60,7 @@
   opacity: 0;
   rotate: var(--turn);
   translate: var(--near);
-  animation: visit 13.2s ease-in-out infinite;
+  animation: visit 7.2s ease-in-out infinite;
 }
 
 .matched {
@@ -68,7 +72,7 @@
   fill: var(--color-surface);
   stroke: var(--color-on-surface);
   stroke-width: 1.5;
-  animation: pinch 13.2s ease-in-out infinite;
+  animation: pinch 7.2s ease-in-out infinite;
 }
 
 @keyframes visit {
@@ -77,18 +81,18 @@
     translate: var(--far);
   }
 
-  3.2% {
+  3.9% {
     opacity: 1;
     translate: var(--far);
   }
 
-  8.5%,
-  20.7% {
+  10.4%,
+  25.3% {
     opacity: 1;
     translate: var(--near);
   }
 
-  23.9%,
+  29.2%,
   100% {
     opacity: 0;
     translate: var(--far);
@@ -97,22 +101,22 @@
 
 @keyframes pinch {
   0%,
-  7.4% {
+  9% {
     opacity: 0;
     translate: var(--from);
   }
 
-  8.5% {
+  10.4% {
     opacity: 0.95;
     translate: var(--from);
   }
 
-  13.8% {
+  16.9% {
     opacity: 0.95;
     translate: var(--to);
   }
 
-  15.4%,
+  18.8%,
   100% {
     opacity: 0;
     translate: var(--to);
@@ -121,23 +125,23 @@
 
 @keyframes mark {
   0%,
-  14.8% {
+  18.1% {
     opacity: 0;
     scale: 0.4;
   }
 
-  16.1% {
+  19.7% {
     opacity: 1;
     scale: 1.15;
   }
 
-  17%,
-  21.7% {
+  20.8%,
+  26.5% {
     opacity: 1;
     scale: 1;
   }
 
-  23.3%,
+  28.5%,
   100% {
     opacity: 0;
     scale: 1;
@@ -152,7 +156,7 @@
   }
 
   .matched,
-  .mark:last-child {
+  .matchedMark {
     opacity: 1;
   }
 }
