@@ -1,12 +1,26 @@
-.browser {
+.phone {
   box-sizing: border-box;
   display: grid;
-  gap: 0.5rem;
-  width: min(100%, 17rem);
-  padding: 0.75rem 0.75rem 0.25rem;
+  width: 11.5rem;
+  padding: 2.5rem 0.625rem 0.5rem;
   color: var(--color-ink);
-  background: var(--color-well);
-  border-radius: var(--radius-l);
+  border: 2px solid currentcolor;
+  border-top: 0;
+  border-radius: 0 0 2rem 2rem;
+  mask-image: linear-gradient(to bottom, transparent, var(--color-ink) 2.5rem);
+}
+
+.sheet {
+  display: grid;
+  padding: 0 0.5rem;
+  border: 1.5px solid currentcolor;
+  border-bottom: 0;
+  border-radius: 0.75rem 0.75rem 0 0;
+}
+
+.row,
+.placeholder {
+  height: 1.75rem;
 }
 
 .row {
@@ -14,28 +28,39 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 0.625rem 0.875rem;
-  font-size: 0.875rem;
+  font-size: 0.75rem;
   font-weight: 700;
-  background: var(--color-glass);
-  border-radius: var(--radius-m);
+  white-space: nowrap;
+  border-block: 1px solid currentcolor;
+}
+
+.placeholder::before {
+  display: block;
+  width: 55%;
+  height: 0.375rem;
+  margin-top: 0.75rem;
+  content: "";
+  background: currentcolor;
+  border-radius: var(--radius-s);
+  opacity: 0.3;
 }
 
 .bar {
   display: flex;
   align-items: center;
   justify-content: space-around;
-  height: 2.75rem;
+  height: 2.25rem;
+  border-top: 1.5px solid currentcolor;
 }
 
-.browser svg {
+.phone svg {
   flex: none;
-  width: 1.5rem;
-  height: 1.5rem;
+  width: 1.125rem;
+  height: 1.125rem;
 }
 
 .idle {
-  opacity: 0.4;
+  opacity: 0.35;
 }
 
 .share {
@@ -43,13 +68,22 @@
   display: grid;
 }
 
+.homeIndicator {
+  width: 4rem;
+  height: 0.25rem;
+  margin: 0.25rem auto 0;
+  background: currentcolor;
+  border-radius: var(--radius-s);
+  opacity: 0.5;
+}
+
 .finger {
   position: absolute;
   right: -0.625rem;
-  bottom: -0.5rem;
+  bottom: -0.625rem;
   box-sizing: border-box;
-  width: 1.25rem;
-  height: 1.25rem;
+  width: 1.125rem;
+  height: 1.125rem;
   background: var(--color-surface);
   border: 1.5px solid var(--color-on-surface);
   border-radius: 50%;
@@ -59,8 +93,8 @@
 
 .rowFinger {
   composes: finger;
-  right: 0.375rem;
-  bottom: 0.125rem;
+  right: -0.375rem;
+  bottom: -0.25rem;
   animation-delay: 1.5s;
 }
 
@@ -93,13 +127,6 @@
   100% {
     opacity: 0;
     translate: 0 0;
-  }
-}
-
-@media (forced-colors: active) {
-  .browser,
-  .row {
-    border: 2px solid CanvasText;
   }
 }
 

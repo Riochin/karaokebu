@@ -11,14 +11,18 @@ import styles from "#/pages/puzzle-tile/ui/AddToHomeScreen/AddToHomeScreen.modul
 
 export const AddToHomeScreen = () => (
   <div
-    className={styles.browser}
+    className={styles.phone}
     role="img"
     aria-label="In the browser's toolbar, tap Share, then choose Add to Home Screen."
   >
-    <span className={styles.row}>
-      Add to Home Screen
-      <PlusSquareIcon weight="bold" aria-hidden="true" />
-      <span className={styles.rowFinger} />
+    <span className={styles.sheet}>
+      <span className={styles.placeholder} />
+      <span className={styles.row}>
+        Add to Home Screen
+        <PlusSquareIcon weight="bold" aria-hidden="true" />
+        <span className={styles.rowFinger} />
+      </span>
+      <span className={styles.placeholder} />
     </span>
     <span className={styles.bar}>
       <CaretLeftIcon className={styles.idle} weight="bold" aria-hidden="true" />
@@ -30,5 +34,6 @@ export const AddToHomeScreen = () => (
       <BookOpenIcon className={styles.idle} weight="bold" aria-hidden="true" />
       <CopyIcon className={styles.idle} weight="bold" aria-hidden="true" />
     </span>
+    <span className={styles.homeIndicator} />
   </div>
 );
