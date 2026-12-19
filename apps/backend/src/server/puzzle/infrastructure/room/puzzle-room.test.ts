@@ -55,11 +55,19 @@ const RELAY = {
   subscribe: `${MOQ_RELAY_URL}/subscribe-token`,
 };
 
-const openRoom = () => {
+const settle = async () => {
+  await vi.advanceTimersByTimeAsync(0);
+};
+
+const decoded = (cat: string | null | undefined) =>
+  new TextDecoder().decode(Uint8Array.fromBase64(cat ?? "", { alphabet: "base64url" }));
+
+const openRoom = (env: Record<string, string> = {}) => {
   const sockets: FakeSocket[] = [];
   const storage = new Map<string, unknown>();
   const ctx = {
     getWebSockets: () => sockets,
+    id: { name: "1234" },
     storage: {
       kv: {
         delete: (key: string) => storage.delete(key),
@@ -75,6 +83,7 @@ const openRoom = () => {
   const room = new PuzzleRoom(ctx as unknown as DurableObjectState, {
     MOQ_RELAY_PUBLISH_TOKEN: "publish-token",
     MOQ_RELAY_SUBSCRIBE_TOKEN: "subscribe-token",
+    ...env,
   });
   const connect = (hello: object) => {
     const ws = new FakeSocket();
@@ -119,21 +128,30 @@ describe("PuzzleRoom stream plan", () => {
     vi.useRealTimers();
   });
 
-  it("sends an empty plan to the publisher in the lobby and keeps game state from it", () => {
+  it("sends an empty plan to the publisher in the lobby and keeps game state from it", async () => {
     const room = openRoom();
     const { ws } = room.publisher();
     room.tile(1);
+    await settle();
     expect(ws.received).toEqual([
-      { layoutVersion: 0, relayUrl: RELAY.publish, switchAt: 0, tiles: [], type: "plan" },
+      {
+        layoutVersion: 0,
+        relayCat: null,
+        relayUrl: RELAY.publish,
+        switchAt: 0,
+        tiles: [],
+        type: "plan",
+      },
     ]);
   });
 
-  it("plans every placed tile on start and tells each tile its own track and rotation", () => {
+  it("plans every placed tile on start and tells each tile its own track and rotation", async () => {
     const room = openRoom();
     const admin = room.admin();
     const publisher = room.publisher();
     const tiles = [room.tile(1), room.tile(2), room.tile(3)];
     admin.send(start);
+    await settle();
 
     const plan = publisher.ws.last("plan");
     const placements = admin.ws.last("state")?.puzzle?.placements ?? [];
@@ -151,6 +169,7 @@ describe("PuzzleRoom stream plan", () => {
       const own = placements.find((p) => p.id === tileId(index + 1));
       expect(ws.last("track")).toEqual({
         layoutVersion: 1,
+        relayCat: null,
         relayUrl: RELAY.subscribe,
         switchAt: 11_000,
         track: { name: `tile/${tileId(index + 1)}`, rotation: own?.rotation },
@@ -160,7 +179,7 @@ describe("PuzzleRoom stream plan", () => {
     }
   });
 
-  it("replans when a tile is removed and empties the plan on reset", () => {
+  it("replans when a tile is removed and empties the plan on reset", async () => {
     const room = openRoom();
     const admin = room.admin();
     const publisher = room.publisher();
@@ -171,6 +190,7 @@ describe("PuzzleRoom stream plan", () => {
 
     vi.setSystemTime(20_700);
     admin.send({ id: tileId(3), type: "remove" });
+    await settle();
     expect(third.ws.closedWith).toBe("removed by the admin");
     const shrunk = publisher.ws.last("plan");
     expect(shrunk?.layoutVersion).toBe(2);
@@ -181,18 +201,21 @@ describe("PuzzleRoom stream plan", () => {
     ]);
 
     admin.send({ type: "reset" });
+    await settle();
     expect(publisher.ws.last("plan")).toMatchObject({ layoutVersion: 3, tiles: [] });
   });
 
-  it("sends the current plan to a tile that joins after start and leaves it out", () => {
+  it("sends the current plan to a tile that joins after start and leaves it out", async () => {
     const room = openRoom();
     const admin = room.admin();
     room.tile(1);
     room.tile(2);
     admin.send(start);
     const late = room.tile(4);
+    await settle();
     expect(late.ws.last("track")).toEqual({
       layoutVersion: 1,
+      relayCat: null,
       relayUrl: RELAY.subscribe,
       switchAt: 11_000,
       track: null,
@@ -200,7 +223,7 @@ describe("PuzzleRoom stream plan", () => {
     });
   });
 
-  it("gives a tile that enters mid-game a track in a new plan", () => {
+  it("gives a tile that enters mid-game a track in a new plan", async () => {
     const room = openRoom();
     const admin = room.admin();
     const publisher = room.publisher();
@@ -209,6 +232,7 @@ describe("PuzzleRoom stream plan", () => {
     admin.send(start);
     const late = room.tile(4);
     late.send({ type: "enter" });
+    await settle();
     expect(publisher.ws.last("plan")?.tiles).toHaveLength(3);
     expect(late.ws.last("track")).toMatchObject({
       layoutVersion: 2,
@@ -216,18 +240,20 @@ describe("PuzzleRoom stream plan", () => {
     });
   });
 
-  it("does not replan when nothing moves", () => {
+  it("does not replan when nothing moves", async () => {
     const room = openRoom();
     const admin = room.admin();
     const publisher = room.publisher();
     const tile = room.tile(1);
     room.tile(2);
+    await settle();
     admin.send(start);
     tile.send({ device: { ...phone, label: "Other" }, type: "device" });
     tile.send({
       stroke: { edge: "left", endAt: 10_100, offsetMm: 0, startAt: 10_000 },
       type: "pinch",
     });
+    await settle();
     expect(publisher.ws.received.filter((m) => m.type === "plan")).toHaveLength(2);
   });
 
@@ -284,6 +310,47 @@ describe("PuzzleRoom stream plan", () => {
     expect(tile.ws.last("state")?.streamStopped).toBe(true);
     admin.send({ ...start, image: { kind: "live" } });
     expect(tile.ws.last("state")?.streamStopped).toBe(false);
+  });
+
+  it("hands the publisher and the tiles one CAT each for the room, reused across plans", async () => {
+    const pair = await crypto.subtle.generateKey({ name: "ECDSA", namedCurve: "P-256" }, true, [
+      "sign",
+      "verify",
+    ]);
+    if (!("privateKey" in pair)) {
+      throw new Error("Expected an ECDSA key pair");
+    }
+    const exported = await crypto.subtle.exportKey("pkcs8", pair.privateKey);
+    if (!(exported instanceof ArrayBuffer)) {
+      throw new TypeError("Expected a PKCS#8 key");
+    }
+    const pkcs8 = new Uint8Array(exported);
+    const room = openRoom({
+      MOQ_CAT_SIGNING_KEY: `-----BEGIN PRIVATE KEY-----\n${pkcs8.toBase64()}\n-----END PRIVATE KEY-----`,
+      MOQ_RELAY_ID: "relay-id",
+    });
+    const admin = room.admin();
+    const publisher = room.publisher();
+    const tiles = [room.tile(1), room.tile(2)];
+    await vi.waitFor(() => {
+      expect(tiles[1]?.ws.last("track")?.relayCat).toBeTruthy();
+    });
+    const lobbyCat = tiles[0]?.ws.last("track")?.relayCat;
+
+    admin.send(start);
+    await vi.waitFor(() => {
+      expect(tiles[1]?.ws.last("track")?.layoutVersion).toBe(1);
+      expect(publisher.ws.last("plan")?.layoutVersion).toBe(1);
+    });
+    const subscriberCat = tiles[0]?.ws.last("track")?.relayCat;
+    expect(subscriberCat).toBe(lobbyCat);
+    expect(tiles[1]?.ws.last("track")?.relayCat).toBe(subscriberCat);
+    expect(decoded(subscriberCat)).toContain("karaokebu");
+    expect(decoded(subscriberCat)).toContain("1234");
+
+    const publisherCat = publisher.ws.last("plan")?.relayCat;
+    expect(publisherCat).toBeTruthy();
+    expect(publisherCat).not.toBe(subscriberCat);
   });
 
   it("lets only the first publisher secret in", () => {

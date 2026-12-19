@@ -18,7 +18,7 @@ export type PuzzleMedia = {
   dispose: () => void;
 };
 
-type LiveSource = { relayUrl: string; streamId: string; track: string };
+type LiveSource = { relayUrl: string; relayCat: string | null; streamId: string; track: string };
 
 export type LiveMediaStatus = {
   status: "loading" | "ready" | "error";
@@ -37,7 +37,7 @@ export const openStillMedia = async (url: string): Promise<PuzzleMedia> => {
 };
 
 export const openLiveMedia = (
-  { relayUrl, streamId, track }: LiveSource,
+  { relayUrl, relayCat, streamId, track }: LiveSource,
   now: () => number,
   onStatus: (status: LiveMediaStatus) => void,
 ): PuzzleMedia => {
@@ -85,6 +85,7 @@ export const openLiveMedia = (
       onFrame: (frame) => {
         current.decode(frame);
       },
+      relayCat,
       streamId,
       track,
       url: new URL(relayUrl),

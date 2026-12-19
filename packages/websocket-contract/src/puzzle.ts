@@ -88,10 +88,17 @@ const placementSchema = z.object({
 
 const trackSchema = z.string().regex(/^tile\/[a-z0-9-]{1,40}$/);
 
-const relayUrlSchema = z
-  .url({ protocol: /^https$/ })
-  .max(4096)
-  .nullable();
+const relayFields = {
+  relayCat: z
+    .string()
+    .regex(/^[\w-]+$/)
+    .max(4096)
+    .nullable(),
+  relayUrl: z
+    .url({ protocol: /^https$/ })
+    .max(4096)
+    .nullable(),
+};
 
 export const streamPlanSchema = z.object({
   layoutVersion: z.number().int().nonnegative(),
@@ -150,9 +157,9 @@ export const puzzleStateSchema = z.object({
 const serverMessageSchema = z.discriminatedUnion("type", [
   puzzleStateSchema.extend({ type: z.literal("state") }),
   z.object({ serverTime: z.number(), t0: z.number(), type: z.literal("pong") }),
-  streamPlanSchema.extend({ relayUrl: relayUrlSchema, type: z.literal("plan") }),
+  streamPlanSchema.extend({ ...relayFields, type: z.literal("plan") }),
   streamPlanSchema.pick({ layoutVersion: true, switchAt: true }).extend({
-    relayUrl: relayUrlSchema,
+    ...relayFields,
     track: z.object({ name: trackSchema, rotation: rotationSchema }).nullable(),
     type: z.literal("track"),
   }),

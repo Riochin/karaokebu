@@ -1,15 +1,17 @@
 import * as Moq from "@moq/net";
+import { broadcastPath } from "websocket-contract";
 
 import { createCleanup } from "#/shared/lib/cleanup.ts";
 import {
-  broadcastPath,
   decodeStreamFrame,
   RELAY_VERSIONS,
+  relayTokens,
   type StreamFrame,
 } from "#/shared/lib/moq/stream-frame.ts";
 
 type StreamSubscriberOptions = {
   url: URL;
+  relayCat: string | null;
   streamId: string;
   track: string;
   onFrame: (frame: StreamFrame) => void;
@@ -20,6 +22,7 @@ export type StreamSubscriber = { close: () => void };
 
 export const openStreamSubscriber = async ({
   url,
+  relayCat,
   streamId,
   track: trackName,
   onFrame,
@@ -39,6 +42,7 @@ export const openStreamSubscriber = async ({
     });
     const connection = await Moq.Connection.connect({
       consume: origin,
+      tokens: relayTokens(relayCat),
       url,
       versions: RELAY_VERSIONS,
     });

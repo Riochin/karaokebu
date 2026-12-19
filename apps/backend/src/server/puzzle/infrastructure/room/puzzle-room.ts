@@ -1,6 +1,14 @@
 import { DurableObject } from "cloudflare:workers";
+import {
+  importEs256PrivateKey,
+  mintMoqtCat,
+  PUBLISHER_ACTIONS,
+  SUBSCRIBER_ACTIONS,
+  toBase64Url,
+} from "moqt-cat";
 import { EMPTY_STREAM_PLAN, nextStreamPlan, type StreamPlan } from "tiling-puzzle";
 import {
+  broadcastPath,
   CLOSE_CODE,
   MOQ_RELAY_URL,
   parsePuzzleClientMessage,
@@ -62,14 +70,26 @@ const send = (ws: WebSocket, message: PuzzleServerMessage) => {
 };
 
 type PuzzleRoomEnv = {
+  MOQ_CAT_SIGNING_KEY?: string;
+  MOQ_RELAY_ID?: string;
   MOQ_RELAY_PUBLISH_TOKEN?: string;
   MOQ_RELAY_SUBSCRIBE_TOKEN?: string;
 };
+
+const RELAY_CAT_TTL_SECONDS = 24 * 60 * 60;
+
+type RelayRole = "publisher" | "subscriber";
 
 const relayUrl = (token: string | undefined) =>
   token ? `${MOQ_RELAY_URL}/${encodeURIComponent(token)}` : null;
 
 export class PuzzleRoom extends DurableObject<PuzzleRoomEnv> {
+  private catKey: Promise<CryptoKey> | null = null;
+  private readonly relayCats = new Map<
+    RelayRole,
+    { cat: Promise<string | null>; refreshAt: number }
+  >();
+
   public override async fetch(request: Request): Promise<Response> {
     const { pathname } = new URL(request.url);
     if (pathname.endsWith("/image")) {
@@ -291,19 +311,85 @@ export class PuzzleRoom extends DurableObject<PuzzleRoomEnv> {
   }
 
   private sendPlan(ws: WebSocket, plan = this.plan()) {
+    this.planMessage(ws, plan)
+      .then((message) => {
+        if (message && plan.layoutVersion === this.plan().layoutVersion) {
+          send(ws, message);
+        }
+      })
+      .catch((error: unknown) => {
+        console.error("Failed to send a stream plan", error);
+      });
+  }
+
+  private async planMessage(ws: WebSocket, plan: StreamPlan): Promise<PuzzleServerMessage | null> {
     const attachment = readAttachment(ws);
     if (attachment.role === "publisher") {
-      send(ws, { ...plan, relayUrl: relayUrl(this.env.MOQ_RELAY_PUBLISH_TOKEN), type: "plan" });
+      return {
+        ...plan,
+        relayCat: await this.relayCat("publisher"),
+        relayUrl: relayUrl(this.env.MOQ_RELAY_PUBLISH_TOKEN),
+        type: "plan",
+      };
     }
     if (attachment.role === "tile") {
       const own = plan.tiles.find((tile) => tile.placement.id === attachment.id);
-      send(ws, {
+      return {
         layoutVersion: plan.layoutVersion,
+        relayCat: await this.relayCat("subscriber"),
         relayUrl: relayUrl(this.env.MOQ_RELAY_SUBSCRIBE_TOKEN),
         switchAt: plan.switchAt,
         track: own ? { name: own.track, rotation: own.placement.rotation } : null,
         type: "track",
+      };
+    }
+    return null;
+  }
+
+  private async relayCat(role: RelayRole) {
+    const now = Date.now();
+    let cached = this.relayCats.get(role);
+    if (!cached || now >= cached.refreshAt) {
+      cached = {
+        cat: this.mintRoomCat(role, now),
+        refreshAt: now + (RELAY_CAT_TTL_SECONDS * 1000) / 2,
+      };
+      this.relayCats.set(role, cached);
+    }
+    const cat = await cached.cat;
+    return cat;
+  }
+
+  private async mintRoomCat(role: RelayRole, issuedAt: number) {
+    const { MOQ_CAT_SIGNING_KEY: pem, MOQ_RELAY_ID: audience } = this.env;
+    const roomId = this.ctx.id.name;
+    if (!pem || !audience || !roomId) {
+      return null;
+    }
+    try {
+      this.catKey ??= importEs256PrivateKey(pem);
+      const token = await mintMoqtCat({
+        audience,
+        expiresIn: RELAY_CAT_TTL_SECONDS,
+        issuedAt: new Date(issuedAt),
+        issuer: "https://tidy.stream",
+        key: await this.catKey,
+        scopes: [
+          {
+            actions:
+              role === "publisher"
+                ? [...PUBLISHER_ACTIONS, ...SUBSCRIBER_ACTIONS]
+                : SUBSCRIBER_ACTIONS,
+            namespace: broadcastPath(roomId).split("/"),
+          },
+        ],
       });
+      return toBase64Url(token);
+    } catch (error) {
+      console.error("Failed to mint a relay CAT", error);
+      this.catKey = null;
+      this.relayCats.delete(role);
+      return null;
     }
   }
 

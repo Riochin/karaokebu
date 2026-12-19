@@ -11,6 +11,8 @@ export default defineConfig(() => ({
     domains: [isProduction ? "tidy.stream" : "dev.tidy.stream"],
     entrypoint,
     env: {
+      MOQ_CAT_SIGNING_KEY: bindings.secret(),
+      MOQ_RELAY_ID: bindings.secret(),
       MOQ_RELAY_PUBLISH_TOKEN: bindings.secret(),
       MOQ_RELAY_SUBSCRIBE_TOKEN: bindings.secret(),
     },

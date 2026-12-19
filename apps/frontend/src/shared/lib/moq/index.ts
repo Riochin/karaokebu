@@ -1,7 +1,7 @@
 export {
-  broadcastPath,
   encodeStreamFrame,
   RELAY_VERSIONS,
+  relayTokens,
   type DecoderSetup,
 } from "#/shared/lib/moq/stream-frame.ts";
 export { openFrameDecoder, type FrameDecoder } from "#/shared/lib/moq/decoder.ts";
