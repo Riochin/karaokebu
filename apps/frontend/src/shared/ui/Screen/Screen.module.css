@@ -11,6 +11,11 @@
   margin: 0 auto;
 }
 
+:root:fullscreen .header {
+  height: calc(2.75rem + env(safe-area-inset-top));
+  padding-top: env(safe-area-inset-top);
+}
+
 .brand {
   display: grid;
   align-items: center;
@@ -41,6 +46,14 @@
 .fit {
   height: calc(100dvh - 3.75rem - env(safe-area-inset-top));
   min-height: 30rem;
+}
+
+:root:fullscreen .body {
+  min-height: calc(100dvh - 2.75rem - env(safe-area-inset-top));
+}
+
+:root:fullscreen .fit {
+  height: calc(100dvh - 2.75rem - env(safe-area-inset-top));
 }
 
 .body :where(h1, p) {
