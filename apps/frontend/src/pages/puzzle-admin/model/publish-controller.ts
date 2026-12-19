@@ -237,7 +237,7 @@ export const createPublishController = (roomId: string) => {
         crops: [],
         kind: source.kind,
         paused: false,
-        sound: audible ? false : null,
+        sound: audible ? true : null,
         source: capture.size,
         status: "live",
       });
@@ -346,6 +346,11 @@ export const createPublishController = (roomId: string) => {
       }
       if (sound !== null) {
         update({ sound: !sound });
+      }
+    },
+    unlockSound: () => {
+      if (store.getSnapshot().sound) {
+        session?.resumeSound();
       }
     },
   };
