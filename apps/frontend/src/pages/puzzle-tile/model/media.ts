@@ -20,6 +20,11 @@ export type PuzzleMedia = {
 
 type LiveSource = { relayUrl: string; streamId: string; track: string };
 
+export type LiveMediaStatus = {
+  status: "loading" | "ready" | "error";
+  countdown: number | null;
+};
+
 export const openStillMedia = async (url: string): Promise<PuzzleMedia> => {
   const image = await loadImage(url);
   const frame: MediaFrame = {
@@ -33,19 +38,20 @@ export const openStillMedia = async (url: string): Promise<PuzzleMedia> => {
 
 export const openLiveMedia = (
   { relayUrl, streamId, track }: LiveSource,
-  onStatus: (status: "loading" | "ready" | "error") => void,
+  now: () => number,
+  onStatus: (status: LiveMediaStatus) => void,
 ): PuzzleMedia => {
   let disposed = false;
   let decoder: FrameDecoder | null = null;
   let subscriber: StreamSubscriber | null = null;
   let retry: ReturnType<typeof setTimeout> | null = null;
   let failures = 0;
-  let reported: "loading" | "ready" | "error" = "loading";
+  let reported: LiveMediaStatus = { countdown: null, status: "loading" };
 
-  const report = (status: typeof reported) => {
-    if (status !== reported) {
-      reported = status;
-      onStatus(status);
+  const report = (status: LiveMediaStatus["status"], countdown: number | null = null) => {
+    if (status !== reported.status || countdown !== reported.countdown) {
+      reported = { countdown, status };
+      onStatus(reported);
     }
   };
 
@@ -72,7 +78,7 @@ export const openLiveMedia = (
         connect();
       }, 2000);
     };
-    const current = openFrameDecoder(scheduleRetry);
+    const current = openFrameDecoder(now, scheduleRetry);
     decoder = current;
     openStreamSubscriber({
       onClosed: scheduleRetry,
@@ -103,6 +109,11 @@ export const openLiveMedia = (
     frame: () => {
       const latest = decoder?.latest() ?? null;
       if (!latest) {
+        const startsAt = decoder?.startsAt() ?? null;
+        if (reported.status === "loading" && startsAt !== null) {
+          const secondsLeft = Math.ceil((startsAt - now()) / 1000);
+          report("loading", Math.max(1, secondsLeft));
+        }
         return null;
       }
       failures = 0;
