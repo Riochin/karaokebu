@@ -99,17 +99,24 @@
 }
 
 .error {
+  box-sizing: border-box;
+  visibility: hidden;
+  min-height: 1.75rem;
   padding: 0.125rem 0.75rem;
   margin: 0;
   font-size: 0.875rem;
   font-weight: 700;
   background: var(--color-danger);
   border-radius: var(--radius-m);
+  opacity: 0;
+  transition:
+    opacity 0.2s,
+    visibility 0.2s;
 }
 
-.error:empty {
-  visibility: hidden;
-  min-height: 1.75rem;
+.error[data-shown] {
+  visibility: visible;
+  opacity: 1;
 }
 
 .pad {
