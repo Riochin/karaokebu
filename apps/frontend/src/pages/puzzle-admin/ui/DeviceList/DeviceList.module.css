@@ -68,10 +68,20 @@
   outline-offset: -3px;
 }
 
-.removeIcon {
-  composes: shake from "#/shared/styles/icon-motion.module.css";
+.removeIcon,
+.removeIconHover {
+  grid-area: 1 / 1;
   width: 1.375rem;
   height: 1.375rem;
+}
+
+.removeIconHover,
+.remove:is(:hover, :focus-visible) .removeIcon {
+  visibility: hidden;
+}
+
+.remove:is(:hover, :focus-visible) .removeIconHover {
+  visibility: visible;
 }
 
 @media (forced-colors: active) {
