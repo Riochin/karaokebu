@@ -146,16 +146,25 @@ export const openVideoMedia = async (url: string): Promise<PuzzleMedia> => {
   };
 };
 
-const LIVE_RETRY_MS = 2000;
+const LIVE_RETRY = { delayMs: 2000, failuresBeforeError: 3 } as const;
 
 export const openLiveMedia = (
   { relayUrl, streamId, track }: LiveSource,
-  onStatus: (status: "ready" | "error") => void,
+  onStatus: (status: "loading" | "ready" | "error") => void,
 ): PuzzleMedia => {
   let disposed = false;
   let decoder: FrameDecoder | null = null;
   let subscriber: StreamSubscriber | null = null;
   let retry: ReturnType<typeof setTimeout> | null = null;
+  let failures = 0;
+  let reported: "loading" | "ready" | "error" = "loading";
+
+  const report = (status: typeof reported) => {
+    if (status !== reported) {
+      reported = status;
+      onStatus(status);
+    }
+  };
 
   const teardown = () => {
     subscriber?.close();
@@ -166,19 +175,19 @@ export const openLiveMedia = (
 
   const connect = () => {
     let failed = false;
-    let receiving = false;
     const scheduleRetry = (error: unknown) => {
       if (disposed || failed) {
         return;
       }
       failed = true;
+      failures++;
       console.warn("The live video was interrupted", error);
       teardown();
-      onStatus("error");
+      report(failures >= LIVE_RETRY.failuresBeforeError ? "error" : "loading");
       retry = setTimeout(() => {
         retry = null;
         connect();
-      }, LIVE_RETRY_MS);
+      }, LIVE_RETRY.delayMs);
     };
     const current = openFrameDecoder(scheduleRetry);
     decoder = current;
@@ -186,10 +195,6 @@ export const openLiveMedia = (
       onClosed: scheduleRetry,
       onFrame: (frame) => {
         current.decode(frame);
-        if (!receiving && current.latest()) {
-          receiving = true;
-          onStatus("ready");
-        }
       },
       streamId,
       track,
@@ -214,14 +219,17 @@ export const openLiveMedia = (
     },
     frame: () => {
       const latest = decoder?.latest() ?? null;
-      return (
-        latest && {
-          fit: "self",
-          height: latest.displayHeight,
-          source: latest,
-          width: latest.displayWidth,
-        }
-      );
+      if (!latest) {
+        return null;
+      }
+      failures = 0;
+      report("ready");
+      return {
+        fit: "self",
+        height: latest.displayHeight,
+        source: latest,
+        width: latest.displayWidth,
+      };
     },
   };
 };
