@@ -17,7 +17,6 @@
     "src",
     "cloudflare.config.ts",
     "vite.config.ts",
-    "vitest.config.ts",
     ".cloudflare/types",
     ".react-router/types/+server-build.d.ts",
     "react-router.config.ts"

@@ -19,11 +19,11 @@ export const puzzlesRoute = new Hono<{ Bindings: AppBindings }>()
     if (c.req.header("Upgrade")?.toLowerCase() !== "websocket") {
       return c.json({ error: "Expected WebSocket upgrade" }, 426);
     }
-    const res = await c.env.PUZZLES.forward(c.req.valid("param").roomId, c.req.raw);
+    const res = await c.env.PUZZLE_ROOM.getByName(c.req.valid("param").roomId).fetch(c.req.raw);
     return res;
   })
   .get("/:roomId/image", validator("param", roomParam), async (c) => {
-    const res = await c.env.PUZZLES.forward(c.req.valid("param").roomId, c.req.raw);
+    const res = await c.env.PUZZLE_ROOM.getByName(c.req.valid("param").roomId).fetch(c.req.raw);
     return res;
   })
   .put(
@@ -31,12 +31,12 @@ export const puzzlesRoute = new Hono<{ Bindings: AppBindings }>()
     validator("param", roomParam),
     validator("header", uploadHeaders(PUZZLE_LIMITS.imageBytes)),
     async (c) => {
-      const res = await c.env.PUZZLES.forward(c.req.valid("param").roomId, c.req.raw);
+      const res = await c.env.PUZZLE_ROOM.getByName(c.req.valid("param").roomId).fetch(c.req.raw);
       return res;
     },
   )
   .get("/:roomId/video", validator("param", roomParam), async (c) => {
-    const res = await c.env.PUZZLES.forward(c.req.valid("param").roomId, c.req.raw);
+    const res = await c.env.PUZZLE_ROOM.getByName(c.req.valid("param").roomId).fetch(c.req.raw);
     return res;
   })
   .put(
@@ -44,7 +44,7 @@ export const puzzlesRoute = new Hono<{ Bindings: AppBindings }>()
     validator("param", roomParam),
     validator("header", uploadHeaders(PUZZLE_LIMITS.videoBytes)),
     async (c) => {
-      const res = await c.env.PUZZLES.forward(c.req.valid("param").roomId, c.req.raw);
+      const res = await c.env.PUZZLE_ROOM.getByName(c.req.valid("param").roomId).fetch(c.req.raw);
       return res;
     },
   );

@@ -51,7 +51,7 @@ jobs:
       - run: pnpm --filter frontend test
       - run: pnpm --filter tiling-puzzle test
       - run: pnpm --filter websocket-contract test
-      - run: pnpm --filter worker test
+      - run: pnpm --filter backend test
 
   build:
     name: Build

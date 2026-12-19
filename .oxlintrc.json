@@ -331,7 +331,7 @@
       }
     },
     {
-      "files": ["apps/worker/**"],
+      "files": ["apps/backend/**"],
       "globals": {
         "WebSocketPair": "readonly"
       }
